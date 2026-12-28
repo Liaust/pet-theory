@@ -1,6 +1,18 @@
 # What has been verified
 
-The current development version is 0.4.0a1. The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
+The current development version is 0.5.0a1. The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
+
+## Can a new investigator take the next step?
+
+An agent started with an interest in why elections sometimes feel unfair. No research question, ballots or earlier study were supplied. It considered three directions and explored two. The work moved to the new review and writing tools with the original notebooks intact. Two directions led to known results. A mathematical construction survived a separate agent’s attempt to falsify it. A fourth direction reproduced that agent’s stronger test and a control designed to change the outcome.
+
+The working paper links to four notebooks and distinguishes the provisional claims from the later assessment. The pack carries 20 bibliographic records and 17 citation links. The four source PDFs stayed private. The trial used essential evidence links and skipped deep claim mapping. We inspected the PDF and checked the three readers, links and evidence downloads in Chromium from 320 to 1440 CSS pixels.
+
+A fresh agent with just the ZIP and a clean software checkout reproduced all five recorded Python runs byte for byte. It rejected a modified copy, forked the verified folder with fresh permissions and tested a new question from the paper. All four inherited notebooks stayed intact. The follow-up remains provisional. Replaying a calculation does not check the literature or establish priority.
+
+Two real Codex processes handled one of the known results. A lead submitted the work and a separate process checked it against the local source. Repeating from the same checkpoint with a shorter handoff also returned a known result. The host reported 68,666 tokens for the first pair and 52,046 for the second. The agents made different verification choices. One comparison cannot predict savings or measure quality. The 72-assignment recovery exercise below uses synthetic work. A continuous multi-day research run remains untested.
+
+Checks added after the exercise cover withdrawn candidate assessments, one decision per supervised process, and [an inventory of recorded runs](PROGRAMMES.md) for recipients. A reviewer’s label alone cannot establish independence.
 
 ## From an empty folder to the next investigation
 
