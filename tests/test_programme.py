@@ -191,7 +191,12 @@ class ProgrammeTest(unittest.TestCase):
         self.call("verify", out)
         fork = self.temp / "fork"
         self.call("fork", out, fork, "Different assumptions", "--limit", "1")
+        status = json.loads(self.call("resume", fork))
+        self.assertIn("new question", status["next"])
+        self.assertEqual(status["parent_closing_note"], "Read S2 before using B")
+        self.assertEqual(status["ready"], ["B"])
         self.call("take", fork, "B", "other")
+        self.assertNotIn("parent_closing_note", json.loads(self.call("resume", fork)))
         self.call("verify", out)
 
     def test_coordinator_loss(self):

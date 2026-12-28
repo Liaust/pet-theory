@@ -502,6 +502,7 @@ def summary(p, studies):
     open_units = [a["id"] for a in rows if a["status"] == "assigned"]
     review = [a["id"] for a in rows if a["status"] == "review"]
     ready = [a["id"] for a in rows if a["status"] in READY]
+    fresh_fork = "parent" in p and p["history"][-1]["event"] == "Fork"
     if p["status"] != "active":
         todo = p["status"] + " · " + p["next"]
     elif review:
@@ -514,11 +515,16 @@ def summary(p, studies):
         )
     elif not remaining:
         todo = "Work limit reached. Stop and report, or obtain authorization to extend."
+    elif fresh_fork:
+        todo = (
+            "Compare the new question with the inherited findings and closing note. "
+            "Choose, reopen or branch a path before spending another unit."
+        )
     elif ready:
         todo = "Assign " + ready[0] + " or reprioritize using the latest findings."
     else:
         todo = "Look for a stronger direction, reopen a path on new evidence, or give a reason to stop."
-    return dict(
+    result = dict(
         interest=p["interest"],
         status=p["status"],
         next=todo,
@@ -546,6 +552,11 @@ def summary(p, studies):
             for r in rows
         ],
     )
+    if fresh_fork and len(p["history"]) > 1:
+        prior = p["history"][-2]
+        if prior["event"] in ("pause", "stop", "finish"):
+            result["parent_closing_note"] = prior["detail"]
+    return result
 
 
 def register(cmd):

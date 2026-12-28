@@ -6,6 +6,8 @@ The current development version is 0.2.0a1. The checks here were performed on Li
 
 The development trial started in an empty directory with an interest in variable stars. The brief gave no question, hypothesis, method or dataset. The agent proposed three directions, worked on two and left one untested. An initial handoff carried evidence and objections without a paper. A new agent received the export, forked it and used public sources to test a timing effect and propose a fourth direction about instrument calibration. The second handoff contained two provisional papers. Recalculation from archive timestamps checked the principal schedule comparisons. A separate literature search found close predecessors and narrowed the scope of any possible contribution.
 
+A third researcher received the two-paper ZIP and tested the model against held-out observations. That challenge added a fifth path and a short validation note. A reviewer given only the resulting ZIP and the public software reproduced the last analysis byte for byte. The fork kept five used assignments and every path. It exposed a problem with the first recommendation. A ready path from the previous question could outrank the new objective. Fresh forks now surface the parent’s closing note and ask the coordinator to reconsider priorities.
+
 The research files are separate from the product. This development account describes an observed workflow. The public, reproducible example below is the weather study. The short astronomy exercise used a coordinator, delegated work and direct review. It does not demonstrate unattended operation over multiple days.
 
 | Operational exercise | What we observed |

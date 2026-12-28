@@ -12,6 +12,8 @@ python3 -m pet_theory fork dossier followup "What changes if the assumptions fai
 python3 -m pet_theory resume followup
 ```
 
+On a fresh fork, `resume` surfaces the parent’s closing note separately from the new question. Treat it as evidence. The list of ready paths reflects earlier priorities and can miss the most relevant continuation. Review the inherited findings before assigning a unit.
+
 The fork inherits the prior unit count and adds four newly authorized assignments. It preserves the exact path records and registered files. It gets a new identity and saves the immediate parent manifest digest. Private source copies, worker sessions and host permissions stay behind.
 
 ## The folder
