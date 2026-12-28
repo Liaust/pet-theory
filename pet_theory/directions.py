@@ -22,10 +22,14 @@ def design(args):
     return record
 
 
+def _wording(value):
+    return " ".join(value.casefold().split())
+
+
 def validate(record):
     fields(record, "rival test stop_if")
     check(
-        len({" ".join(v.casefold().split()) for v in record.values()}) == 3,
+        len({_wording(v) for v in record.values()}) == 3,
         "Distinguish the rival, test and stopping condition",
     )
 
@@ -62,6 +66,31 @@ def leads(data, limit, offset):
     ]
 
 
+def _lesson(peer, source):
+    """Distinguish a skeptic's objection from the finding that answered it."""
+    challenge = source.get("challenge")
+    item = dict(
+        path=peer["id"],
+        unit=source["unit"],
+        state=source["state"],
+        finding=source["coverage"],
+        objection=challenge["objection"] if challenge else source["review"],
+        gap=source["remaining"],
+        prior_work=challenge["prior_work"] if challenge else source["novelty"],
+        recheck=peer["rounds"][-1]["unit"] != source["unit"]
+        or peer["digest"] != source["after"],
+    )
+    if challenge:
+        item.update(response=challenge["finding"], outcome=challenge["outcome"])
+    if assessment := source.get("novelty_check"):
+        item.update(
+            nearest=assessment["nearest"],
+            difference=assessment["difference"],
+            search_limits=assessment["limits"],
+        )
+    return item
+
+
 def related_review(p, assignment):
     """Keep the other study's evidence IDs and version separate from this assignment."""
     if "learned_from" not in assignment:
@@ -70,24 +99,64 @@ def related_review(p, assignment):
         for source in peer["rounds"]:
             if source["unit"] == assignment["learned_from"]:
                 return dict(
-                    path=peer["id"],
-                    unit=source["unit"],
+                    _lesson(peer, source),
                     question=peer["question"],
-                    finding=source["coverage"],
-                    objection=source["review"],
-                    gap=source["remaining"],
                     evidence=source["evidence"],
                     digest=source["after"],
-                    recheck=peer["status"] == "assigned"
-                    or peer["digest"] != source["after"],
                 )
+
+
+def _prior_checks(p, row, item):
+    """Recall one reviewed unit per explicit connection, even outside the page."""
+    test = (item.get("design") or {}).get("test")
+    if row["status"] == "continue":
+        test = row["next"]
+    wording = _wording(test) if test else None
+    if not (wording or row["rounds"] or row["origin"]):
+        return
+    linked = {r["learned_from"] for r in row["rounds"] if "learned_from" in r}
+    related = item.get("related_review")
+    matches = {}
+
+    def remember(reason, peer, source):
+        if reason not in matches or source["unit"] > matches[reason][1]["unit"]:
+            matches[reason] = peer, source
+
+    for peer in p["paths"]:
+        for source in peer["rounds"]:
+            if source["state"] in ("review", "assigned"):
+                continue
+            if peer["id"] == row["origin"] and source["after"] == row["origin_digest"]:
+                remember("origin", peer, source)
+            if source["unit"] in linked:
+                if not related:
+                    remember("learned_from", peer, source)
+                if peer["rounds"][-1]["unit"] != source["unit"]:
+                    remember("changed_link", peer, source)
+            if peer["id"] == row["id"] and "challenge" in source:
+                remember("challenge", peer, source)
+            design = source.get("design")
+            if wording and design and _wording(design["test"]) == wording:
+                remember("same_test_wording", peer, source)
+
+    checks = {}
+    for reason, (peer, source) in matches.items():
+        unit = source["unit"]
+        if related and unit == related["unit"]:
+            related.setdefault("via", ["learned_from"]).append(reason)
+            continue
+        if unit not in checks:
+            checks[unit] = dict(_lesson(peer, source), via=[])
+        checks[unit]["via"].append(reason)
+    if checks:
+        item["prior_checks"] = list(checks.values())
 
 
 def review(p, row, study):
     last = row["rounds"][-1]
     cited = set(last["evidence"])
     fresh = cited - set(last["inputs"])
-    return dict(
+    item = dict(
         id=row["id"],
         unit=last["unit"],
         worker=last["worker"],
@@ -106,6 +175,8 @@ def review(p, row, study):
             if t["id"] in fresh
         ],
     )
+    _prior_checks(p, row, item)
+    return item
 
 
 def compare(root, p, studies, summary, host, profile, limit, offset):
@@ -177,7 +248,6 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
             "Settle the programme or request an explicit extension. Record unchecked directions.",
         )
     ready = summary["ready"]
-    tests = {key: Counter(t["status"] for t in studies[key]["tests"]) for key in rows}
     choices = []
     for key in ready[offset : offset + limit]:
         r = rows[key]
@@ -191,12 +261,13 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
                 last_review=r["review"],
                 remaining=r["remaining"],
                 next=r["next"],
-                tests=dict(tests[key]),
+                tests=dict(Counter(t["status"] for t in studies[key]["tests"])),
                 previous_test=r["rounds"][-1].get("design"),
             )
         if r["origin"]:
             item["origin"] = r["origin"]
             item["recheck_origin"] = rows[r["origin"]]["digest"] != r["origin_digest"]
+        _prior_checks(p, r, item)
         choices.append(item)
     latest = sorted(
         (r for r in p["paths"] if r["rounds"]), key=lambda r: -r["rounds"][-1]["unit"]
@@ -205,8 +276,11 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
         dict(
             id=r["id"],
             state=r["rounds"][-1]["state"],
+            unit=r["rounds"][-1]["unit"],
             finding=r["coverage"],
-            objection=r["review"],
+            objection=r["rounds"][-1].get("challenge", {}).get(
+                "objection", r["review"]
+            ),
             challenge=r["rounds"][-1].get("challenge"),
             gap=r["remaining"],
             next=r["next"],
@@ -222,11 +296,16 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
         hints.append(
             "Only one path so far. Look for an independent mechanism or a counterexample."
         )
-    if any(item.get("recheck_origin") for item in choices):
+    prior_checks = [prior for item in choices for prior in item.get("prior_checks", [])]
+    if any(prior["recheck"] for prior in prior_checks):
         hints.append(
-            "The upstream evidence changed. Check applicability before reusing a result."
+            "A newer unit exists. Check what changed before relying on an earlier review."
         )
-    if any(item.get("previous_test") for item in choices):
+    if any("same_test_wording" in prior["via"] for prior in prior_checks):
+        hints.append(
+            "A prior design used the same test wording. Check what ran and what a repeat would resolve."
+        )
+    elif any(item.get("previous_test") for item in choices):
         hints.append("Define what the next test can change before repeating a path.")
     if comparisons:
         hints.append(
@@ -236,7 +315,9 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
         hints.append("Confirm this assignment with the researcher before taking it.")
     return result(
         "compare" if ready else "discover",
-        "Which affordable test would change a decision? Seek prior answers and try to defeat the leading explanation.",
+        "Rule out known answers. Which affordable test would lead to different next steps depending on its result?"
+        if rows
+        else "Find a puzzle in this field. What does prior work explain, what else fits and where would their predictions differ?",
         window=dict(
             offset=offset,
             limit=limit,

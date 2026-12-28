@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-from pet_theory import directions
+from pet_theory import directions, programme, workspace
 
 SCRIPT = Path(__file__).resolve().parents[1] / "skills/pet-theory/scripts/pet.py"
 DESIGN = [
@@ -243,6 +243,19 @@ class Discovery(unittest.TestCase):
 
         submit("1", "A", "S1")
         self.run_pt("take", "lab", "B", "other", "--learn-from", "A", ok=False)
+        self.run_pt("--unit", "1", "challenge", "lab", "A", "review")
+        note = self.root / "review/review.json"
+        report = json.loads(note.read_text())
+        report.update(
+            reviewer="reviewer",
+            objection="Clock drift",
+            method="Checked the calibration date",
+            finding="The calibration predates the observation",
+            prior_work="S1 only covers the first day",
+            outcome="unresolved",
+            evidence=["S1"],
+        )
+        note.write_text(json.dumps(report))
         self.run_pt(
             "--unit",
             "1",
@@ -250,17 +263,18 @@ class Discovery(unittest.TestCase):
             "lab",
             "A",
             "paused",
-            "--review",
-            "Clock drift",
-            "--by",
-            "reviewer",
+            "--challenge",
+            str(note),
             "--next",
             "Check B",
         )
+        self.assertEqual(self.weigh()["recent"][0]["objection"], "Clock drift")
         packet = json.loads(
             self.run_pt("take", "lab", "B", "other", "--learn-from", "A")
         )
         self.assertEqual(packet["related_review"]["objection"], "Clock drift")
+        self.assertEqual(packet["related_review"]["response"], report["finding"])
+        self.assertEqual(packet["related_review"]["prior_work"], report["prior_work"])
         self.assertEqual(packet["related_review"]["evidence"], ["S1"])
         self.assertEqual(packet["prior_evidence"], [])
         self.run_pt("--unit", "2", "add", "lab/paths/B", "sources", "source.json")
@@ -273,6 +287,107 @@ class Discovery(unittest.TestCase):
         data["paths"][1]["rounds"][0]["learned_from"] = 2
         manifest.write_text(json.dumps(data))
         self.assertIn("earlier reviewed unit", self.run_pt("weigh", "lab", ok=False))
+
+    def test_prior_review_can_change_without_a_new_evidence_digest(self):
+        root = self.root / "relay"
+        p = programme.new(root, "Light in the city", 4, guided=False)
+        for key in ["A", "B"]:
+            programme.path(root, p, key, key + "?", "Check time")
+        programme.save(root, p)
+
+        def interrupt(path, unit, *args):
+            self.run_pt("take", "relay", path, "lead", *args)
+            self.run_pt(
+                "--unit", unit, "interrupt", "relay", path, "Idle", "--confirmed-idle"
+            )
+
+        interrupt("A", "1")
+        interrupt("B", "2", "--learn-from", "A")
+        self.run_pt("reopen", "relay", "A", "New clock")
+        interrupt("A", "3")
+        self.run_pt("reopen", "relay", "B", "New site")
+        a = json.loads(self.run_pt("show", "relay", "A"))
+        self.assertEqual(a["rounds"][0]["after"], a["digest"])
+        (prior,) = self.weigh(lab="relay")["choices"][0]["prior_checks"]
+        self.assertEqual((prior["path"], prior["unit"]), ("A", 1))
+        self.assertTrue(prior["recheck"])
+        self.assertCountEqual(prior["via"], ["learned_from", "changed_link"])
+
+    def test_old_challenge_and_same_plan_survive_newer_rounds_and_paging(self):
+        root = self.root / "long"
+        p = programme.new(root, "Light in the city", 32, guided=False)
+        row = programme.path(root, p, "A", "Shadow?", "One transition")
+        folder = root / "paths/A"
+        study = json.loads((folder / "research.json").read_text())
+        plan = dict(rival=DESIGN[1], test=DESIGN[3], stop_if=DESIGN[5])
+        for number in range(1, 31):
+            programme.take(p, row, study, "lead", plan if number == 1 else None)
+            key = f"S{number}"
+            study["sources"].append(
+                dict(id=key, title="Clock", locator=f"Day {number}", note="Calibration")
+            )
+            workspace.save(folder, study, "Observation", key)
+            programme.submit(row, study, [key], key, "More days", "Local", "Repeat")
+            review = "Missing the second clock" if number == 1 else "Read the clock"
+            if number == 1:
+                last = row["rounds"][-1]
+                last["challenge"] = dict(
+                    path="A",
+                    unit=1,
+                    digest=last["after"],
+                    reviewer="critic",
+                    objection="Could the clock be late?",
+                    method="Checked log",
+                    finding=review,
+                    prior_work="S1 covers one clock",
+                    outcome="unresolved",
+                    evidence=[key],
+                )
+            programme.decide(row, study, "continue", "critic", review, "Next day")
+            if number == 1:
+                child = programme.path(
+                    root, p, "B", "Another city?", "New sensor", priority=1, origin="A"
+                )
+                child["design"] = dict(plan, test="CHECK  sunrise as a control")
+        programme.save(root, p)
+        before = (root / "programme.json").read_bytes()
+        page = self.weigh("--limit", "1", lab="long")
+        choice = page["choices"][0]
+        self.assertEqual(choice["id"], "B")
+        self.assertTrue(choice["recheck_origin"])
+        self.assertEqual(page["recent"][0]["unit"], 30)
+        (prior,) = choice["prior_checks"]
+        self.assertEqual(prior["unit"], 1)
+        self.assertTrue(prior["recheck"])
+        self.assertCountEqual(prior["via"], ["origin", "same_test_wording"])
+        self.assertEqual(prior["objection"], "Could the clock be late?")
+        self.assertEqual(prior["prior_work"], "S1 covers one clock")
+        second = self.weigh("--limit", "1", "--offset", "1", lab="long")
+        self.assertEqual(second["choices"][0]["prior_checks"][0]["via"], ["challenge"])
+        self.assertEqual(before, (root / "programme.json").read_bytes())
+
+        # Independent repeats are legitimate. Keep the prior verdict out of the brief.
+        packet = json.loads(self.run_pt("take", "long", "B", "blind"))
+        self.assertIsNone(packet["related_review"])
+        self.assertNotIn("prior_checks", packet)
+        self.run_pt(
+            "--unit",
+            "31",
+            "submit",
+            "long",
+            "B",
+            "--coverage",
+            "One day",
+            "--remaining",
+            "Bad timestamp",
+            "--novelty",
+            "Unknown",
+            "--next",
+            "Retry",
+        )
+        returned = self.weigh(lab="long")["returns"][0]
+        self.assertEqual(returned["prior_checks"], [prior])
+        self.assertEqual(returned["fresh_ids"], [])
 
     def test_interpretations_are_search_leads(self):
         claims = [

@@ -16,7 +16,9 @@ For a broad interest, look for genuinely different openings. A difference of def
 
 For each serious alternative, ask what observation would change the next action. Compare how much it could teach us, whether the answer is known, whether the available evidence can separate the accounts and what the smallest credible check will cost. Give an inexpensive challenge priority over a much larger run that predicts the same thing under both explanations. Keep a promising expensive direction available if a smaller check can make it tractable. No numerical novelty score.
 
-Record alternatives once using `path`. For the leading idea give three short details before starting. Illustrative example:
+Make the choice concrete. Suppose nearby weather stations disagree each afternoon. Shade predicts a drop when the shadow reaches the sensor. A clock error also shifts the recorded time of sunrise. If both would fit a week of afternoon readings, check sunrise against an independent clock first. A matching offset makes recalibration the next move. If the clocks agree, test shade with an exposed control.
+
+Record alternatives once using `path`. If the clocks agree, give the shade test three short details before starting.
 
 ```sh
 pt path lab A "Does station shade explain the afternoon difference?" --why "Nearby stations agree at night. Daytime exposure differs." --rival "The stations measure genuinely different air temperatures." --test "Compare simultaneous readings before and after the shadow crosses only one sensor." --stop-if "The same jump appears at an unshaded control."
@@ -28,6 +30,14 @@ pt take lab A lead-a
 The agent receives the first design with the assignment. For a path without a proposal or a later round, set `--rival`, `--test` and `--stop-if` on `take`. A new round can use a stronger design. Previous tests stay in their own rounds. Keep the decisive observation explicit. Use a rival construction or a boundary case in theoretical work. A framing task can end when the required definitions or evidence become clear. Avoid repeated justifications or speculative paths created to fill a quota.
 
 When a review on A motivates a test on an existing B, use `pt take lab B lead-b --learn-from A`. The brief carries the finding, objection, remaining gap and evidence IDs under A's own digest. Recheck that record before relying on it. Use this selectively. Leave an independent or blinded check free of prior conclusions.
+
+## Recover earlier objections
+
+`weigh` shows `prior_checks` on choices and returns when the ledger connects them to earlier work. It gives the newest reviewed unit for each type of connection, even outside the current page. Look for an origin with the pinned study digest, a review used via `--learn-from`, a changed link or a separate challenge in this path. A challenge separates the objection from the reviewer's response. A novelty review also points to the nearest source, the claimed difference and search limits. Check whether the older result already implies the new one under the same assumptions.
+
+A `recheck` flag means a newer unit or changed evidence needs inspection. Use `pt show lab A` for the rounds and `pt show lab A:S1` for a source on A. Check the original before relying on it. Earlier objections may already be resolved.
+
+`same_test_wording` matches a proposed test or next action to a prior design, ignoring case and whitespace. Check what actually ran. A repeat can resolve a failure or test independence. Otherwise change the control, input or assumption that prevented a decision. A paraphrase can escape this check.
 
 ## Run and challenge
 
