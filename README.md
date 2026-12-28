@@ -31,6 +31,10 @@ The [single-project installer](SETUP.md#install-in-one-project) also works witho
 
 Your agent supplies research tools, model access and judgment. Pet Theory installs no background service. Review generated code before running it.
 
+## From an objection to a paper
+
+When a result looks promising, a separate reviewer can [challenge one submission](skills/pet-theory/references/challenge.md). Your agent can then [write a paper](skills/pet-theory/references/manuscript.md) across the reviewed paths. Follow a claim to its test, sources, files and objections. The complete report also preserves what failed and what was left open. A new agent can start with those questions, even on a different machine.
+
 ## What goes into a first pass?
 
 Your agent will [propose a scope](skills/pet-theory/references/onboarding.md) before research starts. A reasonable first pass is one agent, public search and up to three private PDFs. You can stay local, select a Zotero collection, offer library access through a browser or assemble a team. Choose the reasoning effort and model for each role where your host allows it.

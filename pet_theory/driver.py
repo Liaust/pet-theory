@@ -83,7 +83,9 @@ def guard(root, p, action):
             return
         receipt = read(root / "private/driver.json")
         if action == "decide":
-            check(receipt.get("review"), "Leave this submission for a fresh review turn")
+            check(
+                receipt.get("review"), "Leave this submission for a fresh review turn"
+            )
         else:
             check(not current["halt"], "A stop was requested before dispatch")
             check(not receipt.get("review"), "Use this turn to review returned work")
@@ -101,8 +103,7 @@ def valid_turn(before, after, review, halted):
             not review
             and after["used"] == before["used"] + 1
             and any(
-                row["status"] == "review"
-                and row["rounds"][-1]["unit"] == after["used"]
+                row["status"] == "review" and row["rounds"][-1]["unit"] == after["used"]
                 for row in after["paths"]
             )
         )

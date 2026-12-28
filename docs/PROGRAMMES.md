@@ -34,6 +34,7 @@ When A's objection matters to B, `take followup B lead-b --learn-from A` passes 
 | `programme.json` | Read the original interest, current state, used and authorized units, paths, origin pins and decisions. |
 | `index.html` | Offline map of paths, evidence, decisions, remaining unknowns and next steps. |
 | `report.pdf` | Printable report when exported with browser support. |
+| `paper.json`, `paper.html`, `paper.pdf` | Optional [programme paper](../skills/pet-theory/references/manuscript.md) tied to this exact programme. The PDF is optional. The paper uses qualified references such as [B:C1] to distinguish paths. |
 | `library.json`, `library.html` | Optional reviewed bibliography, citation edges, claim paraphrases, directed interpretations and an offline reader. |
 | `paths/ID/research.json` | The path's evidence record. It can be empty, partial or contain a paper. IDs are local to the path. |
 | `paths/ID/files/` | Only registered inputs, code and recorded outputs. |

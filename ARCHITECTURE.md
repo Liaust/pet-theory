@@ -28,6 +28,10 @@ The [programme tracker](pet_theory/frontier.py) renders from this ledger and the
 
 ## Inside each study
 
+For a potentially original result the coordinator can give a [reviewer](pet_theory/challenge.py) one submitted path and its registered files. A structured return identifies the path, unit, notebook digest and evidence. The coordinator decides whether the result warrants more work. The research record can carry a reviewer's objection, method, assessment of earlier work and finding. These fields cannot authenticate reviewer identity.
+
+After review, [a programme paper](pet_theory/manuscript.py) can cite several independent paths. Its input pins the exact programme manifest. The programme in turn pins the notebooks and files. The reader resolves qualified references and follows evidence links without changing the research records. On a fork the previous paper goes into private context beside the parent manifest. A new export needs its own manuscript.
+
 | Path inside a workspace | Purpose | On export |
 |---|---|---|
 | `research.json` | Authoritative working record | Validated content becomes the manifest, including history |

@@ -271,6 +271,7 @@ def render(
     public: bool = False,
     has_library: bool = False,
     pdf: bool = False,
+    has_paper: bool = False,
 ) -> str:
     """Return a self-contained HTML tracker. Study files stay beside the page."""
     paths = sorted(program["paths"], key=lambda path: path["priority"])
@@ -341,6 +342,8 @@ font-src data:; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; base-ur
 <div class="topic"><div class="meta">Research programme <b>{status}</b></div>
 <h1>{interest}</h1>
 <p class="budget"><b>{int(program["used"])} of {int(program["limit"])}</b> work units used · One per assignment</p>
+{'<p class="shelf"><a href="paper.html">Read the paper ↗</a></p>' if public and has_paper else ""}
+{'<p class="shelf"><a href="paper.pdf">Paper (PDF) ↗</a></p>' if public and has_paper and pdf else ""}
 {'<p class="shelf"><a href="library.html">Explore papers and claims ↗</a></p>' if has_library else ""}
 {'<p class="shelf"><a href="report.pdf">Open report (PDF) ↗</a></p>' if public and pdf else ""}
 <p class="print">See the offline reader for the full decision history.</p></div>

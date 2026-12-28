@@ -850,7 +850,7 @@ def command(args, root, locked):
     a = args.action
     if args.unit is not None and (
         a in ACTIONS - {"submit", "decide", "interrupt"}
-        or a in ("discover", "fork", "bundle", "export")
+        or a in ("discover", "fork", "bundle", "export", "manuscript")
     ):
         check(
             False, "Only the coordinator can change programme scope, dispatch or export"
@@ -984,12 +984,20 @@ def command(args, root, locked):
             )
         elif a == "show":
             print(dump(find(p["paths"], args.id)), end="")
+        elif a == "manuscript":
+            from . import manuscript
+
+            print(dump(manuscript.prepare(root, p, studies, args.check)), end="")
         elif a == "export":
             from . import program_pack
 
             check(p["status"] != "active", "Pause, finish or stop before export")
             program_pack.export(
-                root, args.out, not args.no_pdf, include_library=args.include_library
+                root,
+                args.out,
+                not args.no_pdf,
+                include_library=args.include_library,
+                paper=args.paper,
             )
             print(args.out / "index.html")
         else:

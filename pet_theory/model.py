@@ -76,6 +76,15 @@ STATES = {
 }
 
 
+def paper_fields(doc):
+    fields(doc, "title abstract", "authors sections limitations questions")
+    for key in ("authors", "limitations", "questions"):
+        check(doc[key] and all(map(text, doc[key])), f"Missing paper {key}")
+    check(doc["sections"], "The paper needs sections")
+    for section in doc["sections"]:
+        fields(section, "title body")
+
+
 def validate(p, root, *, release=False):
     fields(
         p,
@@ -215,12 +224,7 @@ def validate(p, root, *, release=False):
         )
     if "paper" in p:
         doc = p["paper"]
-        fields(doc, "title abstract", "authors sections limitations questions")
-        for key in ("authors", "limitations", "questions"):
-            check(doc[key] and all(map(text, doc[key])), f"Missing paper {key}")
-        check(doc["sections"], "The paper needs sections")
-        for section in doc["sections"]:
-            fields(section, "title body")
+        paper_fields(doc)
         for refs in re.findall(
             r"\[([A-Za-z][\w-]*(?:,\s*[A-Za-z][\w-]*)*)\]", dump(doc)
         ):

@@ -7,7 +7,7 @@ import tempfile
 from textwrap import indent
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from . import programme, reader, release, workspace, library, atlas
+from . import programme, reader, release, workspace, library, atlas, manuscript
 from .model import check, digest, text, validate, read, dump
 
 
@@ -68,6 +68,11 @@ def _verified(root):
         library.validate(read(root / "library.json"), public=True)
         expected.update({root / "library.json", root / "library.html"})
     reports = [root / "report.pdf"] if root / "report.pdf" in files else []
+    if root / "paper.json" in files:
+        manuscript.assemble(root, p, studies, read(root / "paper.json"))
+        expected.update({root / "paper.json", root / "paper.html"})
+        if reports:
+            reports.append(root / "paper.pdf")
     expected.update(reports)
     for key, study in studies.items():
         base = root / "paths" / key
@@ -108,7 +113,7 @@ def verify(root):
     return _verified(root)[0]
 
 
-def _guide(p, studies, pdf, include_library=False):
+def _guide(p, studies, pdf, include_library=False, has_paper=False):
     shelf = (
         """
 [Explore paper citations and claim comparisons](library.html) · [Literature data](library.json)
@@ -123,6 +128,10 @@ No permissions or account access travel with this folder.
         else ""
     )
     report = " · [Print report](report.pdf)" if pdf else ""
+    if has_paper:
+        report += "\n\n[Read the paper](paper.html) · [Manuscript](paper.json)"
+        if pdf:
+            report += " · [Paper PDF](paper.pdf)"
     lines = [
         f"""# Pet Theory programme
 
@@ -195,11 +204,15 @@ def _destination(source, out, *, empty=False):
     return out
 
 
-def export(root, out, pdf, *, include_library=False):
+def export(root, out, pdf, *, include_library=False, paper=None):
     from . import frontier, evidence
 
     p, studies = _snapshot(root)
     evidence.protect_excerpts(root, [p, studies])
+    doc = read(paper) if paper is not None else None
+    if paper is not None:
+        evidence.protect_excerpts(root, doc)
+        manuscript.assemble(root, p, studies, doc)
     out = _destination(root, out)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         stage = Path(tmp) / "dossier"
@@ -235,16 +248,23 @@ def export(root, out, pdf, *, include_library=False):
         index = stage / "index.html"
         index.write_text(
             frontier.render(
-                p, studies, public=True, has_library=include_library, pdf=pdf
+                p,
+                studies,
+                public=True,
+                has_library=include_library,
+                pdf=pdf,
+                has_paper=doc is not None,
             ),
             encoding="utf-8",
         )
         (stage / "README.md").write_text(
-            _guide(p, studies, pdf, include_library), encoding="utf-8"
+            _guide(p, studies, pdf, include_library, doc is not None), encoding="utf-8"
         )
         if pdf:
             reader._pdf(index)
             (stage / "paper.pdf").rename(stage / "report.pdf")
+        if doc is not None:
+            manuscript.render(stage, p, studies, doc, pdf)
         (stage / "SHA256SUMS").write_bytes(_checksums(stage, _files(stage)))
         verify(stage)
         stage.rename(out)
@@ -281,6 +301,8 @@ def fork(source, root, question, limit):
         parent = stage / "private/parent.json"
         shutil.copyfile(source / "programme.json", parent)
         child = programme.revive(p, question, limit, digest(parent))
+        if (source / "paper.json").is_file():
+            shutil.copyfile(source / "paper.json", stage / "private/parent-paper.json")
         for key, study in studies.items():
             original, base = source / "paths" / key, stage / "paths" / key
             workspace.start(base, study["question"])

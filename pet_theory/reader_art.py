@@ -1,6 +1,7 @@
 """Small two-ink cover plates derived from the pack ID and question."""
 
 import hashlib
+from html import escape
 import random
 import re
 
@@ -87,7 +88,54 @@ def _orbit(rng: random.Random) -> str:
     </g>"""
 
 
+def _trail(pack):
+    """Show one real chain chosen in citation order. The records stay clickable."""
+    tests = {t["id"]: t for t in pack["tests"]}
+    record = {
+        item["id"]: (kind, item[label])
+        for group, kind, label in (
+            ("sources", "Source", "title"),
+            ("artifacts", "File", "description"),
+            ("tests", "Test", "hypothesis"),
+            ("claims", "Claim", "text"),
+        )
+        for item in pack[group]
+    }
+    claim, test = next(
+        (claim, tests[key])
+        for claim in pack["claims"]
+        for key in claim["evidence"]
+        if key in tests
+    )
+
+    def tag(key, x, y, angle, color, ink):
+        label, full = record[key]
+        title = escape(f"{label} {key} · {full}")
+        short = escape(key if len(key) <= 11 else key[:5] + "…" + key[-5:])
+        return f"""<a href="#record-{escape(key)}" aria-label="{title}" class="ticket">
+        <title>{title}</title><g transform="translate({x} {y}) rotate({angle})">
+        <path d="M-112 -59H112V59H-112Z" fill="var(--ink)" transform="translate(7 8)"/>
+        <path d="M-112 -59H112V59H-112Z" fill="var(--{color})" stroke="var(--ink)" stroke-width="3"/>
+        <g fill="var(--{ink})" font-family="var(--mono)" font-weight="bold">
+        <text x="-91" y="-19" font-size="24">{label.upper()}</text>
+        <text x="66" y="-19" font-size="25">↗</text>
+        <path d="M-91 -7H91" stroke="var(--{ink})" stroke-width="2"/>
+        <text x="-91" y="38" font-size="{min(40, 290 // len(short))}">{short}</text></g></g></a>"""
+
+    return f"""<svg class="plate trail" viewBox="0 0 580 440" role="group" aria-label="Follow a claim to its test and one input">
+    <defs><pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(18)">
+    <circle cx="3" cy="3" r="1.25" fill="var(--ink)"/></pattern></defs>
+    <circle cx="299" cy="216" r="179" fill="url(#dots)"/>
+    <path d="M190 99C500 22 510 248 385 231C117 177 54 365 233 360" fill="none" stroke="var(--ink)" stroke-width="6"/>
+    <path d="M427 122l24 7 11-22M132 279l1 25 25-2" stroke="var(--ink)" stroke-width="6" fill="none"/>
+    {tag(claim["id"], 175, 91, -8, "orange", "ink")}
+    {tag(test["id"], 395, 224, 6, "blue", "paper")}
+    {tag(test["evidence"][0], 246, 348, -3, "paper", "ink")}</svg>"""
+
+
 def plate(pack: dict) -> str:
+    if "reviews" in pack:
+        return _trail(pack)
     seed = hashlib.sha256(f"{pack['id']}\n{pack['question']}".encode()).digest()
     rng = random.Random(seed)
     subject = f"{pack['question']} {pack['paper']['title']}"

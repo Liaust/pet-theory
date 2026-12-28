@@ -125,6 +125,18 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
     # Keep the operational resume short after the first fork action. Comparisons
     # still need the immediate parent's caveat throughout the investigation.
     if "parent" in p:
+        prior_paper = root / "private/parent-paper.json"
+        if prior_paper.is_file() and not prior_paper.is_symlink():
+            from .model import read
+
+            edition = read(prior_paper)
+            if edition["programme_sha256"] == p["parent"]["sha256"]:
+                paper = edition["paper"]
+                state["prior_paper"] = dict(
+                    title=paper["title"],
+                    questions=paper["questions"][:limit],
+                    file="private/parent-paper.json",
+                )
         for pos in range(len(p["history"]) - 1, 0, -1):
             if p["history"][pos]["event"] == "Fork":
                 prior = p["history"][pos - 1]

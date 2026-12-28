@@ -69,6 +69,8 @@ pt --unit 1 submit lab A --coverage "Domain actually checked and finding" --rema
 
 Before promoting a designed test to a candidate, follow the [separate review procedure](challenge.md). A fresh reviewer can check just the submission and its registered files. Record negative and inconclusive challenges too. Reserve `--by` and `--review` for direct decisions.
 
+Wait for the result of review before writing a [programme manuscript](manuscript.md). This can combine positive and negative findings across several paths. For a useful report alone use the ordinary export below.
+
 Inspect the pinned return. Check contrary sources and controls. Reproduce consequential outputs separately. Compare the precise claim with the closest work under alternate names, cited predecessors and later corrections. Search for equivalences as well as wording. Preserve search boundaries and contrary evidence. Challenge a candidate with a fresh reviewer using only the necessary material. Seek independent code or derivation when feasible. Record the strongest objection, the check performed and the remaining uncertainty. A reviewer label can never authenticate independence.
 
 ```sh

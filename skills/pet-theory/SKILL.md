@@ -24,6 +24,8 @@ Use [authorized sources](references/access.md) and [one shared library](referenc
 
 ## Deliver
 
+For a programme, use the [challenge guide](references/challenge.md) for a potential contribution. After the decisions, [write across paths](references/manuscript.md) if the evidence supports a paper. Keep the report and the paper distinct. Drafting alone spends no additional research assignment.
+
 Show the person the tracker, evidence, uncertainty, untested alternatives and how another agent can continue. Export an honest field report when the search yields no defensible contribution. A paper needs a specific defensible result, which may be negative. Inspect outputs, omissions, rights and private material before handoff. Verify the release and reproduce a central calculation in a fresh copy. Never publish without the owner's authorization.
 
 After delivery offer optional Lean formalization where a precise mathematical statement exists. Explain the cost and scope before doing any work. A checked theorem alone cannot establish that the model applies.

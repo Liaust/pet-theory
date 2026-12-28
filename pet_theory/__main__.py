@@ -265,6 +265,12 @@ def main(argv=None):
     cmd("export", "release a new snapshot", "out").add_argument(
         "--no-pdf", action="store_true"
     )
+    sub.choices["export"].add_argument(
+        "--paper", type=Path, help="programme manuscript pinned to this revision"
+    )
+    cmd(
+        "manuscript", "prepare a paper from settled paths or check a draft"
+    ).add_argument("--check", type=Path, metavar="FILE")
     cmd("verify", "check an unpacked pack without executing its contents")
     cmd("bundle", "create a ZIP of a verified pack", "out")
     cmd("fork", "continue a pack into a new workspace", "out", "question").add_argument(
@@ -303,7 +309,7 @@ def main(argv=None):
     if (
         args.action
         in programme.ACTIONS
-        | {"discover", "challenge"}
+        | {"discover", "challenge", "manuscript"}
         | onboarding.ACTIONS
         | shelf.ACTIONS
         or (root / "programme.json").is_file()
@@ -313,6 +319,7 @@ def main(argv=None):
         not getattr(args, "include_library", False),
         "Export the programme to include the library",
     )
+    check(not getattr(args, "paper", None), "Use add paper for a standalone study")
     if args.action == "init":
         p = start(root, args.question)
         save(root, p, "Opened", args.question)
