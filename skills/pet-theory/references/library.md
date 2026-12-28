@@ -4,6 +4,8 @@ Check `pt onboard lab` and [access](access.md) first. Use `pt library lab --quer
 
 Use `--limit 20 --offset 20` to see the next 20 items in each long result list. The HTML index contains the full collection.
 
+If you actually read a paper online under the agreed access rules, record what you inspected and what you missed. For example, use `pt reviewed lab W1 "Table 2 and methods in the web edition. Supplement unchecked." --online`. This records a private note against a public landing page. It makes no network request and supplies no PDF fingerprint or verified passage. Use `use` with a specific locator to cite it on a path. A citation in a shared pack establishes only that the path referenced the work. Search snippets alone do not count as reading.
+
 ## Spend the reading budget deliberately
 
 1. **Essential** keeps normal source records, tests and evidence. Follow references to find promising papers. A citation alone says nothing about agreement. Save and inspect authorized PDFs. No claim decomposition is required.

@@ -46,7 +46,13 @@ def register(cmd):
         "--via", choices=("public", "institution", "provided", "zotero"), required=True
     )
     cmd("fetch", "save a direct public PDF on a supported host", "id", "url")
-    cmd("reviewed", "record the reading scope, including omissions", "id", "scope")
+    cmd(
+        "reviewed", "record the reading scope, including omissions", "id", "scope"
+    ).add_argument(
+        "--online",
+        action="store_true",
+        help="record an authorized web reading without claiming PDF verification",
+    )
     browse = cmd("library", "browse the literature, a work or a claim")
     browse.add_argument("id", nargs="?")
     browse.add_argument("--query")
@@ -217,12 +223,24 @@ def command(a, root, p, studies, locked):
         result = dict(id=a.id, private_copy=str(pdf))
     elif action == "reviewed":
         w = find(data["works"], a.id)
-        check(
-            library.local(root, w, verify=True) and text(a.scope),
-            "Inspect a local PDF and state your coverage",
-        )
-        w["reviewed"] = a.scope
-        result = dict(id=a.id, reviewed=a.scope)
+        if a.online:
+            check(
+                profile["search"] or profile["institution"],
+                "Review access choices in onboard first",
+            )
+            check(
+                w.get("url") and text(a.scope),
+                "Record a public landing page and the scope of the online reading",
+            )
+            w["online_review"] = a.scope
+            result = dict(id=a.id, online_review=a.scope)
+        else:
+            check(
+                library.local(root, w, verify=True) and text(a.scope),
+                "Inspect a local PDF and state your coverage",
+            )
+            w["reviewed"] = a.scope
+            result = dict(id=a.id, reviewed=a.scope)
     elif action == "plan-map":
         print(dump(evidence.plan(root, data, a.ids, a.terms, a.count)), end="")
         return

@@ -71,6 +71,47 @@ class LiteratureTest(unittest.TestCase):
     def configure(self, name="lab", **extra):
         self.send("onboard", name, value={**self.form, **extra})
 
+    def test_online_reading_is_private_and_distinct_from_a_pinned_pdf(self):
+        self.configure()
+        self.send("register", "lab", value=self.rows + [dict(title="No landing page")])
+        note = "PRIVATE_TABLE_2. Appendix unchecked."
+        self.call("reviewed", "lab", "W1", note, "--online", ok=False)
+        self.configure(search=True)
+        self.call("reviewed", "lab", "W3", note, "--online", ok=False)
+        self.call("reviewed", "lab", "W1", note, ok=False)
+        self.call("reviewed", "lab", "W1", note, "--online")
+        record = self.ask("library", "lab", "W1")["record"]
+        self.assertEqual(record["status"], "read online")
+        self.assertEqual(record["online_review"], note)
+        self.assertFalse(record["available"])
+        self.assertNotIn("sha256", record)
+        self.call("pages", "lab", "W1", "1", ok=False)
+        self.call("path", "lab", "A", "Daylight?", "--why", "Read the totals")
+        self.call("take", "lab", "A", "lead")
+        self.call(
+            "--unit",
+            "1",
+            "use",
+            "lab",
+            "W1",
+            "A",
+            "S1",
+            "--locator",
+            "Table 2",
+            "--note",
+            "Compare totals",
+        )
+        self.call("--unit", "1", "interrupt", "lab", "A", "Idle", "--confirmed-idle")
+        self.call("pause", "lab", "Recheck the primary document")
+        self.call("export", "lab", "out", "--no-pdf", "--include-library")
+        self.call("verify", "out")
+        for path in (self.base / "out").rglob("*"):
+            if path.is_file():
+                self.assertNotIn(note.encode(), path.read_bytes())
+        reader = (self.base / "out/library.html").read_text()
+        self.assertIn("<b>cited</b>", reader)
+        self.assertNotIn("<b>read online</b>", reader)
+
     def test_denial_and_limits(self):
         self.assertEqual(self.ask("resume", "lab")["onboarding"], "required")
         self.send("register", "lab", value=self.rows, ok=False)

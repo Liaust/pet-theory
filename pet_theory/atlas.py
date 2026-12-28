@@ -151,6 +151,7 @@ font-src data:; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; base-ur
 <div class="heading"><h2 id="map"></h2><span id="counter"></span></div>
 <p id="guide"></p>
 <div id="figure">
+<p id="selection" aria-live="polite"></p>
 <div id="graph" role="group" aria-labelledby="map"></div>
 <div id="pages" hidden><button aria-label="Previous connections">←</button>
 <span></span><button aria-label="Next connections">→</button></div>
@@ -211,6 +212,7 @@ function draw() {
     $('#counter').textContent = '';
     $('#figure').hidden = !current || !current.edges.length;
     if ($('#figure').hidden) return;
+    $('#selection').textContent = current.key + ' · ' + current.title;
     const start = page * 8;
     const edges = current.edges.filter(included);
     const visible = edges.slice(start, start + 8);
@@ -438,6 +440,7 @@ select {max-width:100%}
     border:var(--rule); margin-bottom:1.15rem;
     background:radial-gradient(#cbc4aa .85px,transparent 1px) center / 15px 15px;
 }
+#selection {display:none}
 #graph {position:relative; isolation:isolate; height:clamp(22rem,30vw,27rem)}
 .node {
     position:absolute; transform:translate(-50%,-50%); height:24%; width:27%;
@@ -531,6 +534,7 @@ footer {border-top:2px solid}
     select {max-width:47%}
     .spread {margin:1.1rem 0}
     #map {font-size:1.7rem}
+    #selection {display:block; font-weight:700; padding:.7rem; background:var(--paper); overflow-wrap:anywhere}
     #graph {height:21rem}
     .node {padding:.3rem; width:28%; font-size:.73rem; box-shadow:2px 2px var(--ink)}
     #graph:is([data-size="1"],[data-size="2"]) .node {font-size:.81rem}

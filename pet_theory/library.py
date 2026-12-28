@@ -66,7 +66,7 @@ def validate(data, *, public=False):
             "id title",
             "",
             "year url doi openalex sha256 pdf_url"
-            + ("" if public else " references reviewed"),
+            + ("" if public else " references reviewed online_review"),
         )
         k = w["id"]
         check(WORK.fullmatch(k) and k not in known, "Invalid or duplicate work ID")
@@ -96,6 +96,10 @@ def validate(data, *, public=False):
             check_public_url(w["pdf_url"])
         if "reviewed" in w:
             check("sha256" in w and text(w["reviewed"]), "Missing reading scope")
+        if "online_review" in w:
+            check(
+                "url" in w and text(w["online_review"]), "Missing online reading scope"
+            )
         if "references" in w:
             check(
                 isinstance(w["references"], list)
@@ -170,7 +174,11 @@ def public_view(data):
         dict(
             data,
             works=[
-                {k: v for k, v in w.items() if k not in ("reviewed", "references")}
+                {
+                    k: v
+                    for k, v in w.items()
+                    if k not in ("reviewed", "references", "online_review")
+                }
                 for w in data["works"]
             ],
         ),
@@ -297,6 +305,8 @@ def view(root, p, studies, data):
             if w["id"] in mapped
             else "read"
             if w.get("reviewed")
+            else "read online"
+            if w.get("online_review")
             else "saved"
             if available
             else "indexed"
@@ -318,6 +328,8 @@ def view(root, p, studies, data):
                 for s in study["sources"]
             )
         ]
+        if paths and status == "indexed":
+            status = "cited"
         brief = {k: v for k, v in w.items() if k != "references"}
         rows.append(dict(brief, status=status, paths=paths, available=available))
     return dict(data, interest=p["interest"], works=rows)
