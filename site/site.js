@@ -27,6 +27,24 @@ updateChart();
 measures.hidden = false;
 window.addEventListener("pageshow", updateChart);
 
+const copy = document.getElementById("copy-command");
+if (navigator.clipboard?.writeText) {
+  copy.hidden = false;
+  let reset;
+  copy.addEventListener("click", async () => {
+    const command = document.getElementById("install-command");
+    try {
+      await navigator.clipboard.writeText(command.textContent);
+      copy.textContent = "Copied";
+    } catch {
+      window.getSelection()?.selectAllChildren(command);
+      copy.textContent = "Selected";
+    }
+    clearTimeout(reset);
+    reset = setTimeout(() => { copy.textContent = "Copy"; }, 2300);
+  });
+}
+
 document.fonts.ready.then(() => {
   if (!document.fonts.check("16px Anton")) document.body.classList.add("system-type");
 });

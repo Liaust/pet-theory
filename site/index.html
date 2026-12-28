@@ -9,7 +9,9 @@
   <meta property="og:title" content="Pet Theory · Science belongs to everyone. Including you.">
   <meta property="og:description" content="We lowered the barrier to entry. Reviewer 2 refused to lower the standards.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://raw.githubusercontent.com/Liaust/pet-theory/main/site/social.png">
+  <link rel="canonical" href="https://pet-theory.org/">
+  <meta property="og:url" content="https://pet-theory.org/">
+  <meta property="og:image" content="https://pet-theory.org/social.png">
   <meta property="og:image:alt" content="Pet Theory. Science belongs to everyone. Including you. A skeptical black dog delivers a paper circled in red.">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -183,7 +185,12 @@
       <div class="wrap split">
         <div>
           <h2 id="start-title">Get Pet Theory.</h2>
-          <p>Install the plugin for Codex or Claude Code.</p>
+          <p>Open a terminal in an empty folder. Choose Codex, Claude Code or both.</p>
+          <div class="installer">
+            <code id="install-command">npx github:Liaust/pet-theory</code>
+            <button type="button" id="copy-command" hidden aria-live="polite">Copy</button>
+          </div>
+          <p class="requirements">Requires Node, npm, Git and Python 3.11+. You can also install from your agent’s plugin marketplace.</p>
           <div class="actions">
             <a class="action" href="https://github.com/Liaust/pet-theory/blob/main/SETUP.md">Installation guide <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
             <a class="text-link" href="https://github.com/Liaust/pet-theory">GitHub <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
@@ -191,7 +198,7 @@
         </div>
         <div>
           <h3>Where does my work go?</h3>
-          <p>Your tracker, private PDFs and research packs live in your local project. You set up and resume research inside your agent.</p>
+          <p>Your tracker, private PDFs and research packs live in your local project. Open the same folder in your agent to pick up where you left off.</p>
           <p>Only examples we’ve chosen to share appear here.</p>
         </div>
       </div>
