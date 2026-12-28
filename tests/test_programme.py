@@ -334,6 +334,86 @@ class ProgrammeTest(unittest.TestCase):
             "provisional · candidate after challenge", (out / "paper.html").read_text()
         )
         self.assertEqual((out / "paths/A/research.json").read_bytes(), original)
+        self.assertIn(
+            "Challenge · survives · Checked", (out / "paper.html").read_text()
+        )
+
+        # A later contradiction must retire the original provisional promotion.
+        self.call("restart", self.root, "Check duplicates", "--extra", "1")
+        self.call("reopen", self.root, "A", "Duplicate cases")
+        self.call("take", self.root, "A", "lead")
+        self.register(
+            "tests",
+            dict(
+                id="T2",
+                hypothesis="Three distinct cases",
+                method="Deduplicate",
+                command="By hand",
+                result="Two",
+                status="observed",
+                evidence=["S1"],
+            ),
+            unit=2,
+        )
+        self.register(
+            "claims",
+            dict(
+                id="C3",
+                text="Two distinct cases",
+                status="observed",
+                evidence=["T2"],
+                limits="Finite",
+            ),
+            unit=2,
+        )
+        self.submit("S1", "C2", "C3", "T2", unit=2)
+        self.call("challenge", self.root, "A", self.temp / "revision", unit=2)
+        rev = self.temp / "revision/review.json"
+        rev.write_text(
+            json.dumps(
+                dict(
+                    note,
+                    **{
+                        k: v
+                        for k, v in json.loads(rev.read_text()).items()
+                        if k in ("path", "digest", "unit")
+                    },
+                    evidence=["C2", "S1", "T2"],
+                    outcome="fails",
+                    finding="Duplicate",
+                )
+            )
+        )
+        self.call(
+            "decide",
+            self.root,
+            "A",
+            "paused",
+            "--challenge",
+            rev,
+            "--next",
+            "Find more data",
+            unit=2,
+        )
+        self.call("stop", self.root, "Two distinct cases")
+        template["programme_sha256"] = json.loads(self.call("manuscript", self.root))[
+            "template"
+        ]["programme_sha256"]
+        draft.write_text(json.dumps(template))
+        self.assertIn(
+            "reviewed claim",
+            self.call("manuscript", self.root, "--check", draft, ok=False),
+        )
+        template["paper"]["abstract"] += " Revised [A:C3]."
+        draft.write_text(json.dumps(template))
+        self.call(
+            "export", self.root, self.temp / "revised", "--paper", draft, "--no-pdf"
+        )
+        page = (self.temp / "revised/paper.html").read_text()
+        self.assertNotIn("candidate after challenge", page)
+        self.assertIn("Challenge · fails", page)
+        self.assertIn('href="#record-A:T2"', page)
+        self.assertIn('id="record-A:T2"', page)
 
     def test_pivot_and_reconsider(self):
         self.call("take", self.root, "A", "researcher")

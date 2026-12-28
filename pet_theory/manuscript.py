@@ -114,15 +114,23 @@ def assemble(root, p, studies, doc):
         if kind == "claims":
             rounds = [r for r in row["rounds"] if item["id"] in r["evidence"]]
             check(rounds, f"Claim [{key}] was never submitted for review")
-            if item["status"] == "provisional" and any(
-                r["state"] == "candidate"
-                and item["id"] in challenge.examined(studies[path], r)
-                for r in rounds
+            latest = row["rounds"][-1]
+            if (
+                item["status"] == "provisional"
+                and row["status"] == "candidate"
+                and item["id"] in challenge.examined(studies[path], latest)
             ):
                 # The lead's notebook remains provisional. The coordinator's
                 # later decision is visible alongside that original assessment.
                 record["status"] = "provisional · candidate after challenge"
                 tested = True
+            # A later submission can dispute the old finding using new tests.
+            # Include those checks without changing the original evidence links.
+            for followup in rounds[1:]:
+                for ref in followup["evidence"]:
+                    other = f"{path}:{ref}"
+                    if index[other][1] == "tests":
+                        resolve(other)
             for ref in record["evidence"]:
                 _, group, trial = index[ref]
                 if (

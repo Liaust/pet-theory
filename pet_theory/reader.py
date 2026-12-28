@@ -249,9 +249,15 @@ class _Reader:
                 ):
                     continue
                 lines.append(
-                    f"<p><b>Unit {r['unit']} · {escape(r['by'])}</b> {escape(r['review'])}</p>"
+                    f"<p><b>Unit {r['unit']} · {escape(r['by'])} · {escape(r['state'])}</b> {escape(r['review'])}</p>"
                 )
                 if note := r.get("challenge"):
+                    checked = " ".join(
+                        self.cite(f"{key}:{ref}") for ref in note["evidence"]
+                    )
+                    lines.append(
+                        f'<p class="evidence">Challenge · {escape(note["outcome"])} · Checked {checked}</p>'
+                    )
                     for field, label in (
                         ("objection", "Objection"),
                         ("method", "Check"),

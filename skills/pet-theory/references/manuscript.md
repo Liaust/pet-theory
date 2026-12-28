@@ -27,4 +27,6 @@ A stale draft needs a fresh review against the new evidence before adopting anot
 
 ## Inspect the result
 
+Only the current candidate decision can promote a provisional claim in the paper. Reopening its path removes that qualification until a new challenge examines it. The review section lists each decision and the IDs the reviewer actually checked. Read the corresponding notebook for IDs outside the paper. Later tests submitted against a cited claim appear alongside the original evidence.
+
 Check `paper.html` and `paper.pdf` separately from the path map and `report.pdf`. Follow central references and verify the actual contents. Check attribution, omissions, filenames and disclosure. Reproduce the main test from an extracted copy after inspecting the code. Give the recipient the whole programme. A fork keeps the previous edition under `private/parent-paper.json` and shows its questions in `weigh`. It starts without permissions or a new paper.
