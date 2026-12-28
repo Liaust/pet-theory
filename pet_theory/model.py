@@ -1,0 +1,138 @@
+"""Format v1. Only declared release fields can cross the private workspace boundary."""
+import hashlib
+import json
+import re
+from pathlib import Path
+from urllib.parse import urlsplit
+
+
+def check(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def read(path):
+    def unique(pairs):
+        check(len(dict(pairs)) == len(pairs), f"Duplicate key in {path}")
+        return dict(pairs)
+    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique)
+
+
+def dump(value):
+    return json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+
+
+def text(value):
+    return isinstance(value, str) and value.strip() and not any(
+        ord(ch) < 32 and ch not in "\n\r\t" for ch in value)
+
+
+def fields(obj, strings="", arrays="", optional=""):
+    check(isinstance(obj, dict), "Expected a JSON object")
+    for key in strings.split():
+        check(text(obj.get(key)), f"Missing or empty text: {key}")
+    for key in arrays.split():
+        check(isinstance(obj.get(key), list), f"Expected an array: {key}")
+    extra = set(obj).difference(strings.split(), arrays.split(), optional.split())
+    check(not extra, f"Unexpected fields: {sorted(extra)}")
+
+
+def artifact_path(root, name):
+    """Use only plain files under files/. No hidden files or symbolic links."""
+    check(isinstance(name, str) and name.startswith("files/"), "Expected files/<name>")
+    target = root
+    for part in name.split("/"):
+        check(re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]*", part), f"Unsafe filename: {part}")
+        target /= part
+        check(not target.is_symlink(), f"Symbolic link: {target}")
+    check(target.is_file(), f"Missing file: {target}")
+    return target
+
+
+GROUPS = ("sources", "tests", "claims", "artifacts")
+STATES = {"planned", "running", "failed", "ran", "inconclusive", "supported",
+          "contradicted", "observed", "interrupted"}
+
+
+def validate(p, root, *, release=False):
+    fields(p, "id version question rights", "sources tests claims artifacts history links omissions",
+           "paper parent")
+    check(p["version"] == "1.0", "Unsupported pack version")
+    check(re.fullmatch(r"[\w.-]{1,100}", p["id"]), "Invalid research ID")
+    check(all(map(text, p["omissions"])), "Expected a list of omission notes")
+    if "parent" in p:
+        fields(p["parent"], "id question sha256")
+        check(re.fullmatch("[a-f0-9]{64}", p["parent"]["sha256"]), "Invalid parent pin")
+    for h in p["history"]:
+        fields(h, "event detail time")
+    by_id = {}
+    for group in GROUPS:
+        for record in p[group]:
+            check(isinstance(record, dict), f"Bad {group} record")
+            name = record.get("id")
+            check(isinstance(name, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,62}", name),
+                  "Each record needs an alphanumeric ID, e.g. S1")
+            check(name not in by_id, f"Duplicate ID {name}")
+            by_id[name] = group
+    for s in p["sources"]:
+        fields(s, "id title url locator note", optional="sha256")
+        url = urlsplit(s["url"])
+        check(url.scheme in ("https", "http") and url.hostname and not url.username
+              and not url.password and not re.search(r"[\s\\]", s["url"]), "Unsafe source URL")
+        if "sha256" in s:
+            check(re.fullmatch("[a-f0-9]{64}", s["sha256"]), "Invalid source pin")
+    files = set()
+    for a in p["artifacts"]:
+        fields(a, "id path description sha256")
+        path = artifact_path(root, a["path"])
+        check(a["path"].casefold() not in files, f"Duplicate artifact {path}")
+        files.add(a["path"].casefold())
+        check(a["sha256"] == digest(path), f"Changed artifact {a['id']}: {path}")
+    for t in p["tests"]:
+        fields(t, "id hypothesis method command status", "evidence", "result receipt")
+        check(t["status"] in STATES, f"Unknown test state: {t['status']}")
+        check(t["evidence"] and all(by_id.get(x) in ("sources","artifacts") for x in t["evidence"]),
+              f"Tests need source or artifact IDs: {t['id']}")
+        if "receipt" in t:
+            rec = t["receipt"]
+            fields(rec, "python output", "inputs", "exit")
+            check(isinstance(rec.get("exit"), int) and by_id.get(rec["output"]) == "artifacts"
+                  and rec["output"] in t["evidence"] and set(rec["inputs"]).issubset(t["evidence"]),
+                  "Test receipt does not match the evidence")
+            if rec["exit"] != 0:
+                check(t["status"] == "failed", "A failed command can't establish a result")
+        if release:
+            check(t["status"] not in ("planned", "running", "ran") and text(t.get("result")),
+                  f"Unresolved test: {t['id']}")
+    for c in p["claims"]:
+        fields(c, "id text status limits", "evidence")
+        check(c["evidence"] and all(by_id.get(x) in ("sources","tests","artifacts") for x in c["evidence"]),
+              f"Missing or invalid evidence for {c['id']}")
+        if c["status"] in {"supported", "contradicted"}:
+            check(not any(t["id"] in c["evidence"] and t["status"] in
+                          {"failed","interrupted","running","planned","ran"} for t in p["tests"]),
+                  "A failed or unfinished test cannot decide a claim")
+    for link in p["links"]:
+        fields(link, "from relation to note")
+        check(link["from"] in by_id and link["to"] in by_id and link["from"] != link["to"],
+              "Invalid relationship endpoints")
+    if "paper" in p:
+        doc = p["paper"]
+        fields(doc, "title abstract", "authors sections limitations questions")
+        for key in ("authors","limitations","questions"):
+            check(doc[key] and all(map(text, doc[key])), f"Missing paper {key}")
+        check(doc["sections"], "The paper needs sections")
+        for section in doc["sections"]:
+            fields(section, "title body")
+        for refs in re.findall(r"\[([A-Z]+\d+(?:, *[A-Z]+\d+)*)\]", dump(doc)):
+            check(all(ref.strip() in by_id for ref in refs.split(",")), f"Unresolved citation [{refs}]")
+    if release:
+        check(p.get("paper") and p["sources"] and p["claims"] and p["tests"],
+              "Need a paper, sources, claims and tests before release")
+        check(p["history"], "Missing investigation history")
+    return p
