@@ -271,7 +271,11 @@ def main(argv=None):
     cmd(
         "manuscript", "prepare a paper from settled paths or check a draft"
     ).add_argument("--check", type=Path, metavar="FILE")
-    cmd("verify", "check an unpacked pack without executing its contents")
+    cmd("verify", "check an unpacked pack without executing its contents").add_argument(
+        "--receipts",
+        action="store_true",
+        help="list recorded runs, inputs and outputs as JSON after verification",
+    )
     cmd("bundle", "create a ZIP of a verified pack", "out")
     cmd("fork", "continue a pack into a new workspace", "out", "question").add_argument(
         "--limit", type=int
@@ -325,7 +329,11 @@ def main(argv=None):
         save(root, p, "Opened", args.question)
         print(root / "status.html")
     elif args.action == "verify":
-        print(f"Verified files and links for {release.verify(root)['id']}")
+        study = release.verify(root)
+        if args.receipts:
+            print(dump(release.inventory(study["id"], {"": study})), end="")
+        else:
+            print(f"Verified files and links for {study['id']}")
     elif args.action == "bundle":
         release.bundle(root, args.out)
         print(args.out)

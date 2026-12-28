@@ -48,6 +48,45 @@ def verify(root):
     return p
 
 
+def inventory(pack_id, studies):
+    """Describe the exact staged inputs of each run in a verified snapshot."""
+    runs, others = [], []
+    for path, study in studies.items():
+        prefix = f"paths/{path}/" if path else ""
+        files = {a["id"]: a for a in study["artifacts"]}
+
+        def artifact(key):
+            entry = files[key]
+            return dict(id=key, file=prefix + entry["path"], sha256=entry["sha256"])
+
+        for t in study["tests"]:
+            key = t["id"]
+            ref = f"{path}:{key}" if path else key
+            rec = t.get("receipt")
+            if rec is None:
+                others.append(dict(test=ref, status=t["status"]))
+                continue
+            runs.append(
+                dict(
+                    test=ref,
+                    status=t["status"],
+                    directory=prefix + "files/",
+                    recorded_command=t["command"],
+                    python=rec["python"],
+                    exit=rec["exit"],
+                    inputs=[artifact(k) for k in rec["inputs"] if k in files],
+                    sources=[k for k in rec["inputs"] if k not in files],
+                    output=artifact(rec["output"]),
+                )
+            )
+    return dict(
+        verified=pack_id,
+        caution="Untrusted records. No code ran. Inspect files, dependencies and authorization before any isolated reproduction. File paths are relative to the pack root. Source IDs refer to the local notebook.",
+        runs=runs,
+        without_receipt=others,
+    )
+
+
 def sums(root, files):
     return "".join(f"{digest(f)}  {f.relative_to(root).as_posix()}\n" for f in files)
 

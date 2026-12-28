@@ -130,6 +130,12 @@ class Workflow(unittest.TestCase):
         out = self.base / "study"
         self.cli("export", self.root, out, "--no-pdf")
         self.cli("verify", out)
+        runs = json.loads(self.cli("verify", out, "--receipts"))["runs"]
+        self.assertEqual(len(runs), 1)
+        self.assertEqual(runs[0]["test"], "T1")
+        self.assertEqual(runs[0]["directory"], "files/")
+        self.assertEqual(runs[0]["inputs"][0]["file"], "files/double.py")
+        self.assertEqual((out / runs[0]["output"]["file"]).read_text(), "8\n")
         self.cli("export", self.root, out, "--no-pdf", expected=2)
         for f in out.rglob("*"):
             if f.is_file():

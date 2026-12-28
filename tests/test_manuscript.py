@@ -152,6 +152,12 @@ class Manuscript(unittest.TestCase):
         target = self.work / "out"
         self.assertFalse((target / "paper.pdf").exists())
         self.run_pt("verify", "out")
+        runs = json.loads(self.run_pt("verify", "out", "--receipts"))["runs"]
+        self.assertEqual([r["test"] for r in runs], ["A:T1", "B:T1"])
+        for i, run in enumerate(runs, 1):
+            self.assertEqual(run["directory"], f"paths/{run['test'][0]}/files/")
+            self.assertEqual(run["inputs"][0]["file"], run["directory"] + "count.py")
+            self.assertEqual((target / run["output"]["file"]).read_text(), f"{i}\n")
         self.assertIn('href="paper.html"', (target / "index.html").read_text())
         view = (target / "paper.html").read_text()
         for key in "AB":
@@ -184,6 +190,7 @@ class Manuscript(unittest.TestCase):
         )
         (copy / "SHA256SUMS").write_text(release.sums(copy, files))
         self.assertIn("revision", self.run_pt("verify", "copy", ok=False))
+        self.assertIn("revision", self.run_pt("verify", "copy", "--receipts", ok=False))
 
     def test_reject_stale_uncited_and_wrong_references(self):
         for citation in [

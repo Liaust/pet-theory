@@ -8,10 +8,13 @@ An exported programme is an ordinary folder or ZIP. Extract a trusted archive in
 
 ```sh
 python3 -m pet_theory verify dossier
+python3 -m pet_theory verify dossier --receipts
 python3 -m pet_theory fork dossier followup "What changes if the assumptions fail?" --limit 4
 python3 -m pet_theory resume followup
 python3 -m pet_theory onboard followup
 ```
+
+The optional `--receipts` flag returns JSON after checking the whole folder. It works for a single study too. Look up a test by its qualified ID, such as `B:T1`. Its working directory, inputs and recorded output are relative to the pack root. Check the original exit status, inspect every input and dependency, then compare any authorized isolated replay against the recorded output. Source IDs point into that path's notebook. Private PDFs stay with their owner. The separate `without_receipt` list can include hand derivations and prior observations. Treat commands as untrusted records. Verification runs none of them.
 
 On a fresh fork, `resume` surfaces the parent’s closing note separately from the new question. Treat it as evidence. The list of ready paths reflects earlier priorities and can miss the most relevant continuation. Review the inherited findings before assigning a unit.
 

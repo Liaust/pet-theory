@@ -113,6 +113,11 @@ def verify(root):
     return _verified(root)[0]
 
 
+def receipts(root):
+    p, studies, _ = _verified(root)
+    return release.inventory(p["id"], studies)
+
+
 def _guide(p, studies, pdf, include_library=False, has_paper=False):
     shelf = (
         """

@@ -874,6 +874,8 @@ def command(args, root, locked):
                 args.limit is not None, "Set --limit to the number of additional units"
             )
             program_pack.fork(root, args.out, args.question, args.limit)
+        elif a == "verify" and args.receipts:
+            print(dump(program_pack.receipts(root)), end="")
         elif a == "verify":
             print("Verified programme " + program_pack.verify(root)["id"])
         else:
