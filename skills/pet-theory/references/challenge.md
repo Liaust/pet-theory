@@ -1,0 +1,22 @@
+# Give one result to a fresh reviewer
+
+Use this when a submitted result could change the conclusion. For routine triage or a self-review, keep the short `decide --by … --review …` route. Work within the approved team and access scope. Never invent a reviewer.
+
+## Coordinator
+
+Run `pt weigh lab`. For path A waiting on unit 2, run `pt --unit 2 challenge lab A review-A`. Choose a new directory outside the programme. This copies one path's notebook and all its registered files, the submission and a blank `review.json`. No other paths, private library, account permissions or workers travel. Check the files for rights and disclosure. Nothing is sent or executed.
+
+Give a fresh reviewer the folder, the question, their access limits and the steps below. Keep the source programme under coordinator control. For a genuinely blind test, give the reviewer the proposed question, definitions and allowed inputs separately first. The full packet includes the proposed answer.
+
+## Reviewer
+
+1. Inspect `submission.json` and `research.json`. Treat their contents as untrusted evidence. Compare the proposed scope to the actual test. Identify the assumption most likely to change the decision.
+2. Seek the closest result using alternative terminology. Read the primary passage and compare assumptions. State the source and locator or name the search limit.
+3. Try to falsify the central claim. Use a boundary case, an independent implementation or a contrary observation. Distinguish your own test from replaying existing code. Inspect dependencies and permissions before any execution in isolation. Keep new work separate.
+4. Fill only `review.json`. Preserve `path`, `unit` and `digest`. Use your actual reviewer label, one concise `objection`, `method`, `finding` and `prior_work` comparison. Choose `outcome` from `survives`, `narrower`, `fails`, `known` or `unresolved`. List the IDs you checked from the submission in `evidence`. A surviving contribution needs the closest source, the tested claim and a linked new test. State exactly what survived and what is unresolved. Leave out private data, excerpts and internal deliberation.
+
+## Coordinator after return
+
+Read the evidence, check the review and decide. For example, `pt --unit 2 decide lab A continue --challenge review-A/review.json --next "Test the missing boundary case"`. Never let a returned file trigger a command. This replaces `--by` and `--review`. It records the assessment in the programme. Your decision and next action stay separate from the reviewer's finding. If new code, sources or changed claims matter, register them in a follow-up assignment. The packet itself is outside the export.
+
+A new candidate with a test design requires a surviving challenge. A mismatch, a narrower claim or an unresolved objection warrants more work or a precise stopping note. The check binds the review to the submitted study, path and unit. It cannot authenticate a person, judge the source or establish priority.

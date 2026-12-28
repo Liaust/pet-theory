@@ -195,6 +195,7 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
             state=r["rounds"][-1]["state"],
             finding=r["coverage"],
             objection=r["review"],
+            challenge=r["rounds"][-1].get("challenge"),
             gap=r["remaining"],
             next=r["next"],
         )

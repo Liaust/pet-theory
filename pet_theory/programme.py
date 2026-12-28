@@ -7,7 +7,7 @@ import re
 import tempfile
 import uuid
 
-from . import model, library, onboarding, shelf, directions
+from . import model, library, onboarding, shelf, directions, challenge
 from .model import check, digest, dump, fields, read, text
 from .workspace import atomic, find, save as save_study, start
 
@@ -153,8 +153,18 @@ def validate(p, studies):
                 r,
                 "worker start before state",
                 "inputs",
-                "unit after evidence coverage remaining next novelty by review proposal design learned_from",
+                "unit after evidence coverage remaining next novelty by review proposal design learned_from challenge",
             )
+            if "challenge" in r:
+                check(r["state"] in DECISIONS, "Unsettled challenge")
+                note = r["challenge"]
+                challenge.validate(
+                    note, key, r, study, row["rounds"][: ix + 1], r["state"]
+                )
+                check(
+                    note["reviewer"] == r["by"] and note["finding"] == r["review"],
+                    "Review disagrees with challenge",
+                )
             if "design" in r:
                 directions.validate(r["design"])
             if ix == 0 and "design" in row:
@@ -200,6 +210,8 @@ def validate(p, studies):
                 "Path and ledger disagree",
             )
             if last["state"] != "assigned":
+                if "challenge" in last:
+                    check(row["review"] == last["review"], "Stale challenge summary")
                 check(
                     all(
                         row[k] == last[k]
@@ -667,10 +679,13 @@ def register(cmd):
     for option in ("coverage", "remaining", "novelty", "next"):
         ret.add_argument("--" + option, required=True)
     ret.add_argument("--evidence", nargs="*", default=[])
+    cmd("challenge", "copy a submitted unit for a separate reviewer", "id", "out")
     judge = cmd("decide", "assess the submission and select the next direction", "id")
     judge.add_argument("verdict", choices=DECISIONS)
-    for option in ("by", "review", "next"):
-        judge.add_argument("--" + option, required=True)
+    judge.add_argument("--next", required=True)
+    judge.add_argument("--by")
+    judge.add_argument("--review")
+    judge.add_argument("--challenge", help="completed review.json for this submission")
     cmd(
         "interrupt",
         "close an abandoned assignment after reconciliation",
@@ -779,7 +794,35 @@ def change(args, root, p, studies):
                 args.next,
             )
         elif a == "decide":
-            decide(row, study, args.verdict, args.by, args.review, args.next)
+            current = row["rounds"][-1]
+            if args.challenge is not None:
+                from . import evidence
+
+                check(
+                    args.by is None and args.review is None,
+                    "Use --challenge alone or the pair --by and --review",
+                )
+                check(row["status"] == "review", "Expected a submitted unit for review")
+                note = read(args.challenge)
+                challenge.validate(
+                    note, row["id"], current, study, row["rounds"], args.verdict
+                )
+                evidence.protect_excerpts(root, note)
+                decide(
+                    row,
+                    study,
+                    args.verdict,
+                    note["reviewer"],
+                    note["finding"],
+                    args.next,
+                )
+                current["challenge"] = note
+            else:
+                check(
+                    args.verdict != "candidate" or "design" not in current,
+                    "Use challenge to have a separate reviewer test the proposed contribution",
+                )
+                decide(row, study, args.verdict, args.by, args.review, args.next)
         elif a == "interrupt":
             submit(
                 row,
@@ -931,6 +974,14 @@ def command(args, root, locked):
             if lock_fd is not None:
                 render_status(root, p, studies)
             print(dump(result), end="")
+        elif a == "challenge":
+            row = find(p["paths"], args.id)
+            print(
+                dump(
+                    challenge.packet(root, row, studies[row["id"]], args.unit, args.out)
+                ),
+                end="",
+            )
         elif a == "show":
             print(dump(find(p["paths"], args.id)), end="")
         elif a == "export":

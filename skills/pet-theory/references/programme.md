@@ -67,6 +67,8 @@ pt --unit 1 submit lab A --coverage "Domain actually checked and finding" --rema
 
 ## Challenge, redirect, repeat
 
+Before promoting a designed test to a candidate, follow the [separate review procedure](challenge.md). A fresh reviewer can check just the submission and its registered files. Record negative and inconclusive challenges too. Reserve `--by` and `--review` for direct decisions.
+
 Inspect the pinned return. Check contrary sources and controls. Reproduce consequential outputs separately. Compare the precise claim with the closest work under alternate names, cited predecessors and later corrections. Search for equivalences as well as wording. Preserve search boundaries and contrary evidence. Challenge a candidate with a fresh reviewer using only the necessary material. Seek independent code or derivation when feasible. Record the strongest objection, the check performed and the remaining uncertainty. A reviewer label can never authenticate independence.
 
 ```sh
@@ -79,7 +81,7 @@ pt resume lab
 - **continue** means another discriminating test is worth doing. Assign the same path again, with new evidence. For changed assumptions create a child path. Preserve the old claim.
 - **refuted** needs a contradicted hypothesis and evidence satisfying its premises. **exhausted** requires actual tests and a precisely bounded family and search method. Never call an entire field exhausted.
 - **known** cites the equivalent source. **blocked** names a dependency and **paused** names a reason and reopening condition. Never infer scientific failure from a crashed process. Use `pt reopen lab A "Specific new opportunity"` to revisit a settled path.
-- **candidate** requires a reviewer who has never led that path, the closest literature, a fresh decisive test and a linked claim. For refutation or exhaustion cite a completed, informative test from the current unit. An independent reproduction supports reliability. It cannot certify novelty. If outside challenge is unavailable, keep the claim provisional. When appropriate write a paper with claims, checks, limits, contributions and open questions using the field guide before submitting.
+- **candidate** requires a reviewer who has never led that path, the closest literature, a fresh decisive test and a linked claim. For refutation or exhaustion cite a completed, informative test from the current unit. An independent reproduction supports reliability. It cannot certify novelty. If outside challenge is unavailable, keep the claim provisional.
 
 After **each** review reconsider the programme. Exploit the strongest lead, investigate a competing explanation, combine compatible results or abandon low-value directions. Continue while useful work and authorization remain. Never silently narrow an open mandate to a single easy result. A provisional discovery calls for stronger attempts to break it.
 

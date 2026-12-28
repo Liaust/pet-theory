@@ -302,7 +302,10 @@ def main(argv=None):
         return driver.command(args, root)
     if (
         args.action
-        in programme.ACTIONS | {"discover"} | onboarding.ACTIONS | shelf.ACTIONS
+        in programme.ACTIONS
+        | {"discover", "challenge"}
+        | onboarding.ACTIONS
+        | shelf.ACTIONS
         or (root / "programme.json").is_file()
     ):
         return programme.command(args, root, locked)

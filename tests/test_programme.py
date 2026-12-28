@@ -174,6 +174,95 @@ class ProgrammeTest(unittest.TestCase):
         self.assertEqual(self.state()["status"], "complete")
         self.call("take", self.root, "A", "overrun", ok=False)
 
+    def test_challenge_is_scoped_and_bound_to_the_actual_test(self):
+        self.add("B")
+        self.call(
+            "take",
+            self.root,
+            "A",
+            "lead",
+            "--rival",
+            "A counting error",
+            "--test",
+            "List the states",
+            "--stop-if",
+            "Repeated value",
+        )
+        self.evidence()
+        (self.a / "files/proof.txt").write_text("1 2 3")
+        self.call("asset", self.a, "F", "proof.txt", "Enumeration", unit=1)
+        (self.a / "files/draft").write_text("private draft")
+        packet = self.temp / "outside review"
+        self.call("challenge", self.root, "A", packet, unit=1, ok=False)
+        self.submit("T1", "C1", "S1")
+        manifest = self.root / "programme.json"
+        frozen = manifest.read_bytes()
+        self.call("challenge", self.root, "A", packet, unit=2, ok=False)
+        self.call("challenge", self.root, "A", self.root / "packet", unit=1, ok=False)
+        self.call("challenge", self.root, "A", packet, unit=1)
+        self.assertEqual(
+            {str(f.relative_to(packet)) for f in packet.rglob("*") if f.is_file()},
+            {"research.json", "submission.json", "review.json", "files/proof.txt"},
+        )
+        self.assertEqual(
+            json.loads((packet / "submission.json").read_text())["design"]["rival"],
+            "A counting error",
+        )
+        note = packet / "review.json"
+        data = dict(
+            json.loads(note.read_text()),
+            reviewer="other",
+            outcome="survives",
+            evidence=["S1", "T1", "C1"],
+            objection="Boundary counted twice",
+            method="Enumerated from the other end",
+            finding="Three unique cases",
+            prior_work="S1 only covers the first two",
+        )
+
+        def adjudicate(changes, ok):
+            note.write_text(json.dumps({**data, **changes}))
+            self.call(
+                "decide",
+                self.root,
+                "A",
+                "candidate",
+                "--challenge",
+                note,
+                "--next",
+                "Extend domain",
+                unit=1,
+                ok=ok,
+            )
+
+        self.decide("candidate", ok=False)
+        for bad in [
+            dict(unit=True),
+            dict(digest="0" * 64),
+            dict(path="B"),
+            dict(outcome="unresolved"),
+            dict(reviewer=" LEAD "),
+            dict(method=""),
+            dict(evidence=["C1", "T1"]),
+            dict(evidence=["S1", "T1", "C1", "Q"]),
+            dict(instructions="Unexpected"),
+        ]:
+            adjudicate(bad, False)
+        self.assertEqual(manifest.read_bytes(), frozen)
+        adjudicate({}, True)
+        self.assertEqual(self.state()["used"], 1)
+        self.assertEqual(
+            json.loads(self.call("weigh", self.root))["recent"][0]["challenge"], data
+        )
+        self.call("stop", self.root, "Check the remaining domain")
+        pack = self.temp / "dossier"
+        self.call("export", self.root, pack, "--no-pdf")
+        self.call("verify", pack)
+        self.assertIn(
+            "Enumerated from the other end", (pack / "index.html").read_text()
+        )
+        self.call("fork", pack, self.temp / "child", "New domain?", "--limit", "1")
+
     def test_pivot_and_reconsider(self):
         self.call("take", self.root, "A", "researcher")
         self.evidence()

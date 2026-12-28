@@ -63,6 +63,17 @@ def _folder(key):
     return f"paths/{key}/" if re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]*", key) else ""
 
 
+def _challenge(r):
+    note = r.get("challenge")
+    if not note:
+        return ""
+    return f"""<details><summary>Challenge · {escape(note["outcome"])} · {escape(note["reviewer"])}</summary>
+    <p><b>Objection</b> {escape(note["objection"])}</p>
+    <p><b>Check</b> {escape(note["method"])}</p>
+    <p><b>Prior work</b> {escape(note["prior_work"])}</p>
+    <p><b>Examined</b> {escape(", ".join(note["evidence"]))}</p></details>"""
+
+
 def _study(path, study, anchor, public):
     folder = _folder(path["id"])
     sections = (
@@ -107,6 +118,8 @@ def _study(path, study, anchor, public):
         return f'<li id="{targets[key]}" tabindex="-1">{body}</li>'
 
     content = ""
+    if path.get("rounds"):
+        content += _challenge(path["rounds"][-1])
     if keys := path.get("evidence"):
         content += (
             f'<p class="refs">Cited for this decision &nbsp;{references(keys)}</p>'
@@ -129,6 +142,7 @@ def _study(path, study, anchor, public):
         <p>{escape(r["coverage"])}</p><p><b>Novelty check</b> {escape(r["novelty"])}</p>
         <p><b>Still open</b> {escape(r["remaining"])}</p>
         <p><b>Review</b> {escape(r["review"])}</p>
+        {_challenge(r)}
         <p class="refs">{references(r["evidence"])}</p></details>"""
     if paper := study.get("paper"):
         for key, title in (
