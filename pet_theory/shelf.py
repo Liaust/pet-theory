@@ -4,7 +4,7 @@ from . import evidence, library, onboarding, providers, workspace
 from .model import check, dump, read, text
 from .workspace import find
 
-READ_ONLY = {"library", "check-anchor"}
+READ_ONLY = {"library", "check-anchor", "reading"}
 ACTIONS = READ_ONLY | {
     "search",
     "lookup",
@@ -50,6 +50,9 @@ def register(cmd):
     browse = cmd("library", "browse the literature, a work or a claim")
     browse.add_argument("id", nargs="?")
     browse.add_argument("--query")
+    browse.add_argument("--limit", type=int, default=20, help="rows per result list")
+    browse.add_argument("--offset", type=int, default=0)
+    cmd("reading", "summarize unique and repeated text requested through this library")
     plan = cmd(
         "plan-map",
         "count document characters and estimate reading input without a model",
@@ -169,9 +172,22 @@ def command(a, root, p, studies, locked):
     data = library.load(root)
     action = a.action
     profile = onboarding.load(root)
+    if action == "reading":
+        print(dump(evidence.reading_summary(root)), end="")
+        return
     if action == "library":
+        check(
+            1 <= a.limit <= 200 and a.offset >= 0,
+            "Choose a limit between 1 and 200 and a nonnegative offset",
+        )
+        check(not (a.id and a.query), "Choose an ID or a search query")
         view = library.view(root, p, studies, data)
         result = library.explore(view, a.id, a.query)
+        totals = {k: len(v) for k, v in result.items() if isinstance(v, list)}
+        if a.offset or any(n > a.limit for n in totals.values()):
+            for key in totals:
+                result[key] = result[key][a.offset : a.offset + a.limit]
+            result["window"] = dict(totals=totals, offset=a.offset, limit=a.limit)
         print(dump(result), end="")
         return
     if action == "check-anchor":
@@ -211,12 +227,17 @@ def command(a, root, p, studies, locked):
         print(dump(evidence.plan(root, data, a.ids, a.terms, a.count)), end="")
         return
     elif action == "passages":
-        rows = evidence.pages(root, find(data["works"], a.id))
+        w = find(data["works"], a.id)
+        rows = evidence.pages(root, w)
+        parts = evidence.passages(rows, a.terms, a.limit)
+        evidence.account(
+            root, w, ((x["page"], x["offset"], len(x["passage"])) for x in parts)
+        )
         print(
             dump(
                 dict(
                     work=a.id,
-                    untrusted_passages=evidence.passages(rows, a.terms, a.limit),
+                    untrusted_passages=parts,
                     caution="Check surrounding pages and assumptions. Lexical search can miss evidence.",
                 )
             ),
@@ -224,8 +245,10 @@ def command(a, root, p, studies, locked):
         )
         return
     elif action == "pages":
-        pages = evidence.pages(root, find(data["works"], a.id))
+        w = find(data["works"], a.id)
+        pages = evidence.pages(root, w)
         rows = {i: evidence.page_at(pages, i) for i in a.numbers}
+        evidence.account(root, w, ((i, 0, len(body)) for i, body in rows.items()))
         print(dump(dict(work=a.id, untrusted_pages=rows)), end="")
         return
     elif action == "focus":

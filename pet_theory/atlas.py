@@ -51,6 +51,7 @@ def _paper(paper, claims, edges, works):
             ("Paths", ", ".join(paper.get("paths", []))),
             ("DOI", paper.get("doi")),
             ("URL", paper.get("url")),
+            ("Public PDF", paper.get("pdf_url")),
             ("SHA-256", paper.get("sha256")),
         ]
     )

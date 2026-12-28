@@ -65,7 +65,8 @@ def validate(data, *, public=False):
             w,
             "id title",
             "",
-            "year url doi openalex sha256" + ("" if public else " references reviewed"),
+            "year url doi openalex sha256 pdf_url"
+            + ("" if public else " references reviewed"),
         )
         k = w["id"]
         check(WORK.fullmatch(k) and k not in known, "Invalid or duplicate work ID")
@@ -88,6 +89,11 @@ def validate(data, *, public=False):
                 text(w["sha256"]) and PIN.fullmatch(w["sha256"]),
                 "Invalid document fingerprint",
             )
+        if "pdf_url" in w:
+            from .evidence import check_public_url
+
+            check("sha256" in w, "A PDF link needs a pinned revision")
+            check_public_url(w["pdf_url"])
         if "reviewed" in w:
             check("sha256" in w and text(w["reviewed"]), "Missing reading scope")
         if "references" in w:
@@ -318,10 +324,12 @@ def view(root, p, studies, data):
 
 
 def overview(root, data):
+    from . import evidence, onboarding
+
+    cfg = onboarding.load(root)
+    pinned = {w.get("sha256") for w in data["works"]}
     orphaned = sorted(
-        x.name
-        for x in copies(root).glob("*.pdf")
-        if x.stem not in {w.get("sha256") for w in data["works"]}
+        x.name for x in copies(root).glob("*.pdf") if x.stem not in pinned
     )
     return dict(
         works=len(data["works"]),
@@ -329,6 +337,7 @@ def overview(root, data):
         local_pdfs=sum(local(root, w) is not None for w in data["works"]),
         mapped=len({c["work"] for c in data["claims"]}),
         claims=len(data["claims"]),
+        allowance=evidence.allowance(root, cfg) if cfg else None,
         links=len(data["links"]),
         reader="library.html",
         **(

@@ -7,9 +7,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
-from pet_theory import release, evidence
+from pet_theory import release, evidence, library
 
 BASE = Path(__file__).resolve().parents[1]
 PAPERS = [BASE / "site" / name / "paper.pdf" for name in ("study", "challenge")]
@@ -113,6 +114,26 @@ class LiteratureTest(unittest.TestCase):
         (self.lab / "private/onboarding.json").unlink()
         self.assertEqual(self.ask("resume", "lab")["onboarding"], "required")
 
+    def test_public_revision_and_interrupted_attachment(self):
+        cfg = dict(self.form, search=True, downloads=True, max_pdfs=1)
+        self.configure(**cfg)
+        self.send("register", "lab", value=self.rows)
+        data = library.load(self.lab)
+        url = "https://arxiv.org/pdf/1234.1234"
+        with patch.object(evidence, "public_pdf", return_value=PAPERS[0].read_bytes()):
+            stored = evidence.acquire(self.lab, data, cfg, "W1", "public", url=url)
+        self.assertEqual(library.public_view(data)["works"][0]["pdf_url"], url)
+        data["works"][0]["pdf_url"] = "https://example.org/pdf/private"
+        with self.assertRaises(ValueError):
+            library.validate(data, public=True)
+        # Simulate interruption between storing the file and committing the catalogue.
+        summary = self.ask("resume", "lab")["library"]
+        self.assertEqual(summary["unregistered_pdfs"], [stored.name])
+        self.assertEqual(summary["allowance"]["remaining_pdfs"], 0)
+        self.call("attach", "lab", "W1", stored, "--via", "provided")
+        self.assertEqual(self.ask("resume", "lab")["library"]["local_pdfs"], 1)
+        self.assertNotIn("pdf_url", self.ask("library", "lab", "W1")["record"])
+
     def test_metadata_and_inputs(self):
         self.configure(downloads=True, max_pdfs=2)
         self.send("register", "lab", value=self.rows)
@@ -136,6 +157,9 @@ class LiteratureTest(unittest.TestCase):
             ok=False,
         )
         self.assertEqual(len(self.ask("library", "lab")["works"]), 2)
+        page = self.ask("library", "lab", "--limit", "1", "--offset", "1")
+        self.assertEqual(page["window"]["totals"]["works"], 2)
+        self.assertEqual(page["works"][0]["id"], "W2")
         self.call("attach", "lab", "W1", self.data, "--via", "public", ok=False)
         for link in [
             "http://arxiv.org/pdf/test",
@@ -166,6 +190,7 @@ class LiteratureTest(unittest.TestCase):
                     work=wid,
                     id=f"K{i}",
                     page=1,
+                    locator="PDF p. 1, Methods",
                     text=f"Illustrative assertion {i}",
                     scope="This site only",
                     quote=quote,
@@ -175,6 +200,12 @@ class LiteratureTest(unittest.TestCase):
             "plan-map", "lab", "--terms", "precipitation weekend", "--count", "1"
         )
         self.assertLess(plan["selected_chars"], plan["full_chars"])
+        self.assertGreater(plan["papers"][0]["selected_already_returned_chars"], 0)
+        before = self.ask("reading", "lab")
+        self.call("pages", "lab", "W1", "1")
+        after = self.ask("reading", "lab")
+        self.assertEqual(before["unique_chars"], after["unique_chars"])
+        self.assertGreater(after["repeated_chars"], 0)
         self.assertIn(
             "precipitation",
             self.ask("passages", "lab", "W1", "precipitation")["untrusted_passages"][0][
@@ -194,6 +225,7 @@ class LiteratureTest(unittest.TestCase):
         )
         self.send("map", "lab", value=batch, ok=False)
         self.call("focus", "lab", "W1")
+        self.assertEqual(self.ask("onboard", "lab")["allowance"]["remaining_papers"], 0)
         self.call("focus", "lab", "W2", ok=False)
         self.configure(downloads=True, max_pdfs=2, mapping="focused", max_papers=2)
         self.call("focus", "lab", "W1", "W2")
@@ -212,7 +244,9 @@ class LiteratureTest(unittest.TestCase):
             )
         for _ in range(2):
             self.send("map", "lab", value=batch)
-        self.assertTrue(self.ask("check-anchor", "lab", "K1")["verified"])
+        anchor = self.ask("check-anchor", "lab", "K1")
+        self.assertTrue(anchor["verified"])
+        self.assertEqual(anchor["locator"], "PDF p. 1 · Methods")
         self.call("reviewed", "lab", "W1", "SECRET_SAMPLING_NOTE")
         self.assertEqual(self.ask("library", "lab", "K1")["neighbors"][0]["id"], "K2")
         for bad in [
@@ -295,6 +329,7 @@ class LiteratureTest(unittest.TestCase):
         self.call("verify", "received")
         self.call("fork", "received", "child", "New stations", "--limit", "1")
         self.assertEqual(self.ask("resume", "child")["onboarding"], "required")
+        self.assertEqual(self.ask("reading", "child")["returned_chars"], 0)
         self.assertFalse(self.ask("check-anchor", "child", "K1")["verified"])
         self.configure("child", downloads=True, max_pdfs=1)
         self.configure(
@@ -314,9 +349,7 @@ class LiteratureTest(unittest.TestCase):
         local = self.base / "child/private/library.json"
         original = local.read_bytes()
         forged = json.loads(original)
-        forged["claims"][0].update(
-            offset=999999, span_sha256=evidence.library.fingerprint("")
-        )
+        forged["claims"][0].update(offset=999999, span_sha256=library.fingerprint(""))
         local.write_text(json.dumps(forged))
         self.call("check-anchor", "child", "K1", ok=False)
         local.write_bytes(original)

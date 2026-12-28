@@ -22,7 +22,8 @@ class Direct(request.HTTPRedirectHandler):
         return None
 
 
-def public_pdf(url):
+def check_public_url(url):
+    check(library.text(url), "Expected a public PDF link")
     parsed = urlsplit(url)
     check(
         library.clean_url(url)
@@ -43,6 +44,10 @@ def public_pdf(url):
         and (parsed.path.startswith("/pdf/") or parsed.path.endswith(".pdf")),
         "Use a reviewed direct public PDF on a supported host. Otherwise use your browser and attach the file.",
     )
+
+
+def public_pdf(url):
+    check_public_url(url)
     try:
         # No proxy credentials, authorization headers, cookies, or implicit redirects.
         opener = request.build_opener(request.ProxyHandler({}), Direct())
@@ -113,6 +118,8 @@ def acquire(root, data, cfg, work, via, *, path=None, url=None):
             os.fsync(f.fileno())
         os.replace(f.name, target)
     w["sha256"] = h
+    if url:
+        w["pdf_url"] = url
     return target
 
 
@@ -205,6 +212,61 @@ def passages(rows, terms, limit):
     return result
 
 
+def reading(root):
+    path = root / "private/reading.json"
+    check(not path.is_symlink(), "Invalid reading record")
+    return read(path) if path.exists() else {}
+
+
+def account(root, w, excerpts):
+    """Track returned ranges, never the text or the query. Caller holds the lock."""
+    usage = reading(root)
+    record = usage.setdefault(w["id"], dict(sha256=w["sha256"], returned=0, pages={}))
+    check(
+        record["sha256"] == w["sha256"],
+        "Reading record belongs to a different revision",
+    )
+    for page, start, size in excerpts:
+        if not size:
+            continue
+        record["returned"] += size
+        key = str(page)
+        ranges = record["pages"].get(key, [])
+        merged = []
+        for a, b in sorted([*ranges, [start, start + size]]):
+            if merged and a <= merged[-1][1]:
+                merged[-1][1] = max(b, merged[-1][1])
+            else:
+                merged.append([a, b])
+        record["pages"][key] = merged
+    atomic(root / "private/reading.json", dump(usage))
+
+
+def reading_summary(root):
+    results = []
+    for key, record in reading(root).items():
+        unique = sum(
+            end - start for ranges in record["pages"].values() for start, end in ranges
+        )
+        results.append(
+            dict(
+                work=key,
+                pages_touched=len(record["pages"]),
+                returned_chars=record["returned"],
+                unique_chars=unique,
+                repeated_chars=record["returned"] - unique,
+            )
+        )
+    return dict(
+        papers=results,
+        **{
+            k: sum(r[k] for r in results)
+            for k in ("returned_chars", "unique_chars", "repeated_chars")
+        },
+        scope="Only text requested through pages and passages. Repetition can be useful for review. These counts do not measure host tokens, attention or cost.",
+    )
+
+
 def plan(root, data, ids, terms, count):
     check(1 <= count <= 100, "Choose between 1 and 100 pages per paper")
     works = (
@@ -214,9 +276,12 @@ def plan(root, data, ids, terms, count):
     )
     check(works, "No local PDFs to estimate")
     summary = []
+    usage = reading(root)
     for w in works:
         rows = pages(root, w)
         chosen = rank_pages(rows, terms, count)
+        prior = usage.get(w["id"], {}).get("pages", {})
+        mapped = [c for c in data["claims"] if c["work"] == w["id"]]
         summary.append(
             dict(
                 work=w["id"],
@@ -224,7 +289,13 @@ def plan(root, data, ids, terms, count):
                 full_chars=sum(map(len, rows)),
                 selected=chosen,
                 selected_chars=sum(len(page_at(rows, n)) for n in chosen),
-                existing_claims=sum(c["work"] == w["id"] for c in data["claims"]),
+                selected_already_returned_chars=sum(
+                    end - start for n in chosen for start, end in prior.get(str(n), [])
+                ),
+                existing_claims=len(mapped),
+                mapped_pages_outside_selection=sorted(
+                    {c["page"] for c in mapped} - set(chosen)
+                ),
             )
         )
     full = sum(x["full_chars"] for x in summary)
@@ -244,6 +315,18 @@ def reserved(root):
     path = root / "private/focus.json"
     check(not path.is_symlink(), "Invalid focus record")
     return read(path) if path.exists() else []
+
+
+def allowance(root, cfg):
+    current = reserved(root)
+    return dict(
+        mapping=cfg["mapping"],
+        reserved=current,
+        remaining_papers=max(0, cfg["max_papers"] - len(current)),
+        remaining_pdfs=max(
+            0, cfg["max_pdfs"] - sum(1 for _ in library.copies(root).glob("*.pdf"))
+        ),
+    )
 
 
 def focus(root, data, cfg, ids):
@@ -339,10 +422,15 @@ def map_claims(root, data, cfg, batch):
             "Keep the private excerpt out of the claim paraphrase",
         )
         item = {k: c[k] for k in ("id", "work", "text", "scope", "page")}
+        page_label = f"PDF p. {c['page']}"
+        detail = re.sub(
+            rf"^{re.escape(page_label)}(?!\d)[\s·,:-]*",
+            "",
+            c.get("locator", "").strip(),
+            flags=re.I,
+        )
         item.update(
-            locator="PDF p. "
-            + str(c["page"])
-            + (" · " + c["locator"] if c.get("locator") else ""),
+            locator=page_label + (" · " + detail if detail else ""),
             span_sha256=library.fingerprint(quote),
             offset=body.index(quote),
             length=len(quote),

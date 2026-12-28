@@ -65,9 +65,13 @@ These are requested effort levels. Models inherit unless explicitly set. Use `ro
 
 Role keys are `coordinator`, `lead`, `critic` and `helper`. Use a supported Codex GPT or o-series model ID, a Claude model ID or alias such as `sonnet`, or `inherit`. Effort accepts `low`, `medium`, `high`, `xhigh`, `max` or `inherit`. Check support and approval first. Record the requested and actual model, effort and worker identity in your report. If the host hides a setting, report it as unknown. Use an approved fallback or work sequentially. Identify self-review and leave findings provisional until independent challenge.
 
+Check whether the host permits nested workers. If a lead needs a helper and cannot start one, the coordinator can give a free slot to that helper and return the evidence to the lead. Default to sequential checks if roles or limits cannot be confirmed.
+
 ### Optional host files
 
 The normal workflow uses the brief directly. Only if the person wants local role files, delegation is enabled and settings are supported, choose **one** command in the trusted programme.
+
+An untrusted project may expose the skill while ignoring role definitions. Check what the host reports. Do not silently grant project trust. Use the approved roles as instructions in the current session when named delegation is unavailable.
 
 ```sh
 pt team lab --write codex

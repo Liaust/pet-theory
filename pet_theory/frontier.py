@@ -181,7 +181,12 @@ def _detail(path, study, public, targets, children, digests):
             "review",
             "Previous review" if path["status"] in ("review", "assigned") else "Review",
         ),
-        ("next", "Next step"),
+        (
+            "next",
+            "Next step"
+            if path["status"] in ("queued", "continue", "assigned", "review")
+            else "At the last review",
+        ),
     ):
         if field == "next" and path.get("next") == path["question"]:
             continue

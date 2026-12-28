@@ -149,6 +149,11 @@ the number of additional work units you have authorized.
     python3 -m pet_theory verify ../dossier
     python3 -m pet_theory fork ../dossier ../followup "What would change the result?" --limit 1
     python3 -m pet_theory resume ../followup
+    python3 -m pet_theory onboard ../followup
+
+The new owner chooses access, team settings and scope before dispatch.
+Any inherited map is available for inspection. Check source revisions
+and reattach authorized PDFs before relying on mapped passages.
 
 ## Paths and reuse rights
 """

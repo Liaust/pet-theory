@@ -82,6 +82,8 @@ After **each** review reconsider the programme. Exploit the strongest lead, inve
 
 ## Pause, close or hand off
 
+Only the coordinator exports the programme. A default export leaves the library behind. To include a reviewed map, obtain permission and follow [the library handoff](library.md). Include the strongest contrary evidence and any corrections. Clearly separate prior suggestions on settled paths from the programme's current next step.
+
 If a plan became obsolete before execution, use `pt --unit 1 withdraw lab/paths/A T1 "Reason"` to preserve it as unexecuted. If a draft lacks evidence or does not yet deserve release, use `pt --unit 1 shelve lab/paths/A "Reason"` to keep it in private history. To pause, suspend new assignments, reconcile live work and settle outstanding units. For a confirmed abandoned assignment first inspect the worker and side effects, resolve interrupted calculations under their own IDs, then `pt --unit 1 interrupt lab A --confirmed-idle "What was checked and what remains"`. A retry needs a new attempt. When unable to reconcile, leave the live record intact and report uncertainty.
 
 ```sh
