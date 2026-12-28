@@ -268,6 +268,30 @@ textarea:focus-visible { outline: none; box-shadow: .15em .15em var(--orange); b
   letter-spacing: inherit;
 }
 .examples button:hover { text-decoration-thickness: .16em }
+.preferences { font-size:clamp(15px,1.15vw,19px); margin:.85em 0 1.4em }
+.preferences summary { font-weight:650; font-size:1em }
+.preferences label {
+  display:grid;
+  grid-template-columns: minmax(7.5em, 1fr) minmax(0, 2fr);
+  align-items:center;
+  gap:.5em;
+  margin:.85em 0;
+  font-weight:650;
+}
+.preferences select {
+  width:100%;
+  font:inherit;
+  font-size:16px;
+  padding:.55em;
+  border:1.5px solid;
+  color:var(--ink);
+  background:#fffbed;
+  border-radius:0;
+}
+.brief .preferences p {font-size:1em;line-height:1.4;letter-spacing:-.01em}
+@media (max-width: 1000px) {
+  .preferences label {grid-template-columns:1fr}
+}
 .brief .actions { margin-top: .9em }
 
 .standards { background: var(--ink); color: var(--paper) }

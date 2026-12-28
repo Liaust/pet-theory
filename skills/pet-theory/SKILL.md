@@ -18,9 +18,9 @@ Run `python3 -I "/absolute/path/to/scripts/pet.py" doctor` relative to this skil
 
 ## Work with the person
 
-Check real access to search, data, attachments, papers and computational tools. Use available sources, asking only for missing access that matters. Fetch useful accessible papers, preserve exact locators and keep full copies private. No guessing at citations or bypassing access controls. Explain host limits on persistence, cost and delegation. Honor every user limit, stop and pause request.
+Before researching, follow [onboarding](references/onboarding.md). Open new programmes with `--guided`. Offer one plain-language proposal covering public search, private PDF copies, optional institutional browser access, Zotero, local code, how far to continue and the team's model and effort settings. Confirm only unresolved choices. Wait for consent. For standalone work or replay, apply the same questions in conversation. Saved permissions apply only to their own programme. Always honor narrower limits and stops.
 
-Once the corpus is in view, offer [optional deeper mapping](references/paths.md) with a source count and an estimate of extra work. Skip deep decomposition until opted in. Essential evidence links are always part of the scientific work. Use actual research records to generate the tracker. Record consequential changes and next actions concisely. Never invent retrospective motives or write a transcript of private deliberations.
+Use [authorized sources](references/access.md) and [one shared library](references/library.md). Citation links help discovery. Claim mapping can cost substantial tokens. Estimate it on the actual documents, reserve only approved papers and stop at the agreed limit. Always retain ordinary evidence and exact locators. Use actual research records to generate the tracker. Record consequential changes and next actions concisely. Never invent retrospective motives or write a transcript of private deliberations.
 
 ## Deliver
 

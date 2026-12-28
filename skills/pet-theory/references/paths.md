@@ -2,6 +2,8 @@
 
 ## Optional claim map
 
+For claims in papers across a programme use [the shared library](library.md). The following instructions connect claims inside a single study. Keep study claims separate from interpretations of prior literature.
+
 Ask for a source count and cost boundary. Start with one paper if costs are uncertain. Quote a short locator and paraphrase one precise claim per record. Keep the distinction between an author's position and a result you verified. Identify population, definitions and assumptions before connecting claims. Include evidence IDs and specific limits. Select relationships such as supports, qualifies, contradicts, extends or needs-review. Never infer agreement from keyword overlap.
 
 Add claims first, then use `pt add run links links.json` for directed relationships.

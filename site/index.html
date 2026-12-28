@@ -90,6 +90,37 @@
               <button type="button" data-example="Why do my buses arrive in pairs?" data-angle="Look for a route with public arrival records. Compare actual gaps between buses with the timetable.">Late buses</button>
               <button type="button" data-example="Some streets in my city feel much hotter than others." data-angle="Ask which city. Check whether comparable street-level measurements exist before drawing conclusions about shade.">Hot streets</button>
             </div>
+            <details class="preferences">
+              <summary><span>Choose</span><span>Hide</span> research preferences</summary>
+              <label>Research team
+                <select id="team">
+                  <option value="">Recommend a team</option>
+                  <option>Solo for a first look</option>
+                  <option>Economical for scouting</option>
+                  <option>Balanced with specialist helpers</option>
+                  <option>Frontier for hard questions</option>
+                  <option>Choose models by role with me</option>
+                </select>
+              </label>
+              <label>Paper access
+                <select id="sources">
+                  <option value="">Ask about my sources</option>
+                  <option>Stay local</option>
+                  <option>Public papers only</option>
+                  <option>Include my Zotero selection</option>
+                  <option>Discuss my library login in a browser</option>
+                </select>
+              </label>
+              <label>Evidence map
+                <select id="reading">
+                  <option value="">Estimate first</option>
+                  <option>Essential links only</option>
+                  <option>Map key claims and objections</option>
+                  <option>Map whole arguments in selected papers</option>
+                </select>
+              </label>
+              <p>These preferences go into your brief. Your agent will ask before it starts. A full claim map can use a lot of tokens.</p>
+            </details>
           </div>
           <div class="actions">
             <button type="button" data-copy="setup" class="action" hidden>
@@ -102,7 +133,9 @@ Inspect the installer and follow https://github.com/Liaust/pet-theory/blob/main/
 
 <span id="topic">Ask me what I keep thinking about. A few words are enough.</span>
 
-Help me attempt original research. Start an open-ended Pet Theory programme. Check prior work, look for possible contributions and test competing ideas. Pursue independent paths in parallel when the host permits. Ask before spending money, adding dependencies or sharing anything.
+Help me attempt original research. Start an open-ended Pet Theory programme with guided onboarding. <span id="choices"></span>Propose a first pass. Confirm public search, private PDF copies, institutional browser access, Zotero, local code, team size, models and effort by role, budget and when to stop. Wait for my agreement. Ask before spending money, adding dependencies or sharing anything.
+
+Check prior work and test competing ideas. Follow citations. Estimate the cost of claim-by-claim mapping on the actual papers and offer it separately. Only map with my approval.
 
 Seek an independent challenge where possible. Follow the evidence while resources allow. Show me the tracker and how to resume. Link claims to evidence and state the limits. If nothing holds up, leave a field report with what you tried, what failed and what to try next.</p>
             </details>

@@ -2,9 +2,14 @@ const interest = document.getElementById("interest");
 const topic = document.getElementById("topic");
 const emptyTopic = topic.textContent;
 const examples = Array.from(document.querySelectorAll("[data-example]"));
+const preferences = Array.from(document.querySelectorAll(".preferences select"));
 
 function updateBrief() {
   const subject = interest.value.trim();
+  const choices = preferences.filter(field => field.value).map(field => field.value);
+  document.getElementById("choices").textContent = choices.length
+    ? "My preferences are “" + choices.join("”, “") + "”. "
+    : "";
   const example = examples.find(button => button.dataset.example === subject);
   const approach = /[?？]$/.test(subject)
     ? "Look for existing answers and check what they leave unresolved."
@@ -17,6 +22,7 @@ function updateBrief() {
 }
 
 interest.addEventListener("input", updateBrief);
+for (const field of preferences) field.addEventListener("change", updateBrief);
 for (const button of examples) {
   button.addEventListener("click", () => {
     interest.value = button.dataset.example;

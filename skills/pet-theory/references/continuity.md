@@ -4,6 +4,8 @@ Use one host session for as long as it can productively continue. In a fresh ses
 
 ## Optional foreground driver
 
+Check `pt onboard lab` for bounded autonomy, drive approval and the turn limit per launch. Check `pt team lab` for requested roles. Honor the stricter of the operating environment, approved profile and current scope. Stop rather than invent capabilities. A fork needs new permission.
+
 Use this only when explicitly authorized to run additional host turns. The person must understand the host's account, model quota, working directory, network access and tool permissions. Prefer the host's own goal or job mechanism where it can already continue. The driver needs a trusted command that accepts a prompt on standard input and exits after one turn. Run it from the project with the skill installed. Supply the actual `pt` command as described in the [programme guide](programme.md).
 
 Example for a reviewed Codex project with 4 authorized fresh processes and an existing programme. The initial programme allocation still applies.

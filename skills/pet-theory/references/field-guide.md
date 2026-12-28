@@ -20,7 +20,7 @@ Open run/status.html after checkpoints. research.json is authoritative. History 
 {"id":"S1","title":"Source name and date","url":"https://example.org/","locator":"page or table","note":"Specific observation and qualification"}
 ```
 
-Use `pt pin run S1 source.pdf` to preserve a private local copy and its SHA-256 digest. For a local-only input omit the url key, pin a private copy and describe any access limits in the omissions. Do not invent a URL.
+With permission, use `pt pin run S1 source.pdf` for a standalone study. In a programme the coordinator attaches the PDF once via [the shared library](library.md). Leads use `pt --unit 1 use lab W1 A S1 --locator "Methods" --note "Defines the control"` to register the source in place of adding or pinning that PDF in a path. For a local-only dataset omit the url key, pin the approved input and describe any access limits in the omissions. Do not invent a URL.
 
 Write code and inputs under run/files/. Review rights and check for secrets. Include every necessary file and a short reproduction guide. Register each once with `pt asset run A1 analysis.py "Computation"`. Settle names and contents first. A changed artifact fails verification. Restore the original and register revisions under fresh paths and IDs.
 

@@ -8,17 +8,20 @@ Use the installed script described in SKILL.md. The example uses a shell functio
 
 ```sh
 pt() { python3 -I /absolute/path/to/scripts/pet.py "$@"; }
-pt discover lab "The person's own words" --limit 6
+pt discover lab "The person's own words" --limit 6 --guided
+pt onboard lab
 pt resume lab
 ```
 
-Choose the allocation within the person's actual resource authorization. Six is an example. A work unit is one assignment to answer a question capable of changing the next decision. It can involve several experiments. It is **not** a time, spend or token meter. Keep explicit host limits alongside it. Without a stated budget, use an affordable first allocation within the current session, explain its extent and avoid new spending or recurring execution. No arbitrary waiting. Continue immediately when a step finishes, including across host-supported context changes.
+Follow [onboarding](onboarding.md) before research. Agree an allocation and explicit host limits. Six is an example. Each work unit covers a question capable of changing the next decision. It can involve several experiments. Its cost and duration can vary substantially. Continue immediately within the agreed scope. Check current authority on return.
 
 On return, locate programme.json and read `pt resume lab`. Reconcile assigned units against real live workers and private run files. Never infer that a job died from silence. Rejoin it or resume that exact unit if safe. Review submitted work first. Do not redispatch an uncertain job, even when the previous agent has disappeared. For an explicitly authorized sequence of fresh agent processes, follow [host continuity](continuity.md). Keep status.html accessible. Refresh it with `pt refresh lab` during parallel work.
 
 ## Find the opening
 
-Study primary literature, recent work, critiques and known failures before choosing an angle. Find the strongest existing result for each likely direction. Look for unexplained discrepancies, weak assumptions, missing controls, boundary cases, incompatible definitions, untested predictions and opportunities for a new construction. Retain search queries, scope, near matches and locators with each path. The optional claim map can help.
+Use [authorized sources](access.md) and [the shared library](library.md). Follow one influential result backward to its assumptions and forward to replications and objections. Run a second search with rival terminology to break out of that citation cluster. Look for boundary cases, incompatible definitions, missing controls and failed attempts. Read the closest primary work and actively try to find each proposed answer already in print. Log the queries, coverage, near matches and gaps succinctly.
+
+For each plausible opening state what is already known (work or claim IDs), which uncertainty remains, the cheapest discriminating test, and what result would kill it. Merge duplicates. Retain consequential rejections with evidence. Use the strongest rival to design a control. A failed search is weak evidence of originality. Reopen discovery whenever the best lead is known, blocked or refuted.
 
 Propose genuinely different openings. Rank by explanatory value, possible originality, tractability, available evidence and the cost of the next decisive test. Include a direction that could undermine the leading idea. A large number of similar runs is poor coverage.
 
@@ -30,6 +33,8 @@ pt take lab A lead-a
 
 ## Organize the work
 
+Only the coordinator changes the shared library or team. Leads request new sources through the coordinator and use their assigned unit to bind existing works to their path. Pass on the approved settings from `pt team lab`. Confirm actual worker capabilities and keep a slot free for any planned helper. Check authorization before each unit when autonomy is set to `ask`. Use the example code commands below only with code permission.
+
 The coordinator owns the programme. `take` reserves one unit, assigns one worker and returns a compact brief. Use its actual unit number. A returned brief **does not start a worker**. When the request permits delegation and the host supports it, take independent paths concurrently and use the host to dispatch one lead per path. Give each lead only its brief, absolute skill and path locations, relevant source pins, available resources, stop rule, expected return and authority. Each lead may send a focused helper to challenge a calculation or look for an equivalent prior result. Only the lead writes its path. Keep helper files separate. Run the same loop sequentially if workers are unavailable. Label self-review honestly.
 
 Use `pt show lab A` for one path and its previous rounds. For a changed origin digest, reassess compatibility before using a sibling result. Verify the exact inputs or copy the reviewed material as a newly registered local artifact with attribution. Never assume a shared model, data definition or conclusion.
@@ -40,8 +45,7 @@ Use [the field guide](field-guide.md) inside the path folder. Replace the exampl
 
 ```sh
 pt resume lab/paths/A
-pt --unit 1 add lab/paths/A sources sources.json
-pt --unit 1 pin lab/paths/A S1 original.pdf
+pt --unit 1 use lab W1 A S1 --locator "Methods, p. 3" --note "Definition used for the control"
 pt --unit 1 asset lab/paths/A A1 check.py "Independent calculation"
 pt --unit 1 add lab/paths/A tests tests.json
 pt --unit 1 run lab/paths/A T1 python3 check.py
@@ -88,6 +92,7 @@ pt export lab dossier
 pt verify dossier
 pt bundle dossier dossier.zip
 pt fork dossier followup "The new or continued interest" --limit 4
+pt onboard followup
 ```
 
 Those are alternative transitions. For an authorized extension after pausing or stopping use `restart --extra N` on the same workspace. Use `finish` in place of `stop` only with a reviewed candidate and settled paths. Stop with a useful field report if no meaningful next test remains, resources end, or further progress needs external evidence. Include negative results, unresolved objections, unfinished directions and exact next tests. Export only after reviewing disclosure and reuse. Inspect the PDF and reader before delivery. A fork preserves the questions, history and file pins without inheriting private sources or executing imported code.
