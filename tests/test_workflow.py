@@ -1,4 +1,7 @@
 import json
+import os
+import time
+from zipfile import ZipFile
 from pathlib import Path
 import subprocess
 import sys
@@ -131,6 +134,21 @@ class Workflow(unittest.TestCase):
         for f in out.rglob("*"):
             if f.is_file():
                 self.assertNotIn(b"private material", f.read_bytes())
+        self.cli("fork", out, out / "oops", "Change?", expected=2)
+        self.cli("verify", out)
+        self.assertFalse((out / "oops").exists())
+        archive = self.base / "download.zip"
+        (out / ".git").mkdir()
+        (out / ".git/private").write_text("private material")
+        self.cli("bundle", out, archive)
+        self.cli("bundle", out, archive, expected=2)
+        with ZipFile(archive) as z:
+            self.assertNotIn(".git/private", z.namelist())
+            z.extractall(self.base / "unpacked")
+        self.cli("verify", self.base / "unpacked")
+        os.mkfifo(out / "surprise")
+        self.cli("verify", out, expected=2)
+        (out / "surprise").unlink()
         child = self.base / "child"
         self.cli("fork", out, child, "What about zero?")
         new = json.loads((child / "research.json").read_bytes())
@@ -143,3 +161,118 @@ class Workflow(unittest.TestCase):
         (out / "files/double.py").write_text("changed")
         self.cli("verify", out, expected=2)
         self.cli("fork", out, self.base / "another", "Why?", expected=2)
+
+    def test_pinned_source_changed(self):
+        src = self.base / "source"
+        src.write_text("original")
+        self.cli("pin", self.root, "S1", src)
+        (self.root / "private/sources/S1").write_text("revised")
+        self.cli("resume", self.root, expected=2)
+
+    def test_malformed_record(self):
+        payload = self.base / "bad.json"
+        payload.write_text('["missing object"]')
+        self.cli("add", self.root, "claims", payload, expected=2)
+        self.cli("resume", self.root)
+
+    def test_source_without_url(self):
+        self.add(
+            "sources",
+            dict(id="S2", title="Logbook", locator="page 8", note="Local source"),
+        )
+        self.cli("show", self.root, "S2")
+
+    def test_missing_dependency(self):
+        (self.root / "files/undeclared.txt").write_text("hidden input")
+        self.add(
+            "tests",
+            dict(
+                id="T2",
+                hypothesis="Read",
+                method="Deliberate omission",
+                command="""python3 -c "print(open('undeclared.txt').read())" """,
+                status="planned",
+                evidence=["A1"],
+            ),
+        )
+        self.cli(
+            "run",
+            self.root,
+            "T2",
+            "python3",
+            "-c",
+            "print(open('undeclared.txt').read())",
+            expected=1,
+        )
+        self.assertIn(
+            "FileNotFoundError", (self.root / "private/runs/T2/stderr").read_text()
+        )
+
+    def test_actual_coordinator_loss(self):
+        script = self.root / "files/live.py"
+        script.write_text(
+            "import time, pathlib\npathlib.Path('active').touch()\nfor i in range(120):\n    if pathlib.Path('stop').exists(): break\n    time.sleep(.05)\n"
+        )
+        self.cli("asset", self.root, "A2", "live.py", "Slow test")
+        self.add(
+            "tests",
+            dict(
+                id="T2",
+                hypothesis="Slow",
+                method="Wait",
+                command="python3 live.py",
+                status="planned",
+                evidence=["A2"],
+            ),
+        )
+        self.cli("checkpoint", self.root, "Run T2")
+        wd = self.root / "private/runs/T2/files"
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "pet_theory",
+                "run",
+                self.root,
+                "T2",
+                "python3",
+                "live.py",
+            ]
+        )
+        try:
+            for _ in range(80):
+                if (wd / "active").exists():
+                    break
+                time.sleep(0.05)
+            self.assertTrue((wd / "active").exists())
+            process.kill()
+            process.wait(timeout=3)
+            self.assertIn("Uncertain", self.cli("resume", self.root))
+            self.cli(
+                "conclude", self.root, "T2", "interrupted", "Lost receipt", expected=2
+            )
+        finally:
+            if wd.exists():
+                (wd / "stop").touch()
+            if process.poll() is None:
+                process.kill()
+            process.wait(timeout=3)
+        for _ in range(50):
+            res = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pet_theory",
+                    "conclude",
+                    self.root,
+                    "T2",
+                    "interrupted",
+                    "Lost receipt",
+                ],
+                capture_output=True,
+            )
+            if res.returncode == 0:
+                break
+            time.sleep(0.05)
+        self.assertEqual(res.returncode, 0)
+        self.assertNotEqual(json.loads(self.cli("resume", self.root))["next"], "Run T2")

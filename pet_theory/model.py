@@ -104,18 +104,27 @@ def validate(p, root, *, release=False):
             check(name not in by_id, f"Duplicate ID {name}")
             by_id[name] = group
     for s in p["sources"]:
-        fields(s, "id title url locator note", optional="sha256")
-        url = urlsplit(s["url"])
-        check(
-            url.scheme in ("https", "http")
-            and url.hostname
-            and not url.username
-            and not url.password
-            and not re.search(r"[\s\\]", s["url"]),
-            "Unsafe source URL",
-        )
+        fields(s, "id title locator note", optional="url sha256")
+        if "url" in s:
+            check(text(s["url"]), "Expected a web URL or omit the key")
+            url = urlsplit(s["url"])
+            check(
+                url.scheme in ("https", "http")
+                and url.hostname
+                and url.username is None
+                and url.password is None
+                and not re.search(r"[\s\\]", s["url"]),
+                "Unsafe source URL",
+            )
+            _ = url.port
         if "sha256" in s:
             check(re.fullmatch("[a-f0-9]{64}", s["sha256"]), "Invalid source pin")
+            saved = root / "private/sources" / s["id"]
+            if saved.exists() or saved.is_symlink():
+                check(
+                    not saved.is_symlink() and digest(saved) == s["sha256"],
+                    f"Private copy changed: {s['id']}",
+                )
     files = set()
     for a in p["artifacts"]:
         fields(a, "id path description sha256")
@@ -135,10 +144,10 @@ def validate(p, root, *, release=False):
             rec = t["receipt"]
             fields(rec, "python output", "inputs", "exit")
             check(
-                isinstance(rec.get("exit"), int)
+                type(rec.get("exit")) is int
                 and by_id.get(rec["output"]) == "artifacts"
                 and rec["output"] in t["evidence"]
-                and set(rec["inputs"]).issubset(t["evidence"]),
+                and rec["inputs"] + [rec["output"]] == t["evidence"],
                 "Test receipt does not match the evidence",
             )
             if rec["exit"] != 0:
@@ -151,6 +160,7 @@ def validate(p, root, *, release=False):
                 and text(t.get("result")),
                 f"Unresolved test: {t['id']}",
             )
+    uncertain = {t["id"] for t in p["tests"] if t["status"] == "inconclusive"}
     for c in p["claims"]:
         fields(c, "id text status limits", "evidence")
         check(
@@ -160,7 +170,24 @@ def validate(p, root, *, release=False):
             ),
             f"Missing or invalid evidence for {c['id']}",
         )
+        check(
+            c["status"]
+            in {
+                "supported",
+                "contradicted",
+                "reported",
+                "provisional",
+                "inconclusive",
+                "observed",
+                "disputed",
+            },
+            f"Unknown claim state: {c['status']}",
+        )
         if c["status"] in {"supported", "contradicted"}:
+            check(
+                not set(c["evidence"]).issubset(uncertain),
+                "Only inconclusive evidence for a decisive claim",
+            )
             check(
                 not any(
                     t["id"] in c["evidence"]
@@ -186,7 +213,9 @@ def validate(p, root, *, release=False):
         check(doc["sections"], "The paper needs sections")
         for section in doc["sections"]:
             fields(section, "title body")
-        for refs in re.findall(r"\[([A-Z]+\d+(?:, *[A-Z]+\d+)*)\]", dump(doc)):
+        for refs in re.findall(
+            r"\[([A-Za-z][\w-]*(?:,\s*[A-Za-z][\w-]*)*)\]", dump(doc)
+        ):
             check(
                 all(ref.strip() in by_id for ref in refs.split(",")),
                 f"Unresolved citation [{refs}]",

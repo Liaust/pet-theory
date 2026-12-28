@@ -5,6 +5,7 @@ from html import escape
 import os
 import secrets
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -62,19 +63,26 @@ def next_step(p):
     for t in p["tests"]:
         if t["status"] == "running":
             return f"Uncertain state for {t['id']}. Inspect private/runs before proceeding. Never auto-retry."
-    return next(
-        (h["detail"] for h in reversed(p["history"]) if h["event"] == "Next"),
-        "Check available sources and select a discriminating test.",
-    )
+    for t in p["tests"]:
+        if t["status"] == "ran":
+            return f"Review {t['id']} output and controls. Record an interpretation with conclude."
+    for h in reversed(p["history"]):
+        if h["event"] == "Next":
+            return h["detail"]
+        if h["event"] == "conclude" or h["event"].endswith(" failed"):
+            return "Inspect the last outcome and limitations. Use a new test ID for further work."
+        if h["event"].startswith("Started "):
+            break
+    return "Check available sources and select a discriminating test."
 
 
 def start(root, question, parent=None):
     if root.exists():
         check(root.is_dir() and not any(root.iterdir()), "Choose an empty workspace")
     root.mkdir(parents=True, exist_ok=True)
+    (root / "private").mkdir(mode=0o700)
     for folder in (
         "files",
-        "private",
         "private/runs",
         "private/sources",
         "private/versions",
@@ -120,7 +128,7 @@ def artifact(root, name, rel, description):
     )
 
 
-def run(root, p, test_id, argv, timeout):
+def run(root, p, test_id, argv, timeout, lock_fd):
     """Only explicit arguments supplied at the console run. Never eval a manifest string."""
     test = find(p["tests"], test_id)
     check(
@@ -137,16 +145,27 @@ def run(root, p, test_id, argv, timeout):
     )
     check(0 < timeout <= 86400, "Choose a positive timeout of at most 86400 seconds")
     run_dir = root / "private/runs" / test_id
-    run_dir.mkdir()
     out_id = "R" + secrets.token_hex(6)
     name = f"result-{out_id}.txt"
     test["status"] = "running"
     save(root, p, "Started " + test_id, test["command"])
+    run_dir.mkdir()
+    # Protect the research record from accidental edits by the calculation.
+    # Staging only named inputs exposes dependencies missing from a future pack.
+    staged = run_dir / "files"
+    staged.mkdir()
+    for item in p["artifacts"]:
+        if item["id"] in test["evidence"]:
+            dest = run_dir / item["path"]
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(artifact_path(root, item["path"]), dest)
+            check(digest(dest) == item["sha256"], "Input changed during staging")
     with (run_dir / "stdout").open("xb") as out, (run_dir / "stderr").open("xb") as err:
         try:
             rc = subprocess.run(
                 argv,
-                cwd=root / "files",
+                pass_fds=(lock_fd,),
+                cwd=staged,
                 stdout=out,
                 stderr=err,
                 stdin=subprocess.DEVNULL,

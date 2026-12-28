@@ -206,7 +206,7 @@ class _Reader:
             item,
             f"""<h3>{escape(item["title"])}</h3>
             <p class="locator">{escape(item["locator"])}</p>
-            <p>{self.prose(item["note"])}</p>{_external(item["url"])}{pin}""",
+            <p>{self.prose(item["note"])}</p>{_external(item.get("url", ""))}{pin}""",
         )
 
     def artifact(self, item: dict) -> str:
@@ -304,7 +304,7 @@ font-src data:; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; base-ur
 <body id="top">
 <header>
     <a class="brand" href="#top">{mascot}Pet Theory</a>
-    <div class="downloads"><a href="research-pack.json" download>Pack JSON ↓</a>{download}</div>
+    <div class="downloads"><a href="research-pack.json" download>Manifest JSON ↓</a>{download}</div>
 </header>
 <div class="cover">
     <div class="headline"><div class="issue">Research pack &nbsp; / &nbsp; {_date(pack)}</div>
@@ -329,8 +329,8 @@ font-src data:; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; base-ur
 </body></html>"""
 
 
-def _pdf(index: Path) -> None:
-    browser = next(
+def browser_path():
+    return next(
         (
             exe
             for name in (
@@ -345,6 +345,10 @@ def _pdf(index: Path) -> None:
         ),
         None,
     )
+
+
+def _pdf(index: Path) -> None:
+    browser = browser_path()
     if not browser:
         raise RuntimeError(
             "PDF export needs Chromium or Google Chrome. Use --no-pdf for HTML only."

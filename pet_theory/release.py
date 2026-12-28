@@ -1,8 +1,10 @@
 """A release is a new, checked snapshot. No shell execution on verification or fork."""
 
+import hashlib
 from pathlib import Path
 import shutil
 import tempfile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from .model import artifact_path, check, digest, dump, read, validate
 from .workspace import atomic, save, start
@@ -10,13 +12,18 @@ from .workspace import atomic, save, start
 
 def verify(root):
     check(not root.is_symlink() and root.is_dir(), "Expected an unpacked research pack")
-    check(
-        not any(f.is_symlink() for f in root.rglob("*")),
-        "Pack contains a symbolic link",
-    )
-    paths = sorted(
-        f for f in root.rglob("*") if f.is_file() and f != root / "SHA256SUMS"
-    )
+    paths = []
+    for top in root.iterdir():
+        if top.name == ".git":
+            continue
+        for f in (top, *top.rglob("*")):
+            check(
+                not f.is_symlink() and (f.is_file() or f.is_dir()),
+                f"Unexpected entry {f}",
+            )
+            if f.is_file() and f != root / "SHA256SUMS":
+                paths.append(f)
+    paths.sort()
     check((root / "SHA256SUMS").is_file(), "Missing SHA256SUMS")
     check(
         sums(root, paths) == (root / "SHA256SUMS").read_text(encoding="utf-8"),
@@ -47,6 +54,10 @@ def copy_files(source, dest, p):
 
 
 def fork(source, root, question):
+    check(
+        not root.resolve().is_relative_to(source.resolve()),
+        "Fork outside the original pack",
+    )
     p = verify(source)
     old = dict(
         id=p["id"], question=p["question"], sha256=digest(source / "research-pack.json")
@@ -79,12 +90,11 @@ def guide(p, pdf):
             line += f" · [Recorded output]({path})"
         lines.append(line)
     command_lines = "\n".join(lines)
+    intro = p["question"] + "\n\n" if p["question"] != p["paper"]["title"] else ""
     questions = "\n".join("- " + q for q in p["paper"]["questions"])
     return f"""# {p["paper"]["title"]}
 
-{p["question"]}
-
-[Open reader](index.html) · [Manifest](research-pack.json){" · [Paper](paper.pdf)" if pdf else ""}
+{intro}[Open reader](index.html) · [Manifest](research-pack.json){" · [Paper](paper.pdf)" if pdf else ""}
 
 ## Pick up the investigation
 
@@ -135,3 +145,33 @@ def export(root, p, out, pdf):
         (stage / "SHA256SUMS").write_text(sums(stage, files), encoding="utf-8")
         verify(stage)
         stage.rename(out)
+
+
+def bundle(source, out):
+    """Package verified release files only. Local repository metadata stays private."""
+    pack = verify(source)
+    check(
+        not out.resolve().is_relative_to(source.resolve()),
+        "Write the ZIP outside the pack",
+    )
+    check(not out.exists() and not out.is_symlink(), "Choose a new ZIP path")
+    paths = ["index.html", "README.md", "research-pack.json", "SHA256SUMS"]
+    if (source / "paper.pdf").is_file():
+        paths.append("paper.pdf")
+    paths += [a["path"] for a in pack["artifacts"]]
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        archive = Path(tmp) / "pack.zip"
+        with ZipFile(archive, "w", compression=ZIP_DEFLATED) as z:
+            for name in paths:
+                z.write(source / name, name)
+        with ZipFile(archive) as z:
+            check(z.testzip() is None, "ZIP verification failed")
+            check(
+                all(
+                    hashlib.sha256(z.read(name)).hexdigest() == digest(source / name)
+                    for name in paths
+                ),
+                "ZIP differs from pack",
+            )
+        verify(source)
+        archive.rename(out)

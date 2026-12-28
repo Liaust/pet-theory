@@ -13,14 +13,22 @@ from .workspace import artifact, atomic, find, next_step, progress, run, save, s
 
 
 @contextmanager
-def locked(root):
+def locked(root, *, inspection=False):
     # A single coordinator serializes writes. OS locks are released after a crash.
     import fcntl
 
     check((root / "private").is_dir(), "No workspace at this path")
     with (root / "private/lock").open("a") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        yield
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if not inspection:
+                raise ValueError(
+                    "A coordinator or test still holds the workspace. Check before retrying."
+                ) from None
+            yield None
+        else:
+            yield handle.fileno()
 
 
 def add(p, kind, value):
@@ -28,6 +36,7 @@ def add(p, kind, value):
         p[kind] = value
         return
     for row in value if isinstance(value, list) else [value]:
+        check(isinstance(row, dict), f"Invalid {kind} object")
         if row in p[kind]:
             continue
         if kind == "tests":
@@ -39,11 +48,12 @@ def add(p, kind, value):
         p[kind].append(row)
 
 
-def work(args, root):
+def work(args, root, lock_fd):
     p = validate(read(root / "research.json"), root)
     action = args.action
     if action == "resume":
-        atomic(root / "status.html", progress(p))
+        if lock_fd is not None:
+            atomic(root / "status.html", progress(p))
         print(
             dump(
                 dict(
@@ -124,7 +134,7 @@ def work(args, root):
         p["rights"] = args.text
         detail = args.text
     elif action == "run":
-        return run(root, p, args.id, args.argv, args.timeout)
+        return run(root, p, args.id, args.argv, args.timeout, lock_fd)
     elif action == "conclude":
         t = find(p["tests"], args.id)
         if t.get("result") == args.result and t["status"] == args.status:
@@ -208,22 +218,13 @@ def main(argv=None):
         "--no-pdf", action="store_true"
     )
     cmd("verify", "check an unpacked pack without executing its contents")
+    cmd("bundle", "create a ZIP of a verified pack", "out")
     cmd("fork", "continue a pack into a new workspace", "out", "question")
     args = cli.parse_args(argv)
     if args.action == "doctor":
-        chrome = next(
-            (
-                shutil.which(name)
-                for name in (
-                    "chromium",
-                    "chromium-browser",
-                    "google-chrome",
-                    "google-chrome-stable",
-                )
-                if shutil.which(name)
-            ),
-            None,
-        )
+        from .reader import browser_path
+
+        chrome = browser_path()
         print(
             dump(
                 dict(
@@ -243,11 +244,14 @@ def main(argv=None):
         print(root / "status.html")
     elif args.action == "verify":
         print(f"Verified files and links for {release.verify(root)['id']}")
+    elif args.action == "bundle":
+        release.bundle(root, args.out)
+        print(args.out)
     elif args.action == "fork":
         release.fork(root, args.out, args.question)
     else:
-        with locked(root):
-            return work(args, root)
+        with locked(root, inspection=args.action in ("resume", "show")) as lock_fd:
+            return work(args, root, lock_fd)
 
 
 def entry():
