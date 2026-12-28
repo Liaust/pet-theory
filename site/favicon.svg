@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56">
+  <title>Pet Theory</title>
+  <rect x="1" y="1" width="54" height="54" rx="8" fill="#14130F"/>
+  <path fill="#F5F0DE" d="M5 19L23 24Q22 36 14 35Q5 34 5 19ZM27 24L51 17Q51 33 37 34Q30 34 27 24Z"/>
+  <path fill="#14130F" d="M7 17L15 19Q18 32 12 31Q7 30 7 17ZM30 21L39 18Q42 29 36 30Q31 31 30 21Z"/>
+  <path fill="#FF501B" d="M8 40Q8 36 16 36Q26 36 26 40Q24 47 17 47Q11 46 8 40Z"/>
+</svg>
