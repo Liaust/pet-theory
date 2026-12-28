@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from . import __version__, release, programme, driver
+from . import __version__, release, programme, driver, onboarding, shelf
 from .model import GROUPS, check, digest, dump, read, text, validate
 from .workspace import artifact, atomic, find, next_step, progress, run, save, start
 
@@ -17,7 +17,12 @@ def locked(root, *, inspection=False):
     # A single coordinator serializes writes. OS locks are released after a crash.
     import fcntl
 
-    check((root / "private").is_dir(), "No workspace at this path")
+    check(
+        (root / "private").is_dir()
+        and not (root / "private").is_symlink()
+        and not (root / "private/lock").is_symlink(),
+        "No trusted working directory here",
+    )
     with (root / "private/lock").open("a") as handle:
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -265,7 +270,14 @@ def main(argv=None):
     cmd("fork", "continue a pack into a new workspace", "out", "question").add_argument(
         "--limit", type=int
     )
+    sub.choices["export"].add_argument(
+        "--include-library",
+        action="store_true",
+        help="include the reviewed library metadata and paraphrases in the programme snapshot",
+    )
     programme.register(cmd)
+    onboarding.register(cmd)
+    shelf.register(cmd)
     driver.register(cmd)
     args = cli.parse_args(argv)
     if args.action == "doctor":
@@ -286,12 +298,18 @@ def main(argv=None):
         return
     root = args.workspace
     if args.action in ("drive", "halt", "reconcile"):
+        check(args.unit is None, "A worker unit cannot manage the host")
         return driver.command(args, root)
     if (
-        args.action in programme.ACTIONS | {"discover"}
+        args.action
+        in programme.ACTIONS | {"discover"} | onboarding.ACTIONS | shelf.ACTIONS
         or (root / "programme.json").is_file()
     ):
         return programme.command(args, root, locked)
+    check(
+        not getattr(args, "include_library", False),
+        "Export the programme to include the library",
+    )
     if args.action == "init":
         p = start(root, args.question)
         save(root, p, "Opened", args.question)
@@ -306,7 +324,9 @@ def main(argv=None):
     else:
         with locked(root, inspection=args.action in ("resume", "show")) as lock_fd:
             if args.action not in ("resume", "show"):
-                programme.authorize(root.resolve(), args.unit, args.action)
+                programme.authorize(
+                    root.resolve(), args.unit, args.action, getattr(args, "file", None)
+                )
             return work(args, root, lock_fd)
 
 

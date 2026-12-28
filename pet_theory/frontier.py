@@ -232,7 +232,9 @@ def _tree(paths, targets, children):
     return f'<ol class="tree">{trees}</ol>'
 
 
-def render(program: dict, studies: dict, *, public: bool = False) -> str:
+def render(
+    program: dict, studies: dict, *, public: bool = False, has_library: bool = False
+) -> str:
     """Return a self-contained HTML tracker. Study files stay beside the page."""
     paths = sorted(program["paths"], key=lambda path: path["priority"])
     targets = {p["id"]: f"path-{i}" for i, p in enumerate(program["paths"])}
@@ -295,7 +297,8 @@ font-src data:; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; base-ur
 <div class="cover">
 <div class="topic"><div class="meta">Research programme <b>{status}</b></div>
 <h1>{interest}</h1>
-<p class="budget"><b>{int(program["used"])} of {int(program["limit"])}</b> work units used · One per assignment</p></div>
+<p class="budget"><b>{int(program["used"])} of {int(program["limit"])}</b> work units used · One per assignment</p>
+{'<p class="shelf"><a href="library.html">Explore papers and claims ↗</a></p>' if has_library else ""}</div>
 {mascot}</div>
 <div class="strip">
 {f"<p><b>{heading}</b> {next_step}</p>" if next_step else ""}
@@ -414,6 +417,8 @@ h1 {
     font-weight:850; text-wrap:balance; margin:.37em 0;
 }
 .budget {font-size:.92rem}
+.shelf a {font-weight:750;color:var(--blue);text-underline-offset:4px}
+@media print{.shelf{display:none}}
 .strip {border-bottom:2px solid; justify-content:space-between; padding:1rem 0; gap:2rem}
 .strip p {font-weight:530; max-width:74ch}
 .strip p b {font-weight:800; margin-right:.45rem; color:var(--blue)}

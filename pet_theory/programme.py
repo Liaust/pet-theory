@@ -7,7 +7,7 @@ import re
 import tempfile
 import uuid
 
-from . import model
+from . import model, library, onboarding, shelf
 from .model import check, digest, dump, fields, read, text
 from .workspace import atomic, find, save as save_study, start
 
@@ -73,7 +73,13 @@ def path_ids(p):
 
 
 def validate(p, studies):
-    fields(p, "id version interest status next", "paths history", "used limit parent")
+    fields(
+        p,
+        "id version interest status next",
+        "paths history",
+        "used limit parent guided",
+    )
+    check(type(p.get("guided", False)) is bool, "Invalid onboarding mode")
     check(
         p["version"] == VERSION and re.fullmatch("[a-f0-9]{32}", p["id"]),
         "Bad programme identity",
@@ -236,11 +242,27 @@ def load(root, p=None):
     return validate(p, studies), studies
 
 
+def render_status(root, p, studies):
+    from .frontier import render
+
+    has_library = (root / "private/library.json").is_file()
+    if has_library:
+        library.render(root, p, studies, library.load(root))
+    atomic(root / "status.html", render(p, studies, has_library=has_library))
+
+
 def save(root, p):
     from .frontier import render
 
+    if p.get("guided") and p["status"] == "active" and not onboarding.load(root):
+        p["next"] = (
+            "Review prior findings and record permissions with onboard before dispatch."
+        )
     _, studies = load(root, p)
-    html = render(p, studies)
+    has_library = (root / "private/library.json").is_file()
+    html = render(p, studies, has_library=has_library)
+    if has_library:
+        library.render(root, p, studies, library.load(root))
     current = root / "programme.json"
     if current.exists():
         target = root / "private/versions" / (digest(current) + ".json")
@@ -250,7 +272,7 @@ def save(root, p):
     atomic(root / "status.html", html)
 
 
-def new(root, interest, limit):
+def new(root, interest, limit, *, guided=True):
     check(
         text(interest) and number(limit),
         "State an interest and authorize at least one work unit",
@@ -275,6 +297,9 @@ def new(root, interest, limit):
         paths=[],
         history=[],
     )
+    if guided:
+        p["guided"] = True
+        p["next"] = "Use onboard to review access, limits and research roles."
     event(p, "Opened", interest)
     save(root, p)
     return p
@@ -285,6 +310,7 @@ def revive(p, question, limit, parent_sha256):
     p = deepcopy(p)
     p.update(
         parent=dict(id=p["id"], interest=p["interest"], sha256=parent_sha256),
+        guided=True,
         id=uuid.uuid4().hex,
         interest=question,
         status="active",
@@ -473,7 +499,7 @@ def take(p, row, study, worker):
     )
 
 
-def authorize(folder, unit, action):
+def authorize(folder, unit, action, file=None):
     if (
         folder.parent.name != "paths"
         or not (folder.parent.parent / "programme.json").exists()
@@ -486,7 +512,22 @@ def authorize(folder, unit, action):
     p = read(folder.parent.parent / "programme.json")
     guard(folder.parent.parent, p, action)
     if action == "export":
+        from . import evidence
+
+        evidence.protect_excerpts(folder.parent.parent, read(folder / "research.json"))
         return
+    profile = onboarding.load(folder.parent.parent)
+    if action == "run" and (profile or p.get("guided")):
+        check(
+            profile and profile["code"],
+            "Action disabled by onboarding choices",
+        )
+    if action == "pin" and (profile or p.get("guided")):
+        with file.open("rb") as source:
+            check(
+                file.suffix.lower() != ".pdf" and b"%PDF-" not in source.read(1024),
+                "Use the shared attach and use commands for PDFs.",
+            )
     row = find(p["paths"], folder.name)
     check(
         p["status"] == "active"
@@ -560,9 +601,14 @@ def summary(p, studies):
 
 
 def register(cmd):
-    cmd("discover", "start an open research programme", "interest").add_argument(
-        "--limit", type=int, required=True
+    start = cmd("discover", "start an open research programme", "interest")
+    start.add_argument(
+        "--guided",
+        action="store_true",
+        default=True,
+        help="require a reviewed profile before assigning research (default)",
     )
+    start.add_argument("--limit", type=int, required=True)
     create = cmd("path", "propose a new direction", "id", "question")
     create.add_argument("--why", required=True)
     create.add_argument("--priority", type=int, default=5)
@@ -693,8 +739,15 @@ def change(args, root, p, studies):
 
 def command(args, root, locked):
     a = args.action
+    if args.unit is not None and (
+        a in ACTIONS - {"submit", "decide", "interrupt"}
+        or a in ("discover", "fork", "bundle", "export")
+    ):
+        check(
+            False, "Only the coordinator can change programme scope, dispatch or export"
+        )
     if a == "discover":
-        new(root, args.interest, args.limit)
+        new(root, args.interest, args.limit, guided=args.guided)
         print(root / "status.html")
         return
     if a in ("verify", "fork", "bundle"):
@@ -717,14 +770,68 @@ def command(args, root, locked):
     )
     with locked(root, inspection=a == "resume") as lock_fd:
         p, studies = load(root)
-        if a not in ("resume", "show", "refresh"):
-            from .driver import guard
+        from .driver import guard, exclusive
 
+        if args.unit is not None and (
+            a in onboarding.ACTIONS or a in shelf.ACTIONS - {"use"}
+        ):
+            check(
+                a in shelf.READ_ONLY | {"pages", "passages", "plan-map"}
+                or (
+                    a in onboarding.ACTIONS
+                    and not getattr(args, "file", None)
+                    and not getattr(args, "write", None)
+                ),
+                "Only the coordinator can change shared resources. Use an assigned unit for use.",
+            )
+
+        if a in onboarding.ACTIONS:
+            if getattr(args, "file", None) or getattr(args, "write", None):
+                guard(root, p, a)
+                with exclusive(root / "private"):
+                    check(
+                        not any(r["status"] == "assigned" for r in p["paths"]),
+                        "Settle current workers before changing access",
+                    )
+                    onboarding.command(args, root)
+                    if a == "onboard":
+                        p["guided"] = True
+                        if p["status"] == "active":
+                            p["next"] = summary(p, studies)["next"]
+                        save(root, p)
+            else:
+                onboarding.command(args, root)
+            return
+        if a not in ("resume", "show", "refresh") and a not in shelf.READ_ONLY:
             guard(root, p, a)
+        if a in shelf.ACTIONS:
+            return shelf.command(args, root, p, studies, locked)
+        profile = onboarding.load(root)
+        needs_setup = p.get("guided", False) and profile is None
+        if a == "take":
+            check(
+                not needs_setup, "Run onboard first. A fork needs fresh authorization."
+            )
+            if profile:
+                slots = profile["max_workers"] if profile["delegate"] else 1
+                check(
+                    sum(r["status"] == "assigned" for r in p["paths"]) < slots,
+                    "Simultaneous assignment limit reached",
+                )
         if a in ("resume", "refresh"):
             from .driver import state
 
             result = summary(p, studies)
+            if profile or needs_setup:
+                result["onboarding"] = "required" if needs_setup else "configured"
+                if needs_setup:
+                    result["ready"] = []
+                    result["next"] = (
+                        "Review prior findings and record permissions with onboard before dispatch."
+                    )
+                    p = dict(p, next=result["next"])
+            if (root / "private/library.json").exists():
+                result["library"] = library.overview(root, library.load(root))
             host_state = state(root)
             if host_state:
                 result["driver"] = host_state
@@ -736,9 +843,7 @@ def command(args, root, locked):
                     )
                     p = dict(p, next=result["next"])
             if lock_fd is not None:
-                from .frontier import render
-
-                atomic(root / "status.html", render(p, studies))
+                render_status(root, p, studies)
             print(dump(result), end="")
         elif a == "show":
             print(dump(find(p["paths"], args.id)), end="")
@@ -746,7 +851,9 @@ def command(args, root, locked):
             from . import program_pack
 
             check(p["status"] != "active", "Pause, finish or stop before export")
-            program_pack.export(root, args.out, not args.no_pdf)
+            program_pack.export(
+                root, args.out, not args.no_pdf, include_library=args.include_library
+            )
             print(args.out / "index.html")
         else:
             check(a in ACTIONS, "Use an individual path directory for a study command")

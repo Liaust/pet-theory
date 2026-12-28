@@ -38,6 +38,11 @@ def exercise(d):
         "--limit",
         str(workers * iterations),
     )
+    choices = json.loads(call("onboard", f))["template"]
+    (root / "choices.json").write_text(
+        json.dumps(dict(choices, code=True, autonomy="session"))
+    )
+    call("onboard", f, "choices.json")
     for k in range(workers):
         call(
             "path",

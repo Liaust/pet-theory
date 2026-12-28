@@ -1,0 +1,357 @@
+"""Walk the public interface from an empty folder to a second agent's copy."""
+
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from zipfile import ZipFile
+
+from pet_theory import release, evidence
+
+BASE = Path(__file__).resolve().parents[1]
+PAPERS = [BASE / "site" / name / "paper.pdf" for name in ("study", "challenge")]
+
+
+class LiteratureTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.lab = self.base / "lab"
+        self.data = self.base / "input.json"
+        subprocess.run(
+            [
+                sys.executable,
+                "-IB",
+                BASE / "install.py",
+                "--host",
+                "codex",
+                "--project",
+                self.base,
+            ],
+            check=True,
+            capture_output=True,
+        )
+        self.pt = self.base / ".agents/skills/pet-theory/scripts/pet.py"
+        self.call("discover", "lab", "What does rainier mean?", "--limit", "3")
+        self.form = self.ask("onboard", "lab")["template"]
+        self.rows = [
+            dict(title="Amount", doi="https://doi.org/10.1234/MAIN"),
+            dict(title="Duration", doi="10.1234/longer", references=["10.1234/main"]),
+            dict(title="Amount", doi="10.1234/main", openalex="W12345"),
+        ]
+
+    def call(self, *args, ok=True):
+        result = subprocess.run(
+            [sys.executable, "-IB", self.pt, *args],
+            cwd=self.base,
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(
+            result.returncode,
+            0 if ok else 2,
+            str(args) + result.stderr + result.stdout[:400],
+        )
+        return result.stdout if ok else result.stderr
+
+    def send(self, *args, value, ok=True):
+        self.data.write_text(json.dumps(value))
+        return self.call(*args, self.data, ok=ok)
+
+    def ask(self, *args):
+        return json.loads(self.call(*args))
+
+    def configure(self, name="lab", **extra):
+        self.send("onboard", name, value={**self.form, **extra})
+
+    def test_denial_and_limits(self):
+        self.assertEqual(self.ask("resume", "lab")["onboarding"], "required")
+        self.send("register", "lab", value=self.rows, ok=False)
+        self.configure()
+        self.call("lookup", "lab", "10.1234/test", ok=False)
+        self.call("zotero", "lab", self.data, ok=False)
+        self.send("register", "lab", value=self.rows)
+        self.call("attach", "lab", "W1", PAPERS[0], "--via", "provided", ok=False)
+        self.call("focus", "lab", "W1", ok=False)
+        self.configure(downloads=True, max_pdfs=1)
+        for via in ("institution", "zotero"):
+            self.call("attach", "lab", "W1", PAPERS[0], "--via", via, ok=False)
+        self.call("fetch", "lab", "W1", "https://arxiv.org/pdf/1234.0001", ok=False)
+        self.call("attach", "lab", "W1", PAPERS[0], "--via", "provided")
+        self.call("attach", "lab", "W2", PAPERS[1], "--via", "provided", ok=False)
+        self.assertEqual(self.ask("resume", "lab")["library"]["local_pdfs"], 1)
+        self.call("path", "lab", "A", "Amount?", "--why", "Define endpoints")
+        self.call("take", "lab", "A", "coordinator")
+        self.call(
+            "--unit", "1", "run", "lab/paths/A", "T1", "python3", "file.py", ok=False
+        )
+        self.send("--unit", "1", "register", "lab", value=self.rows, ok=False)
+        self.call("--unit", "1", "interrupt", "lab", "A", "Idle", "--confirmed-idle")
+        self.send("--unit", "1", "onboard", "lab", value=self.form, ok=False)
+        self.call(
+            "--unit",
+            "1",
+            "attach",
+            "lab",
+            "W1",
+            PAPERS[0],
+            "--via",
+            "provided",
+            ok=False,
+        )
+        self.call("pause", "lab", "Read a second study")
+        self.call(
+            "--unit", "1", "restart", "lab", "Late worker", "--extra", "5", ok=False
+        )
+        self.configure()
+        (self.lab / "private/onboarding.json").unlink()
+        self.assertEqual(self.ask("resume", "lab")["onboarding"], "required")
+
+    def test_metadata_and_inputs(self):
+        self.configure(downloads=True, max_pdfs=2)
+        self.send("register", "lab", value=self.rows)
+        data = self.ask("library", "lab", "W1")
+        self.assertEqual(data["record"]["openalex"], "W12345")
+        self.assertEqual(data["links"], [{"from": "W2", "to": "W1"}])
+        self.assertNotIn("references", data["neighbors"][0])
+        for bad in [
+            dict(url="https://e.org/?token=private"),
+            dict(openalex=27),
+            dict(doi="wrong"),
+            dict(references="oops"),
+        ]:
+            self.send("register", "lab", value={"title": "Test", **bad}, ok=False)
+        self.send(
+            "register",
+            "lab",
+            value=[
+                {"title": t, "url": "https://example.org/issue"} for t in ["One", "Two"]
+            ],
+            ok=False,
+        )
+        self.assertEqual(len(self.ask("library", "lab")["works"]), 2)
+        self.call("attach", "lab", "W1", self.data, "--via", "public", ok=False)
+        for link in [
+            "http://arxiv.org/pdf/test",
+            "https://wrong.arxiv.org/pdf/file",
+            "https://arxiv.org/pdf/one?token=secret",
+            "https://127.0.0.1/a.pdf",
+        ]:
+            with self.assertRaises(ValueError):
+                evidence.public_pdf(link)
+        self.assertEqual(evidence.passages(["something"], "missing", 1), [])
+        self.assertEqual(
+            evidence.passages(["alpha", "alpha and beta"], "alpha beta", 1)[0]["page"],
+            2,
+        )
+
+    @unittest.skipUnless(shutil.which("pdftotext"), "Poppler required")
+    def test_map_reuse_export_and_reattach(self):
+        self.configure(downloads=True, max_pdfs=2, mapping="focused", max_papers=1)
+        self.send("register", "lab", value=self.rows)
+        claims = []
+        for i, path in enumerate(PAPERS, 1):
+            wid = f"W{i}"
+            self.call("attach", "lab", wid, path, "--via", "provided")
+            first = self.ask("pages", "lab", wid, "1")["untrusted_pages"]["1"]
+            quote = first.split("ABSTRACT ")[1][:68]
+            claims.append(
+                dict(
+                    work=wid,
+                    id=f"K{i}",
+                    page=1,
+                    text=f"Illustrative assertion {i}",
+                    scope="This site only",
+                    quote=quote,
+                )
+            )
+        plan = self.ask(
+            "plan-map", "lab", "--terms", "precipitation weekend", "--count", "1"
+        )
+        self.assertLess(plan["selected_chars"], plan["full_chars"])
+        self.assertIn(
+            "precipitation",
+            self.ask("passages", "lab", "W1", "precipitation")["untrusted_passages"][0][
+                "passage"
+            ].lower(),
+        )
+        batch = dict(
+            claims=claims,
+            links=[
+                {
+                    "from": "K2",
+                    "to": "K1",
+                    "relation": "extends",
+                    "note": "Duration follows amount.",
+                }
+            ],
+        )
+        self.send("map", "lab", value=batch, ok=False)
+        self.call("focus", "lab", "W1")
+        self.call("focus", "lab", "W2", ok=False)
+        self.configure(downloads=True, max_pdfs=2, mapping="focused", max_papers=2)
+        self.call("focus", "lab", "W1", "W2")
+        for bad in [
+            dict(page=3),
+            dict(quote="This invented passage was never written"),
+            dict(scope=""),
+            dict(locator=1),
+            dict(text=claims[0]["quote"]),
+        ]:
+            self.send(
+                "map",
+                "lab",
+                value=dict(claims=[{**claims[0], **bad}], links=[]),
+                ok=False,
+            )
+        for _ in range(2):
+            self.send("map", "lab", value=batch)
+        self.assertTrue(self.ask("check-anchor", "lab", "K1")["verified"])
+        self.call("reviewed", "lab", "W1", "SECRET_SAMPLING_NOTE")
+        self.assertEqual(self.ask("library", "lab", "K1")["neighbors"][0]["id"], "K2")
+        for bad in [
+            dict(to="K999"),
+            dict(relation="proves"),
+            dict(relation="supports", note=claims[0]["quote"]),
+        ]:
+            self.send(
+                "map",
+                "lab",
+                value=dict(claims=[], links=[{**batch["links"][0], **bad}]),
+                ok=False,
+            )
+        for n, key in enumerate(("A", "B"), 1):
+            self.call("path", "lab", key, key + "?", "--why", "Focus on assumptions")
+            self.call("take", "lab", key, "solo")
+            unit = ["--unit", str(n)]
+            bind = [
+                *unit,
+                "use",
+                "lab",
+                "W1",
+                key,
+                "S1",
+                "--locator",
+                "Abstract",
+                "--claim",
+                "K1",
+                "--note",
+            ]
+            self.call(*bind, claims[0]["quote"], ok=False)
+            self.call(*bind, "Amount compared with duration")
+            self.call(*bind, "Amount compared with duration")
+            self.call(*unit, "pin", "lab/paths/" + key, "S1", PAPERS[0], ok=False)
+            self.call(
+                *unit,
+                "submit",
+                "lab",
+                key,
+                "--coverage",
+                "Abstract",
+                "--remaining",
+                "Rest",
+                "--novelty",
+                "Already reported",
+                "--next",
+                "Check raw data",
+                "--evidence",
+                "S1",
+            )
+            self.call(
+                *unit,
+                "decide",
+                "lab",
+                key,
+                "known",
+                "--by",
+                "solo",
+                "--review",
+                "Descriptive only",
+                "--next",
+                "Check generalization",
+            )
+        self.assertEqual(
+            self.ask("library", "lab", "W1")["record"]["paths"], ["A", "B"]
+        )
+        self.assertEqual(len(list(self.lab.rglob("*.pdf"))), 2)
+        self.call("pause", "lab", "Try other stations")
+        self.call("export", "lab", "small", "--no-pdf")
+        self.assertFalse((self.base / "small/library.json").exists())
+        self.call("export", "lab", "public", "--no-pdf", "--include-library")
+        self.call("bundle", "public", "out.zip")
+        with ZipFile(self.base / "out.zip") as archive:
+            for name in archive.namelist():
+                self.assertNotIn("private", name)
+                self.assertNotIn(b"SECRET_SAMPLING_NOTE", archive.read(name))
+                for c in claims:
+                    self.assertNotIn(c["quote"].encode(), archive.read(name))
+            archive.extractall(self.base / "received")
+        self.call("verify", "received")
+        self.call("fork", "received", "child", "New stations", "--limit", "1")
+        self.assertEqual(self.ask("resume", "child")["onboarding"], "required")
+        self.assertFalse(self.ask("check-anchor", "child", "K1")["verified"])
+        self.configure("child", downloads=True, max_pdfs=1)
+        self.configure(
+            "child", downloads=True, max_pdfs=1, mapping="focused", max_papers=1
+        )
+        self.send(
+            "map",
+            "child",
+            value=dict(
+                claims=[], links=[{**batch["links"][0], "relation": "qualifies"}]
+            ),
+            ok=False,
+        )
+        self.call("attach", "child", "W1", PAPERS[1], "--via", "provided", ok=False)
+        self.call("attach", "child", "W1", PAPERS[0], "--via", "provided")
+        self.assertTrue(self.ask("check-anchor", "child", "K1")["verified"])
+        local = self.base / "child/private/library.json"
+        original = local.read_bytes()
+        forged = json.loads(original)
+        forged["claims"][0].update(
+            offset=999999, span_sha256=evidence.library.fingerprint("")
+        )
+        local.write_text(json.dumps(forged))
+        self.call("check-anchor", "child", "K1", ok=False)
+        local.write_bytes(original)
+        self.call("path", "child", "D", "New site?", "--why", "Replication")
+        self.call("take", "child", "D", "reader")
+        self.call(
+            "--unit",
+            "3",
+            "use",
+            "child",
+            "W1",
+            "D",
+            "S1",
+            "--claim",
+            "K1",
+            "--locator",
+            "Abstract",
+            "--note",
+            claims[0]["quote"],
+            ok=False,
+        )
+        target = self.base / "received"
+        path = target / "library.json"
+        obj = json.loads(path.read_text())
+        obj["claims"][0]["source_sha256"] = "0" * 64
+        path.write_text(json.dumps(obj))
+        sums = target / "SHA256SUMS"
+        sums.write_text(
+            release.sums(
+                target,
+                sorted(f for f in target.rglob("*") if f.is_file() and f != sums),
+            )
+        )
+        self.call("verify", "received", ok=False)
+        (self.lab / "private/passage-K1.txt").write_text("wrong")
+        self.call("check-anchor", "lab", "K1", ok=False)
+        self.call("export", "lab", "bad", "--no-pdf", "--include-library", ok=False)
+        self.assertFalse((self.base / "bad").exists())

@@ -20,6 +20,12 @@ class ProgrammeTest(unittest.TestCase):
         self.root = self.temp / "Programme one"
         self.a = self.root / "paths" / "A"
         self.call("discover", self.root, "Curious, no question yet", "--limit", "2")
+        form = json.loads(self.call("onboard", self.root))
+        path = self.temp / "choices.json"
+        path.write_text(
+            json.dumps(dict(form["template"], code=True, delegate=True, max_workers=2))
+        )
+        self.call("onboard", self.root, path)
         self.add("A")
 
     def call(self, *args, ok=True, unit=None):
@@ -191,6 +197,11 @@ class ProgrammeTest(unittest.TestCase):
         self.call("verify", out)
         fork = self.temp / "fork"
         self.call("fork", out, fork, "Different assumptions", "--limit", "1")
+        self.assertEqual(
+            json.loads(self.call("resume", fork))["onboarding"], "required"
+        )
+        self.call("take", fork, "B", "other", ok=False)
+        self.call("onboard", fork, self.temp / "choices.json")
         status = json.loads(self.call("resume", fork))
         self.assertIn("new question", status["next"])
         self.assertEqual(status["parent_closing_note"], "Read S2 before using B")

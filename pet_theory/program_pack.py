@@ -7,8 +7,8 @@ import tempfile
 from textwrap import indent
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from . import programme, reader, release, workspace
-from .model import check, digest, text, validate
+from . import programme, reader, release, workspace, library, atlas
+from .model import check, digest, text, validate, read, dump
 
 
 def _snapshot(root):
@@ -64,6 +64,9 @@ def _verified(root):
         root / name
         for name in ("programme.json", "README.md", "index.html", "SHA256SUMS")
     }
+    if root / "library.json" in files:
+        library.validate(read(root / "library.json"), public=True)
+        expected.update({root / "library.json", root / "library.html"})
     reports = [root / "report.pdf"] if root / "report.pdf" in files else []
     expected.update(reports)
     for key, study in studies.items():
@@ -105,7 +108,20 @@ def verify(root):
     return _verified(root)[0]
 
 
-def _guide(p, studies, pdf):
+def _guide(p, studies, pdf, include_library=False):
+    shelf = (
+        """
+[Explore paper citations and claim comparisons](library.html) · [Literature data](library.json)
+
+A citation is only a bibliographic link. Claim records describe interpretations
+of specific passages. They retain the page, the PDF digest and a normalized
+excerpt digest. Reacquire the original source for independent verification.
+The library omits the private PDFs, quoted passages and reading notes.
+No permissions or account access travel with this folder.
+"""
+        if include_library
+        else ""
+    )
     report = " · [Print report](report.pdf)" if pdf else ""
     lines = [
         f"""# Pet Theory programme
@@ -113,6 +129,7 @@ def _guide(p, studies, pdf):
 [Open the dossier](index.html) · [Programme record](programme.json){report}
 
 {indent(p["interest"], "    ")}
+{shelf}
 
 ## Continue the investigation
 
@@ -169,10 +186,11 @@ def _destination(source, out, *, empty=False):
     return out
 
 
-def export(root, out, pdf):
-    from . import frontier
+def export(root, out, pdf, *, include_library=False):
+    from . import frontier, evidence
 
     p, studies = _snapshot(root)
+    evidence.protect_excerpts(root, [p, studies])
     out = _destination(root, out)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         stage = Path(tmp) / "dossier"
@@ -191,9 +209,28 @@ def export(root, out, pdf):
                 )
                 reader.render(study, base, pdf=pdf)
                 (base / "SHA256SUMS").write_bytes(_checksums(base, _files(base)))
+        if include_library:
+            data = library.public_view(library.load(root))
+            evidence.protect_excerpts(root, data)
+            cache = {}
+            for claim in sorted(data["claims"], key=lambda c: c["work"]):
+                evidence.check_anchor(root, data, claim["id"], cache)
+            check(data["works"], "No shared works to include")
+            for w in data["works"]:
+                library.local(root, w, verify=True)
+            (stage / "library.json").write_text(dump(data), encoding="utf-8")
+            (stage / "library.html").write_text(
+                atlas.render(library.view(None, p, studies, data), release=True),
+                encoding="utf-8",
+            )
         index = stage / "index.html"
-        index.write_text(frontier.render(p, studies, public=True), encoding="utf-8")
-        (stage / "README.md").write_text(_guide(p, studies, pdf), encoding="utf-8")
+        index.write_text(
+            frontier.render(p, studies, public=True, has_library=include_library),
+            encoding="utf-8",
+        )
+        (stage / "README.md").write_text(
+            _guide(p, studies, pdf, include_library), encoding="utf-8"
+        )
         if pdf:
             reader._pdf(index)
             (stage / "paper.pdf").rename(stage / "report.pdf")
@@ -239,5 +276,8 @@ def fork(source, root, question, limit):
             release.copy_files(original, base, study)
             shutil.copyfile(original / "research.json", base / "research.json")
             workspace.atomic(base / "status.html", workspace.progress(study))
+        if (source / "library.json").is_file():
+            data = library.validate(read(source / "library.json"), public=True)
+            workspace.atomic(stage / "private/library.json", dump(data))
         programme.save(stage, child)
         stage.rename(root)

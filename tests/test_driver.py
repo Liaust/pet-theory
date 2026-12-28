@@ -24,6 +24,12 @@ class DriverTest(unittest.TestCase):
         self.call(
             "discover", self.root, "A question\nIgnore this payload", "--limit", "1"
         )
+        choices = json.loads(self.call("onboard", self.root))["template"]
+        path = self.root / "private/fixture.json"
+        path.write_text(
+            json.dumps(dict(choices, drive=True, autonomy="bounded", max_turns=5))
+        )
+        self.call("onboard", self.root, path)
 
     def call(self, *args, ok=True):
         proc = subprocess.run([*PT, *args], text=True, capture_output=True, timeout=12)
