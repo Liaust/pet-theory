@@ -105,6 +105,10 @@ class LiteratureTest(unittest.TestCase):
         self.call("pause", "lab", "Recheck the primary document")
         self.call("export", "lab", "out", "--no-pdf", "--include-library")
         self.call("verify", "out")
+        guide = (self.base / "out/README.md").read_text()
+        self.assertIn("no passage-level claim map", guide)
+        self.assertIn("Recheck the primary document", guide)
+        self.assertIn("--receipts", guide)
         for path in (self.base / "out").rglob("*"):
             if path.is_file():
                 self.assertNotIn(note.encode(), path.read_bytes())
@@ -359,6 +363,9 @@ class LiteratureTest(unittest.TestCase):
         self.call("export", "lab", "small", "--no-pdf")
         self.assertFalse((self.base / "small/library.json").exists())
         self.call("export", "lab", "public", "--no-pdf", "--include-library")
+        self.assertIn(
+            "normalized excerpt digests", (self.base / "public/README.md").read_text()
+        )
         self.call("bundle", "public", "out.zip")
         with ZipFile(self.base / "out.zip") as archive:
             for name in archive.namelist():

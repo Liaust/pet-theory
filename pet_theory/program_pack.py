@@ -118,20 +118,24 @@ def receipts(root):
     return release.inventory(p["id"], studies)
 
 
-def _guide(p, studies, pdf, include_library=False, has_paper=False):
-    shelf = (
-        """
-[Explore paper citations and claim comparisons](library.html) · [Literature data](library.json)
+def _guide(p, studies, pdf, bibliography=None, has_paper=False):
+    shelf = ""
+    if bibliography:
+        mapped = len(bibliography["claims"])
+        scope = (
+            f"{mapped} mapped claims include page references, PDF digests and normalized excerpt digests. Reacquire the originals to check those readings."
+            if mapped
+            else "This library contains no passage-level claim map."
+        )
+        shelf = f"""
+[Explore the literature](library.html) · [Literature data](library.json)
 
-A citation is only a bibliographic link. Claim records describe interpretations
-of specific passages. They retain the page, the PDF digest and a normalized
-excerpt digest. Reacquire the original source for independent verification.
+{len(bibliography["works"])} works · {len(bibliography["citations"])} citation links
+
+{scope} A citation is only a bibliographic link.
 The library omits the private PDFs, quoted passages and reading notes.
 No permissions or account access travel with this folder.
 """
-        if include_library
-        else ""
-    )
     report = " · [Print report](report.pdf)" if pdf else ""
     if has_paper:
         report += "\n\n[Read the paper](paper.html) · [Manuscript](paper.json)"
@@ -146,6 +150,10 @@ No permissions or account access travel with this folder.
 {shelf}
 
 ## Continue the investigation
+
+Start with the closing note. Later work can resolve an earlier path’s suggested next step.
+
+{indent(p["next"], "    ")}
 
 Read the paths, decisions and next action in programme.json. A paused or queued
 path may have no paper or findings. Check each research.json for evidence,
@@ -164,7 +172,7 @@ show the open questions before choosing a follow-up. Use the installed tools.
 From a trusted Pet Theory checkout, adapt these paths, the question and
 the number of additional work units you have authorized.
 
-    python3 -m pet_theory verify ../dossier
+    python3 -m pet_theory verify ../dossier --receipts
     python3 -m pet_theory fork ../dossier ../followup "What would change the result?" --limit 1
     python3 -m pet_theory resume ../followup
     python3 -m pet_theory onboard ../followup
@@ -263,7 +271,8 @@ def export(root, out, pdf, *, include_library=False, paper=None):
             encoding="utf-8",
         )
         (stage / "README.md").write_text(
-            _guide(p, studies, pdf, include_library, doc is not None), encoding="utf-8"
+            _guide(p, studies, pdf, data if include_library else None, doc is not None),
+            encoding="utf-8",
         )
         if pdf:
             reader._pdf(index)
