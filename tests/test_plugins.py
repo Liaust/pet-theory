@@ -31,6 +31,12 @@ class Plugins(unittest.TestCase):
             self.assertEqual(manifest["name"], entry["name"])
             self.assertEqual(manifest["name"], "pet-theory")
         self.assertEqual(portable["version"], native["version"])
+        self.assertTrue(claude["description"] and claude_entry["description"])
+        interface = portable["extensions"]["com.openai"]["interface"]
+        for field in ("composerIcon", "logo"):
+            icon = (ROOT / interface[field]).read_bytes()
+            self.assertEqual(icon[:8], b"\x89PNG\r\n\x1a\n")
+            self.assertEqual(icon[16:24], (512).to_bytes(4, "big") * 2)
         setup = portable["extensions"]["com.openai"]["onboardingSkill"]
         skill = ROOT / "skills/pet-theory/SKILL.md"
         self.assertTrue(skill.samefile(ROOT / setup))

@@ -15,6 +15,9 @@
         "displayName": "Pet Theory",
         "shortDescription": "Explore a field or test a research question",
         "developerName": "Liaust",
+        "brandColor": "#FF501B",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png",
         "category": "Productivity",
         "defaultPrompt": [
           "Use Pet Theory to help me decide what to investigate."

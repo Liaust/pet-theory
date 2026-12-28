@@ -1,11 +1,13 @@
 {
   "name": "liaust-pet-theory",
+  "description": "Open-source research tools for your AI agent, by Liaust.",
   "owner": {
     "name": "Liaust"
   },
   "plugins": [
     {
       "name": "pet-theory",
+      "description": "Start with a curiosity, test competing ideas and hand over a research pack.",
       "source": "./"
     }
   ]
