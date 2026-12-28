@@ -1,0 +1,20 @@
+{
+  "name": "liaust-pet-theory",
+  "interface": {
+    "displayName": "Pet Theory by Liaust"
+  },
+  "plugins": [
+    {
+      "name": "pet-theory",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pet-theory",
+  "version": "0.4.0-alpha.1",
+  "description": "Start with a curiosity, test competing ideas and keep a research record another agent can continue.",
+  "author": {
+    "name": "Liaust"
+  },
+  "repository": "https://github.com/Liaust/pet-theory",
+  "license": "Apache-2.0",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/pet-theory/SKILL.md",
+      "interface": {
+        "displayName": "Pet Theory",
+        "shortDescription": "Explore a field or test a research question",
+        "developerName": "Liaust",
+        "category": "Productivity",
+        "defaultPrompt": [
+          "Use Pet Theory to help me decide what to investigate."
+        ]
+      }
+    }
+  }
+}

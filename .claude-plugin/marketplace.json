@@ -1,0 +1,12 @@
+{
+  "name": "liaust-pet-theory",
+  "owner": {
+    "name": "Liaust"
+  },
+  "plugins": [
+    {
+      "name": "pet-theory",
+      "source": "./"
+    }
+  ]
+}

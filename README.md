@@ -10,13 +10,11 @@ Follow the investigation in a local path map. Take home the evidence, code, test
 
 [Set up your agent](SETUP.md) · [Explore a field](docs/PROGRAMMES.md) · [Read a paper](site/study/paper.pdf) · [Take the study](https://raw.githubusercontent.com/Liaust/pet-theory/main/site/study.zip)
 
-## Give this to your agent
+## Start in your agent
 
-> Set up Pet Theory in this project from https://github.com/Liaust/pet-theory using SETUP.md. I love the night sky. I don't have a research question yet. Start an open-ended programme. Find several possibilities, check prior work and test the strongest ideas. Show me what you tried even if nothing holds up.
+Install the plugin for [Codex](SETUP.md#codex-cli) or [Claude Code](SETUP.md#claude-code). Open an empty folder in your agent and select Pet Theory. It will ask what you're curious about. You can also give it a pack to continue. The whole conversation happens there, including setup and decisions about cost and access.
 
-Start in an empty project on Linux, macOS or WSL with Python 3.11+. The project-local installer works without pip. Chromium or Google Chrome prints the PDF. For an HTML-only handoff, export with `--no-pdf`.
-
-From a reviewed clone, run `python3 -I install.py --host codex --project /path/to/your/project`. Open the project in Codex and ask `$pet-theory` a question. The same installer supports `--host claude` for Claude Code. The [field guide](skills/pet-theory/references/field-guide.md) also works directly from the checkout.
+The [single-project installer](SETUP.md#install-in-one-project) also works without a marketplace. Both routes use the same skill and Python 3.11+ runtime on Linux, macOS or WSL. Chromium or Google Chrome prints the PDF. For an HTML-only handoff, export with `--no-pdf`.
 
 Your agent supplies research tools, model access and judgment. Pet Theory installs no background service. Review generated code before running it.
 
@@ -37,6 +35,10 @@ Choose an allocation and let the coordinator move from experiment to review to t
 A work unit counts one assignment. Host limits govern tokens, costs, runtime and access. A useful negative result is welcome. No amount of computation guarantees an original discovery.
 
 [Programme procedure](skills/pet-theory/references/programme.md) · [Research packs](docs/PACK.md) · [What we verified](docs/VERIFICATION.md)
+
+## What makes a direction worth pursuing?
+
+The agent looks for the strongest existing answer and a competing explanation. It chooses the smallest credible test where the two disagree and records what would change its mind. After the result, it can redirect, ask for a different check or stop with a precise limit. The [discovery guide](skills/pet-theory/references/discovery.md) explains how to work from competing predictions, failed attempts and unresolved objections.
 
 ## Prove us wrong
 
@@ -60,7 +62,7 @@ python3 -m pet_theory fork site/study ../daylight "Does the pattern hold in dayl
 python3 -m pet_theory resume ../daylight
 ```
 
-The example is independent of the installation. New investigations begin with no papers or data. Keep your unpublished workspace outside this repository.
+The website shows public examples and installation links. New investigations begin with no papers or data. Your tracker, claim map, code, PDF and research pack live in your own folder. Keep the working folder private. Only share a reviewed export.
 
 ## Build and inspect
 
