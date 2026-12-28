@@ -133,7 +133,8 @@ summary {font-size:16px; font-weight:700; cursor:pointer}
     header {padding:14px 0; gap:8px}
     .brand {font-size:24px; gap:6px}
     .brand img {width:36px}
-    .downloads {gap:10px}
+    .downloads {gap:10px; white-space:nowrap; flex-shrink:0}
+    .downloads span {display:none}
     .downloads,.downloads .button {font-size:12px}
     .downloads .button {padding:10px}
     .cover {display:block; padding:32px 0 14px}

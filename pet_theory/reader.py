@@ -263,7 +263,11 @@ class _Reader:
             if dog.is_file()
             else ""
         )
-        download = '<a class="button" href="paper.pdf">Paper PDF ↓</a>' if pdf else ""
+        download = (
+            '<a class="button" href="paper.pdf"><span>Paper </span>PDF ↓</a>'
+            if pdf
+            else ""
+        )
         contents = [("paper", "Paper", "Abstract", self.paper(), "")]
         for key, label, renderer in (
             ("claims", "Claims", self.claim),
@@ -304,7 +308,7 @@ font-src data:; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; base-ur
 <body id="top">
 <header>
     <a class="brand" href="#top">{mascot}Pet Theory</a>
-    <div class="downloads"><a href="research-pack.json" download>Manifest JSON ↓</a>{download}</div>
+    <div class="downloads"><a href="research-pack.json" download>Manifest<span> JSON</span> ↓</a>{download}</div>
 </header>
 <div class="cover">
     <div class="headline"><div class="issue">Research pack &nbsp; / &nbsp; {_date(pack)}</div>
