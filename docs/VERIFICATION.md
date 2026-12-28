@@ -1,8 +1,25 @@
-# Release candidate verification
+# What has been verified
 
-Version 0.1.0rc1 uses pack format 1.0. The independent checks below were done by fresh coding agents on Linux. They establish what worked in these exercises. They do not establish scientific peer review or a performance advantage over another workflow.
+The current development version is 0.2.0a1. The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
 
-## What another agent could do
+## Discovery from an interest
+
+The development trial started in an empty directory with an interest in variable stars. The brief gave no question, hypothesis, method or dataset. The agent proposed three directions, worked on two and left one untested. An initial handoff carried evidence and objections without a paper. A new agent received the export, forked it and used public sources to test a timing effect and propose a fourth direction about instrument calibration. The second handoff contained two provisional papers. Recalculation from archive timestamps checked the principal schedule comparisons. A separate literature search found close predecessors and narrowed the scope of any possible contribution.
+
+The research files are separate from the product. This development account describes an observed workflow. The public, reproducible example below is the weather study. The short astronomy exercise used a coordinator, delegated work and direct review. It does not demonstrate unattended operation over multiple days.
+
+| Operational exercise | What we observed |
+|---|---|
+| Fresh processes | Two actual Codex processes used one installed project. The first submitted a calculation about two shapes. The second checked the evidence and recorded a limited review. They consumed one assignment between them. |
+| Interrupted host | A separate agent killed the driver with its local child still running. Reconciliation was refused while that child held the lock. After exit, an uncertain receipt blocked dispatch, changes and export until reconciliation. Inspection remained available. |
+| Assignment limit | A host attempting a second reservation within a turn was refused before dispatch. Direct calls to outside services are governed by the host. |
+| Continued work | Eight synthetic paths with nine rounds each produced 72 checked results. Each CLI action used a new process. After nine pauses the exercise verified a ZIP, forked its extracted contents and checked every recorded output. |
+
+Repeat the workload with `python3 tools/soak.py`. It uses local calculations, temporary storage and no model access. The ordinary suite includes short control and failure cases. For an actual model-driven trial, read [continuity and limits](../skills/pet-theory/references/continuity.md) and make an explicit allocation first.
+
+## First study release candidate
+
+Version 0.1.0rc1 uses pack format 1.0. Its [tagged source](https://github.com/Liaust/pet-theory/tree/v0.1.0-rc.1) preserves the original study workflow.
 
 | Check | Observation |
 |---|---|
