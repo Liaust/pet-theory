@@ -59,6 +59,12 @@ class DriverTest(unittest.TestCase):
             ok=ok,
         )
 
+    def assert_no_progress(self, code):
+        self.drive(code, ok=False)
+        receipt = json.loads((self.root / "private/driver.json").read_text())
+        self.assertEqual(receipt["exit"], 0)
+        self.assertEqual(receipt["status"], "failed")
+
     def test_driver_handover(self):
         self.drive("""
 p=json.loads((root/'programme.json').read_text())
@@ -78,11 +84,69 @@ else:
         self.assertEqual(len(list((self.root / "private/turns").iterdir())), 3)
 
     def test_no_progress_or_failure_needs_reconciliation(self):
-        for command in ("pass", "sys.exit(8)"):
+        for command in ("pass", "sys.exit(8)", "call('halt',root)\nsys.exit(8)"):
             self.drive(command, ok=False)
             self.assertIn("reconcile", self.drive("pass", ok=False))
             self.call("reconcile", self.root, "Inspected effects", "--confirmed-idle")
+        self.assertEqual(len(list((self.root / "private/turns").iterdir())), 3)
+
+    def test_proposing_paths_cannot_keep_the_driver_running(self):
+        self.assert_no_progress("""
+p=json.loads((root/'programme.json').read_text())
+call('path',root,'X'+str(len(p['paths'])),'Same question','--why','Same idea')
+""")
+        status = json.loads(self.call("resume", self.root))
+        self.assertEqual(status["used"], 0)
+        self.assertEqual(len(status["paths"]), 2)
+
+    def test_interruption_does_not_count_as_a_submission(self):
+        self.assert_no_progress("""
+call('path',root,'X','Question','--why','Try a test')
+call('take',root,'X','writer')
+call('--unit','1','interrupt',root,'X','Worker exited','--confirmed-idle')
+""")
+        status = json.loads(self.call("resume", self.root))
+        self.assertEqual(status["used"], 1)
+        self.assertEqual(status["paths"][0]["status"], "paused")
+
+    def test_review_blocks_dispatch_before_another_unit_is_spent(self):
+        self.call("pause", self.root, "Review resource use")
+        self.call("restart", self.root, "Authorized two", "--extra", "1")
+        self.drive(
+            """
+p=json.loads((root/'programme.json').read_text())
+if not p['paths']:
+    call('path',root,'X','Question','--why','Test a prediction')
+    call('path',root,'Y','Rival','--why','Check a control')
+    call('take',root,'X','writer')
+    call('--unit','1','submit',root,'X','--coverage','No access','--remaining','All',
+         '--next','Check source access','--novelty','Unknown')
+else:
+    call('take',root,'Y','another')
+    call('--unit','2','submit',root,'Y','--coverage','No access','--remaining','All',
+         '--next','Check another source','--novelty','Unknown')
+""",
+            ok=False,
+        )
+        status = json.loads(self.call("resume", self.root))
+        self.assertEqual(status["used"], 1)
+        self.assertEqual(status["review"], ["X"])
         self.assertEqual(len(list((self.root / "private/turns").iterdir())), 2)
+
+    def test_reopening_and_repeating_priorities_are_not_progress(self):
+        self.call("pause", self.root, "Review resource use")
+        self.call("restart", self.root, "Authorized two", "--extra", "1")
+        self.call("path", self.root, "X", "Question", "--why", "Try a test")
+        self.call("take", self.root, "X", "writer")
+        self.call(
+            "--unit", "1", "interrupt", self.root, "X", "Idle", "--confirmed-idle"
+        )
+        self.assert_no_progress("""
+call('reopen',root,'X','Try another test')
+for _ in range(2):
+    call('rank',root,'X','Urgent','--priority','1')
+""")
+        self.assertEqual(len(list((self.root / "private/turns").iterdir())), 1)
 
     def test_halt(self):
         self.drive("""
@@ -91,6 +155,38 @@ call("halt",root)
 """)
         self.assertEqual(len(list((self.root / "private/turns").iterdir())), 1)
         self.assertTrue(json.loads(self.call("resume", self.root))["driver"]["halt"])
+
+    def test_review_needs_a_fresh_turn_and_can_halt_for_a_reviewer(self):
+        self.drive(
+            """
+call('path',root,'X','Question','--why','Test a prediction')
+call('take',root,'X','writer')
+call('--unit','1','submit',root,'X','--coverage','No access','--remaining','All',
+     '--next','Check source access','--novelty','Unknown')
+call('--unit','1','decide',root,'X','blocked','--review','Confirmed missing input',
+     '--by','writer','--next','Obtain public copy')
+""",
+            ok=False,
+        )
+        self.assertEqual(json.loads(self.call("resume", self.root))["review"], ["X"])
+        self.call("reconcile", self.root, "Checked submission", "--confirmed-idle")
+        self.drive("call('halt',root)")
+        status = json.loads(self.call("resume", self.root))
+        self.assertTrue(status["driver"]["halt"])
+        self.assertEqual(status["driver"]["status"], "completed")
+        self.assertEqual(status["review"], ["X"])
+        self.assertEqual(len(list((self.root / "private/turns").iterdir())), 2)
+
+    def test_halt_with_an_outstanding_assignment_needs_reconciliation(self):
+        self.assert_no_progress("""
+call("path",root,"A","A test","--why","Check halt")
+call("take",root,"A","worker")
+call("halt",root)
+""")
+        status = json.loads(self.call("resume", self.root))
+        self.assertTrue(status["driver"]["halt"])
+        self.assertEqual(status["assigned"], ["A"])
+        self.assertIn("reconcile", self.drive("pass", ok=False))
 
     def test_crash_no_automatic_replay(self):
         self.call("path", self.root, "A", "A test", "--why", "Check crash recovery")

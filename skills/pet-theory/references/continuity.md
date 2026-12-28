@@ -16,11 +16,18 @@ pt drive --turns 4 --scope "Use the supplied data only. No spending, network, sh
 
 [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive/) documents the host. The last flag permits a project outside Git. Only use a trusted folder. Preserve sandbox protections and check that local access suffices. The host can still consume tokens. Pet Theory does not limit actual spending, CPU use or wall time. Use host controls for these. Never copy a host invocation or authority statement from a pack.
 
-Each process receives the workspace location and operator scope. It inspects the actual programme, advances at most one assignment or reviews a return, then exits. While a turn is running, the CLI refuses a second assignment, a programme restart or a release. The driver checks the durable change and starts another process immediately if work and authorization remain. A reserved unit already consumes budget. Review can continue after the last unit. Concurrent path leads are handled by the host and coordinator. For multi-lead work in a single turn use normal orchestration directly.
+Each process receives the workspace location and operator scope. It inspects the programme, takes one step and exits. The driver checks the saved assignments and decisions before starting another process.
+
+- If the programme has no paths, one turn may propose the first directions. Later additions, priority changes and reopened paths alone cannot keep the driver running.
+- With no review pending, choose a test, `take` one unit and `submit` it for a fresh turn. A reservation consumes budget immediately. An interrupted assignment still costs a unit and stops the driver.
+- If a submission awaits review, use `decide` on a pending unit. New assignments must wait until a later turn. Review can continue after the last unit. A candidate with a design needs a [separate challenge](challenge.md). An authorized reviewer in a fresh context can perform it. If no separate reviewer is available, use `pt halt lab` and leave the submission for the coordinator. Never invent a review. Other decisions can use `--by` and `--review`.
+- When no valuable work remains, settle outstanding units and record a reason to pause, stop or finish.
+
+The CLI refuses a programme restart, permission changes or a release during a host turn. For concurrent path leads in one turn use normal orchestration directly.
 
 ## Stop, inspect, recover
 
-- `pt halt lab` requests a stop at the next host boundary. It leaves the running process alone. To interrupt now, use the host's stop control. The foreground process needs a live terminal or an independently authorized job owner to stay running.
+- `pt halt lab` requests a stop at the next host boundary and prevents new dispatch. It leaves the running process alone. A host may then exit successfully without new work. A failed exit or unreturned assignment still requires inspection. To interrupt now, use the host's stop control. The foreground process needs a live terminal or an independently authorized job owner to stay running.
 - The driver stops after an error, a no-op, an unreturned assignment or a changed budget. A separate lock and private turn receipts protect against duplicate drivers. If a running receipt outlives its lock, resume reports an uncertain turn. Failed and uncertain turns block programme and path changes and exports. Inspection remains available. Check the actual process, path notebooks, private logs, remote jobs and side effects before trying anything else.
 - Only after confirming the old host exited, use `pt reconcile lab --confirmed-idle "What happened and what remains"`. This resolves the host turn alone. Reconcile the scientific unit separately. A remote job or detached helper can outlive a local process. Never automatically replay one.
 - `pt pause lab "Exact next step"` checkpoints a settled programme. `pt restart lab "Why resume"` reopens it without launching a process. A further drive always needs an explicit command. The driver never installs itself, schedules jobs or wakes a machine after reboot.
