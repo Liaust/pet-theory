@@ -51,6 +51,29 @@ def exclusive(folder):
         yield handle.fileno()
 
 
+def guard(root, p, action):
+    """Enforce local control limits before the CLI spends another assignment."""
+    latest = root / "private/driver.json"
+    if not latest.is_file():
+        return
+    receipt = read(latest)
+    check(
+        receipt["status"] != "failed",
+        "Reconcile the failed host turn before changing or exporting the programme",
+    )
+    if receipt["status"] == "running":
+        check(
+            action not in ("restart", "export"),
+            "Cannot restart or export inside a host turn",
+        )
+        if action == "take":
+            check(
+                p["used"] == receipt.get("initial_used")
+                and p["limit"] == receipt.get("limit"),
+                "Only one assignment per host turn",
+            )
+
+
 def prompt(root, scope):
     return f"""You are the coordinator of an existing Pet Theory programme at {json.dumps(str(root))}.
 Read the installed pet-theory SKILL.md and references/programme.md.
@@ -125,6 +148,8 @@ def command(args, root):
             receipt = dict(
                 turn=uuid.uuid4().hex,
                 status="running",
+                initial_used=p["used"],
+                limit=p["limit"],
                 before=digest(root / "programme.json"),
             )
             work = folder / "turns" / receipt["turn"]

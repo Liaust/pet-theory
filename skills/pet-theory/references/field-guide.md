@@ -40,6 +40,8 @@ Write code and inputs under run/files/. Review rights and check for secrets. Inc
 {"id":"C1","text":"Qualified claim","status":"inconclusive","evidence":["T1","S1"],"limits":"What this test cannot distinguish"}
 ```
 
+When recovering an older import with a missing result, use `pt restore-result run T1 "Actual result and source, or explicit gap"` inside the assigned unit. It accepts only an absent field in an imported terminal record and labels the correction in history. If the path has closed, reopen it with an authorized unit and submit the correction for review. Never invent a result.
+
 Claim states are supported, contradicted, reported, provisional, inconclusive, observed and disputed. Square brackets around IDs in paper text are reserved for citations.
 
 Use `pt show run C1` for direct neighbors. Check references against the original. Cite IDs as [T1] or [A1, S1] in the paper.

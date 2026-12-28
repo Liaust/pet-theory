@@ -8,7 +8,7 @@ from textwrap import indent
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from . import programme, reader, release, workspace
-from .model import check, digest, text
+from .model import check, digest, text, validate
 
 
 def _snapshot(root):
@@ -18,6 +18,8 @@ def _snapshot(root):
         p["status"] in ("paused", "stopped", "complete"), "Settle the programme first"
     )
     for key, study in studies.items():
+        if "paper" in study:
+            validate(study, root / "paths" / key, release=True)
         for trial in study["tests"]:
             check(text(trial.get("result")), f"Missing result: {key}/{trial['id']}")
     return p, studies
@@ -71,7 +73,12 @@ def _verified(root):
         }
         if "paper" in study:
             local.update(
-                {base / "research-pack.json", base / "index.html", base / "SHA256SUMS"}
+                {
+                    base / "research-pack.json",
+                    base / "README.md",
+                    base / "index.html",
+                    base / "SHA256SUMS",
+                }
             )
             if reports:
                 local.add(base / "paper.pdf")
@@ -179,6 +186,9 @@ def export(root, out, pdf):
             if "paper" in study:
                 # The standalone reader downloads research-pack.json.
                 shutil.copyfile(base / "research.json", base / "research-pack.json")
+                (base / "README.md").write_text(
+                    release.guide(study, pdf), encoding="utf-8"
+                )
                 reader.render(study, base, pdf=pdf)
                 (base / "SHA256SUMS").write_bytes(_checksums(base, _files(base)))
         index = stage / "index.html"

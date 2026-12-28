@@ -268,3 +268,81 @@ class ProgrammeTest(unittest.TestCase):
         self.assertIn(
             "Withdrawn before execution", (self.a / "research.json").read_text()
         )
+
+    def test_import_needs_result_and_lead_proposal_survives_review(self):
+        self.call("take", self.root, "A", "lead")
+        self.register(
+            "sources",
+            dict(id="S1", title="Prior model", locator="Sec 1", note="Finite"),
+        )
+        trial = dict(
+            id="T0",
+            hypothesis="H",
+            method="Enumeration",
+            command="review",
+            status="inconclusive",
+            evidence=["S1"],
+        )
+        self.assertIn("nonempty result", self.register("tests", trial, ok=False))
+        # Simulate the legacy data as written by the early preview build.
+        record = self.a / "research.json"
+        study = json.loads(record.read_text())
+        study["tests"].append(trial)
+        record.write_text(json.dumps(study))
+        self.submit("T0", ok=False)
+        self.call(
+            "restore-result", self.a, "T0", "Inconclusive in the recorded range", unit=1
+        )
+        self.call("restore-result", self.a, "T0", "Replacement", unit=1, ok=False)
+        self.submit("T0")
+        self.decide("paused")
+        self.call("stop", self.root, "Alternative approach needed")
+        out = self.temp / "settled"
+        self.call("export", self.root, out, "--no-pdf")
+        r = json.loads((out / "programme.json").read_text())["paths"][0]["rounds"][0]
+        self.assertEqual(r["proposal"], "Test four cases")
+        self.assertEqual(r["next"], "Try an independent model")
+        self.assertIn(r["proposal"], (out / "index.html").read_text())
+
+    def test_failed_retry_cannot_promote_older_claim(self):
+        self.call("take", self.root, "A", "original")
+        self.evidence()
+        self.submit("S1", "T1", "C1")
+        self.decide("continue")
+        self.call("take", self.root, "A", "newworker")
+        self.register(
+            "tests",
+            dict(
+                id="T2",
+                hypothesis="Repeat",
+                method="Enumeration",
+                command="review",
+                status="failed",
+                result="No data",
+                evidence=["S1"],
+            ),
+            unit=2,
+        )
+        self.submit("S1", "T1", "C1", "T2", unit=2)
+        self.decide("candidate", "original", unit=2, ok=False)
+        self.decide("candidate", "other", unit=2, ok=False)
+        self.decide("paused", "other", unit=2)
+
+    def test_incomplete_paper_must_be_shelved(self):
+        self.call("take", self.root, "A", "lead")
+        self.register(
+            "paper",
+            dict(
+                title="Draft",
+                authors=["Visitor"],
+                abstract="Proposed test",
+                sections=[dict(title="Method", body="Pending")],
+                limitations=["No data"],
+                questions=["Why?"],
+            ),
+        )
+        self.submit(ok=False)
+        self.call("shelve", self.a, "No data", unit=1)
+        self.submit()
+        self.decide("blocked")
+        self.assertNotIn("paper", json.loads((self.a / "research.json").read_text()))

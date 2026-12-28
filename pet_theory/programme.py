@@ -145,11 +145,13 @@ def validate(p, studies):
                 r,
                 "worker start before state",
                 "inputs",
-                "unit after evidence coverage remaining next novelty by review",
+                "unit after evidence coverage remaining next novelty by review proposal",
             )
             check(
                 number(r["unit"]) and SHA.fullmatch(r["before"]), "Invalid assignment"
             )
+            if "proposal" in r:
+                check(text(r["proposal"]), "Bad proposed next step")
             units.append(r["unit"])
             check(set(r["inputs"]) <= all_ids, "Lost prior inputs")
             if ix:
@@ -175,7 +177,7 @@ def validate(p, studies):
                         r["state"] in DECISIONS and text(r["by"]) and text(r["review"]),
                         "Missing decision",
                     )
-                    gate(study, r, r["state"], r["by"])
+                    gate(study, r, r["state"], r["by"], row["rounds"][: ix + 1])
             else:
                 check(r["before"] == row["digest"], "Unpinned assignment")
         if row["rounds"]:
@@ -346,12 +348,13 @@ def path(root, p, id, question, why, priority=5, origin=""):
     return row
 
 
-def gate(study, r, verdict, by):
+def gate(study, r, verdict, by, rounds):
     evidence = set(r["evidence"])
     tests = [
         t
         for t in study["tests"]
         if t["id"] in evidence
+        and t["id"] not in r["inputs"]
         and t["status"] not in (*PENDING, "interrupted", "failed")
         and text(t.get("result"))
     ]
@@ -359,7 +362,10 @@ def gate(study, r, verdict, by):
     if verdict == "known":
         check(sources, "Cite the prior source and its locator")
     if verdict in ("refuted", "exhausted", "candidate"):
-        check(tests, "A failed attempt or missing test cannot settle a scientific path")
+        check(
+            tests,
+            "Cite a fresh completed test. Failed or missing attempts cannot settle a scientific path",
+        )
     if verdict == "refuted":
         check(
             any(t["status"] == "contradicted" for t in tests),
@@ -367,7 +373,8 @@ def gate(study, r, verdict, by):
         )
     if verdict == "candidate":
         check(
-            by.strip().casefold() != r["worker"].strip().casefold(),
+            by.strip().casefold()
+            not in {u["worker"].strip().casefold() for u in rounds},
             "A candidate needs a separate reviewer",
         )
         check(
@@ -404,6 +411,15 @@ def submit(row, study, evidence, coverage, remaining, novelty, next):
         not any(t["status"] in PENDING for t in study["tests"]),
         "Resolve every pending attempt",
     )
+    check(
+        all(text(t.get("result")) for t in study["tests"]),
+        "Use restore-result for a legacy imported test without a result",
+    )
+    check(
+        "paper" not in study
+        or (study["sources"] and study["tests"] and study["claims"]),
+        "A path paper needs sources, tests and claims. Use shelve to keep the draft private.",
+    )
     h = record_hash(study)
     vals = dict(
         coverage=coverage,
@@ -412,9 +428,9 @@ def submit(row, study, evidence, coverage, remaining, novelty, next):
         next=next,
         evidence=evidence,
     )
-    row["rounds"][-1].update(state="review", after=h, **vals)
+    row["rounds"][-1].update(state="review", after=h, proposal=next, **vals)
     row.update(status="review", digest=h, **vals)
-    event(row, "Returned", coverage)
+    event(row, "Returned", coverage + " · Proposed next test: " + next)
 
 
 def decide(row, study, verdict, by, review, next):
@@ -427,7 +443,8 @@ def decide(row, study, verdict, by, review, next):
         "Provide reviewer, critique and next step",
     )
     r = row["rounds"][-1]
-    gate(study, r, verdict, by)
+    gate(study, r, verdict, by, row["rounds"])
+    r.setdefault("proposal", r["next"])
     r.update(state=verdict, by=by, review=review, next=next)
     row.update(status=verdict, review=review, next=next)
     event(row, verdict, by + " · " + review + " · " + next)
@@ -569,8 +586,8 @@ def change(args, root, p, studies):
     a = args.action
     if a == "restart":
         check(
-            p["status"] in ("paused", "stopped"),
-            "Only paused or stopped programmes can restart",
+            p["status"] in ("paused", "stopped", "complete"),
+            "Programme is already active",
         )
         check(
             args.extra >= 0 and p["limit"] + args.extra > p["used"],
@@ -684,6 +701,10 @@ def command(args, root, locked):
     )
     with locked(root, inspection=a == "resume") as lock_fd:
         p, studies = load(root)
+        if a not in ("resume", "show", "refresh"):
+            from .driver import guard
+
+            guard(root, p, a)
         if a in ("resume", "refresh"):
             if lock_fd is not None:
                 from .frontier import render

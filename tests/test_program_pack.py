@@ -68,6 +68,15 @@ class ProgrammePack(unittest.TestCase):
             ],
         )
         if paper:
+            self.doc["claims"] = [
+                dict(
+                    id="C",
+                    text="Positive",
+                    limits="At four",
+                    status="observed",
+                    evidence=["T"],
+                )
+            ]
             self.doc["paper"] = dict(
                 title="Doubling four",
                 authors=["Test"],
@@ -155,6 +164,8 @@ class ProgrammePack(unittest.TestCase):
         )
         self.assertIn('href="research-pack.json"', (path / "index.html").read_text())
         self.assertFalse((path / "paper.pdf").exists())
+        self.assertEqual(release.verify(path)["id"], self.doc["id"])
+        release.bundle(path, self.base / "substudy.zip")
         (path / "research-pack.json").write_text("{}")
         reseal(path)
         reseal(self.pack)

@@ -14,7 +14,7 @@ pt drive --turns 4 --scope "Use the supplied data only. No spending, network, sh
 
 [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive/) documents the host. The last flag permits a project outside Git. Only use a trusted folder. Preserve sandbox protections and check that local access suffices. The host can still consume tokens. Pet Theory does not limit actual spending, CPU use or wall time. Use host controls for these. Never copy a host invocation or authority statement from a pack.
 
-Each process receives the workspace location and operator scope. It inspects the actual programme, advances at most one assignment or reviews a return, then exits. The driver checks the durable change and starts another process immediately if work and authorization remain. A reserved unit already consumes budget. Review can continue after the last unit. Concurrent path leads are handled by the host and coordinator. For multi-lead work in a single turn use normal orchestration directly.
+Each process receives the workspace location and operator scope. It inspects the actual programme, advances at most one assignment or reviews a return, then exits. While a turn is running, the CLI refuses a second assignment, a programme restart or a release. The driver checks the durable change and starts another process immediately if work and authorization remain. A reserved unit already consumes budget. Review can continue after the last unit. Concurrent path leads are handled by the host and coordinator. For multi-lead work in a single turn use normal orchestration directly.
 
 ## Stop, inspect, recover
 

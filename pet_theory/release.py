@@ -33,6 +33,12 @@ def verify(root):
     expected = {"index.html", "research-pack.json", "README.md"} | {
         a["path"] for a in p["artifacts"]
     }
+    if (root / "research.json").is_file():
+        check(
+            digest(root / "research.json") == digest(root / "research-pack.json"),
+            "Conflicting study manifests",
+        )
+        expected.add("research.json")
     if (root / "paper.pdf").is_file():
         expected.add("paper.pdf")
     check(
@@ -156,6 +162,8 @@ def bundle(source, out):
     )
     check(not out.exists() and not out.is_symlink(), "Choose a new ZIP path")
     paths = ["index.html", "README.md", "research-pack.json", "SHA256SUMS"]
+    if (source / "research.json").is_file():
+        paths.append("research.json")
     if (source / "paper.pdf").is_file():
         paths.append("paper.pdf")
     paths += [a["path"] for a in pack["artifacts"]]

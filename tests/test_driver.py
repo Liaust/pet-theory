@@ -116,3 +116,31 @@ call("halt",root)
             "reconcile", self.root, "Child exited. Checked files.", "--confirmed-idle"
         )
         self.drive("call('pause',root,'review')")
+
+    def test_driver_prevents_spending_two_units_or_increasing_budget(self):
+        self.call("pause", self.root, "Review resource use")
+        self.call("restart", self.root, "Authorized two", "--extra", "1")
+        self.drive(
+            """
+call("path",root,"A","Two numbers","--why","A")
+call("path",root,"B","Two others","--why","B")
+call("take",root,"A","worker")
+call("--unit","1","interrupt",root,"A","Confirmed idle","--confirmed-idle")
+call("take",root,"B","worker")
+""",
+            ok=False,
+        )
+        self.assertEqual(json.loads(self.call("resume", self.root))["used"], 1)
+        self.call("stop", self.root, "Before reconciliation", ok=False)
+        self.call(
+            "reconcile", self.root, "Checked no live processes", "--confirmed-idle"
+        )
+        self.drive(
+            """
+call("pause",root,"Pause")
+call("restart",root,"No authority","--extra","10")
+""",
+            ok=False,
+        )
+        self.assertEqual(json.loads(self.call("resume", self.root))["limit"], 2)
+        self.call("export", self.root, self.root.parent / "bad", "--no-pdf", ok=False)

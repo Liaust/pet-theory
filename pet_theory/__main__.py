@@ -8,7 +8,7 @@ import shutil
 import sys
 
 from . import __version__, release, programme, driver
-from .model import GROUPS, check, digest, dump, read, validate
+from .model import GROUPS, check, digest, dump, read, text, validate
 from .workspace import artifact, atomic, find, next_step, progress, run, save, start
 
 
@@ -45,6 +45,10 @@ def add(p, kind, value):
                 "New tests must be planned or explicitly imported as observed, inconclusive or failed",
             )
             check("receipt" not in row, "Receipts come from run")
+            check(
+                row["status"] == "planned" or text(row.get("result")),
+                "Imported tests need a nonempty result. For a future test use planned.",
+            )
         p[kind].append(row)
 
 
@@ -135,6 +139,24 @@ def work(args, root, lock_fd):
         detail = args.text
     elif action == "run":
         return run(root, p, args.id, args.argv, args.timeout, lock_fd)
+    elif action == "shelve":
+        check(
+            "paper" in p and text(args.reason),
+            "Give a reason to shelve an existing draft",
+        )
+        del p["paper"]
+        detail = "Draft preserved in private versions. " + args.reason
+    elif action == "restore-result":
+        t = find(p["tests"], args.id)
+        check(
+            t["status"] in ("observed", "inconclusive", "failed")
+            and "receipt" not in t
+            and "result" not in t,
+            "Only a missing result in a legacy imported test may be restored",
+        )
+        check(text(args.result), "Provide the actual result or document the gap")
+        t["result"] = args.result
+        detail = args.id + " / restored a missing imported result after the fact"
     elif action == "withdraw":
         t = find(p["tests"], args.id)
         check(
@@ -213,6 +235,13 @@ def main(argv=None):
     test = cmd("run", "run the exact reviewed test from files/", "id")
     test.add_argument("--timeout", type=int, default=300)
     test.add_argument("argv", nargs=argparse.REMAINDER)
+    cmd(
+        "restore-result",
+        "fill an absent legacy imported result, preserving the earlier record",
+        "id",
+        "result",
+    )
+    cmd("shelve", "move a paper draft back to private versions", "reason")
     cmd("withdraw", "record why a planned test never started", "id", "reason")
     done = cmd("conclude", "interpret an executed test", "id")
     done.add_argument(
