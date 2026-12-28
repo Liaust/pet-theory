@@ -87,6 +87,7 @@ call("halt",root)
         self.assertTrue(json.loads(self.call("resume", self.root))["driver"]["halt"])
 
     def test_crash_no_automatic_replay(self):
+        self.call("path", self.root, "A", "A test", "--why", "Check crash recovery")
         self.host.write_text("import time; time.sleep(1.7)")
         with subprocess.Popen(
             [
@@ -111,6 +112,9 @@ call("halt",root)
             proc.wait(timeout=3)
         self.call("reconcile", self.root, "still active", "--confirmed-idle", ok=False)
         time.sleep(1.9)
+        status = json.loads(self.call("resume", self.root))
+        self.assertEqual(status["driver"]["status"], "uncertain")
+        self.assertIn("reconcile", self.call("take", self.root, "A", "other", ok=False))
         self.assertIn("reconcile", self.drive("pass", ok=False))
         self.call(
             "reconcile", self.root, "Child exited. Checked files.", "--confirmed-idle"
@@ -144,3 +148,35 @@ call("restart",root,"No authority","--extra","10")
         )
         self.assertEqual(json.loads(self.call("resume", self.root))["limit"], 2)
         self.call("export", self.root, self.root.parent / "bad", "--no-pdf", ok=False)
+
+    def test_failed_host_blocks_nested_writes_and_exports(self):
+        self.drive(
+            """
+call("path",root,"A","A test","--why","Check failed receipts")
+call("take",root,"A","old-host")
+sys.exit(1)
+""",
+            ok=False,
+        )
+        path = self.root / "paths/A"
+        self.call("resume", path)
+        self.assertIn(
+            "reconcile", self.call("--unit", "1", "checkpoint", path, "edit", ok=False)
+        )
+        self.assertIn(
+            "reconcile",
+            self.call("export", path, self.root.parent / "out", "--no-pdf", ok=False),
+        )
+        self.call("reconcile", self.root, "Checked host exit", "--confirmed-idle")
+        self.call("--unit", "1", "checkpoint", path, "resolved")
+
+    def test_halt_prevents_new_dispatch_in_same_turn(self):
+        self.drive(
+            """
+call("path",root,"A","A test","--why","Check stop")
+call("halt",root)
+call("take",root,"A","late")
+""",
+            ok=False,
+        )
+        self.assertEqual(json.loads(self.call("resume", self.root))["used"], 0)

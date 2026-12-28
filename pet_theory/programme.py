@@ -473,7 +473,7 @@ def take(p, row, study, worker):
     )
 
 
-def authorize(folder, unit):
+def authorize(folder, unit, action):
     if (
         folder.parent.name != "paths"
         or not (folder.parent.parent / "programme.json").exists()
@@ -481,7 +481,12 @@ def authorize(folder, unit):
         check(unit is None, "Unit outside a programme")
         return
     check(not (folder.parent.parent / "SHA256SUMS").exists(), "Fork the release first")
+    from .driver import guard
+
     p = read(folder.parent.parent / "programme.json")
+    guard(folder.parent.parent, p, action)
+    if action == "export":
+        return
     row = find(p["paths"], folder.name)
     check(
         p["status"] == "active"

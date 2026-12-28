@@ -31,11 +31,25 @@ def register(cmd):
     ).add_argument("--confirmed-idle", action="store_true", required=True)
 
 
+def live(folder):
+    """The host inherits this lock, even if its supervisor dies."""
+    try:
+        with (folder / "driver.lock").open("r") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return True
+    except FileNotFoundError:
+        pass
+    return False
+
+
 def state(root):
     f = root / "private/driver.json"
     if not f.exists():
         return None
     d = read(f)
+    if d["status"] == "running" and not live(f.parent):
+        d["status"] = "uncertain"
     return dict(
         turn=d["turn"], status=d["status"], halt=(root / "private/halt").exists()
     )
@@ -53,20 +67,21 @@ def exclusive(folder):
 
 def guard(root, p, action):
     """Enforce local control limits before the CLI spends another assignment."""
-    latest = root / "private/driver.json"
-    if not latest.is_file():
+    current = state(root)
+    if current is None:
         return
-    receipt = read(latest)
     check(
-        receipt["status"] != "failed",
-        "Reconcile the failed host turn before changing or exporting the programme",
+        current["status"] in ("running", "completed", "reconciled"),
+        "Inspect and reconcile the failed or interrupted host before editing or exporting",
     )
-    if receipt["status"] == "running":
+    if current["status"] == "running":
         check(
             action not in ("restart", "export"),
             "Cannot restart or export inside a host turn",
         )
         if action == "take":
+            check(not current["halt"], "A stop was requested before dispatch")
+            receipt = read(root / "private/driver.json")
             check(
                 p["used"] == receipt.get("initial_used")
                 and p["limit"] == receipt.get("limit"),
@@ -111,7 +126,7 @@ def command(args, root):
         return
     with exclusive(folder) as fd:
         prior = state(root)
-        uncertain = prior and prior["status"] in ("running", "failed")
+        uncertain = prior and prior["status"] in ("running", "failed", "uncertain")
         if args.action == "reconcile":
             check(
                 uncertain and text(args.reason),

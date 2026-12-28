@@ -19,7 +19,7 @@ Each process receives the workspace location and operator scope. It inspects the
 ## Stop, inspect, recover
 
 - `pt halt lab` requests a stop at the next host boundary. It leaves the running process alone. To interrupt now, use the host's stop control. The foreground process needs a live terminal or an independently authorized job owner to stay running.
-- The driver stops after an error, a no-op, an unreturned assignment or a changed budget. A separate lock and private turn receipts protect against duplicate drivers. A crash can leave an uncertain turn. Check the actual process, path notebooks, private logs, remote jobs and side effects before trying anything else.
+- The driver stops after an error, a no-op, an unreturned assignment or a changed budget. A separate lock and private turn receipts protect against duplicate drivers. If a running receipt outlives its lock, resume reports an uncertain turn. Failed and uncertain turns block programme and path changes and exports. Inspection remains available. Check the actual process, path notebooks, private logs, remote jobs and side effects before trying anything else.
 - Only after confirming the old host exited, use `pt reconcile lab --confirmed-idle "What happened and what remains"`. This resolves the host turn alone. Reconcile the scientific unit separately. A remote job or detached helper can outlive a local process. Never automatically replay one.
 - `pt pause lab "Exact next step"` checkpoints a settled programme. `pt restart lab "Why resume"` reopens it without launching a process. A further drive always needs an explicit command. The driver never installs itself, schedules jobs or wakes a machine after reboot.
 

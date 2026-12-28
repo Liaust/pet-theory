@@ -305,8 +305,8 @@ def main(argv=None):
         release.fork(root, args.out, args.question)
     else:
         with locked(root, inspection=args.action in ("resume", "show")) as lock_fd:
-            if args.action not in ("resume", "show", "export"):
-                programme.authorize(root.resolve(), args.unit)
+            if args.action not in ("resume", "show"):
+                programme.authorize(root.resolve(), args.unit, args.action)
             return work(args, root, lock_fd)
 
 
