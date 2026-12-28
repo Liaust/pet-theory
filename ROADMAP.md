@@ -1,7 +1,10 @@
 # Roadmap
 
-The first milestone is an independently challenged study. See the [acceptance test](PRODUCT.md).
+The [first acceptance exercise](PRODUCT.md) produced [a paper](site/study/paper.pdf) and [a follow-up](site/challenge/paper.pdf) from a second definition of rainier. See [what we verified](docs/VERIFICATION.md).
 
-Work in progress includes a host skill, research records, a portable release, an offline reader and the public demonstration. See the repository history for integrated work.
+## Questions for the next release
 
-Next, test across unrelated topics and hosts, evaluate the cost of detailed claim mapping, and compare the handoff against an ordinary agent with the same question. Any future registry or MCP service should be optional. Formal verification applies to precisely stated obligations and needs a separate budget.
+1. **Can a stranger pick it up?** Give a new user the study and a time limit. Compare with a paper and an ordinary code archive. Count reproduced results, missed assumptions and interventions needed to reach a defensible new claim.
+2. **When does a claim map pay for itself?** Use a corpus with disagreements already checked by a reader. Compare the same research question with and without decomposition. Measure recovered disagreements, false connections and marginal token use.
+3. **How portable is setup?** Run a complete investigation in a native Claude Code session, on macOS and under WSL. Exercise installation, interruption and PDF output on each.
+4. **Can readers find related studies without giving up ownership?** Try indexing several independently hosted manifests. Add a registry or MCP adapter only where discovery needs one. A pack should always remain useful by itself.
