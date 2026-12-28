@@ -41,7 +41,11 @@ def _external(url: str) -> str:
         return ""
     try:
         parts = urlsplit(url)
-        if parts.scheme not in {"https", "http"} or not parts.hostname or parts.username is not None:
+        if (
+            parts.scheme not in {"https", "http"}
+            or not parts.hostname
+            or parts.username is not None
+        ):
             return ""
         _ = parts.port  # Raises on malformed ports.
     except ValueError:
@@ -52,17 +56,25 @@ def _external(url: str) -> str:
 def _download(path: str) -> str:
     parts = path.split("/")
     label = f"<code>{escape(path)}</code>"
-    if (len(parts) < 2 or parts[0] != "files" or any(p in {"", ".", ".."} for p in parts)
-            or re.search(r"[\\:\x00-\x1f\x7f]", path)):
+    if (
+        len(parts) < 2
+        or parts[0] != "files"
+        or any(p in {"", ".", ".."} for p in parts)
+        or re.search(r"[\\:\x00-\x1f\x7f]", path)
+    ):
         return label
-    return (f'<a class="screen" href="{quote(path)}" download>{label} ↓</a>'
-            f'<span class="print">{label}</span>')
+    return (
+        f'<a class="screen" href="{quote(path)}" download>{label} ↓</a>'
+        f'<span class="print">{label}</span>'
+    )
 
 
 def _date(pack: dict) -> str:
     if pack["history"]:
         try:
-            return datetime.fromisoformat(pack["history"][-1]["time"]).date().isoformat()
+            return (
+                datetime.fromisoformat(pack["history"][-1]["time"]).date().isoformat()
+            )
         except ValueError:
             pass
     return escape(pack["id"])
@@ -92,16 +104,22 @@ class _Reader:
     def __init__(self, pack: dict):
         self.pack = pack
         self.labels = {}
-        for collection, field in (("claims", "text"), ("tests", "hypothesis"),
-                                  ("sources", "title"), ("artifacts", "description")):
+        for collection, field in (
+            ("claims", "text"),
+            ("tests", "hypothesis"),
+            ("sources", "title"),
+            ("artifacts", "description"),
+        ):
             for item in pack[collection]:
                 self.labels[item["id"]] = item[field]
 
     def cite(self, key: str) -> str:
         if key not in self.labels:
             return f"[{escape(key)}]"
-        return (f'<a class="ref" href="#record-{quote(key, safe="")}" '
-                f'title="{escape(self.labels[key])}">[{escape(key)}]</a>')
+        return (
+            f'<a class="ref" href="#record-{quote(key, safe="")}" '
+            f'title="{escape(self.labels[key])}">[{escape(key)}]</a>'
+        )
 
     def prose(self, raw: str) -> str:
         # Split raw text before escaping. Only known identifiers become links.
@@ -109,14 +127,20 @@ class _Reader:
         for i, part in enumerate(parts):
             if i % 2:
                 keys = [k.strip() for k in part.split(",")]
-                parts[i] = (" ".join(map(self.cite, keys)) if all(k in self.labels for k in keys)
-                            else escape(f"[{part}]"))
+                if all(k in self.labels for k in keys):
+                    if parts[i - 1].endswith(" "):
+                        parts[i - 1] = parts[i - 1][:-1] + "&nbsp;"
+                    parts[i] = "&nbsp;".join(map(self.cite, keys))
+                else:
+                    parts[i] = escape(f"[{part}]")
             else:
                 parts[i] = escape(part)
         return "".join(parts)
 
     def paragraphs(self, raw: str) -> str:
-        return "".join(f"<p>{self.prose(p)}</p>" for p in re.split(r"\n\s*\n", raw.strip()))
+        return "".join(
+            f"<p>{self.prose(p)}</p>" for p in re.split(r"\n\s*\n", raw.strip())
+        )
 
     def listing(self, items: list) -> str:
         return "<ul>" + "".join(f"<li>{self.prose(s)}</li>" for s in items) + "</ul>"
@@ -125,9 +149,14 @@ class _Reader:
         paper = self.pack["paper"]
         chunks = [f'<div class="abstract">{self.paragraphs(paper["abstract"])}</div>']
         for number, section in enumerate(paper["sections"], 1):
-            chunks.append(f'<h3><span>{number:02}</span> {escape(section["title"])}</h3>'
-                          + self.paragraphs(section["body"]))
-        for key, title in (("limitations", "Limitations"), ("questions", "Open questions")):
+            chunks.append(
+                f"<h3><span>{number:02}</span> {escape(section['title'])}</h3>"
+                + self.paragraphs(section["body"])
+            )
+        for key, title in (
+            ("limitations", "Limitations"),
+            ("questions", "Open questions"),
+        ):
             if paper[key]:
                 chunks.append(f"<h3>{title}</h3>{self.listing(paper[key])}")
         return "".join(chunks)
@@ -142,32 +171,51 @@ class _Reader:
             <div class="key"><b>[{key}]</b> {status}</div><div>{body}</div></article>"""
 
     def claim(self, item: dict) -> str:
-        return self.record(item, f"""<h3>{self.prose(item["text"])}</h3>
-            <p><strong>Limits</strong> &nbsp;{self.prose(item["limits"])}</p>""")
+        return self.record(
+            item,
+            f"""<h3>{self.prose(item["text"])}</h3>
+            <p><strong>Limits</strong> &nbsp;{self.prose(item["limits"])}</p>""",
+        )
 
     def test(self, item: dict) -> str:
         command = ""
         if item["command"]:
-            command = (f'<p class="key">From <code>files/</code></p>'
-                       f'<pre><code>{escape(item["command"])}</code></pre>')
+            command = (
+                '<p class="key">Working directory <code>files/</code></p>'
+                f"<pre><code>{escape(item['command'])}</code></pre>"
+            )
         if receipt := item.get("receipt"):
-            command += (f'<p class="digest">Python {escape(receipt["python"])} · '
-                        f'Exit {receipt["exit"]} · Output {self.cite(receipt["output"])}</p>')
-        return self.record(item, f"""<h3>{self.prose(item["hypothesis"])}</h3>
+            command += (
+                f'<p class="digest">Python {escape(receipt["python"])} · '
+                f"Exit {escape(str(receipt['exit']))} · Output {self.cite(receipt['output'])}</p>"
+            )
+        return self.record(
+            item,
+            f"""<h3>{self.prose(item["hypothesis"])}</h3>
             <p>{self.prose(item["method"])}</p>
-            <p><strong>Result</strong> &nbsp;{self.prose(item["result"])}</p>{command}""")
+            <p><strong>Result</strong> &nbsp;{self.prose(item["result"])}</p>{command}""",
+        )
 
     def source(self, item: dict) -> str:
-        pin = (f'<code class="digest">SHA-256 {escape(item["sha256"])}</code>'
-               if item.get("sha256") else "")
-        return self.record(item, f"""<h3>{escape(item["title"])}</h3>
+        pin = (
+            f'<code class="digest">SHA-256 {escape(item["sha256"])}</code>'
+            if item.get("sha256")
+            else ""
+        )
+        return self.record(
+            item,
+            f"""<h3>{escape(item["title"])}</h3>
             <p class="locator">{escape(item["locator"])}</p>
-            <p>{self.prose(item["note"])}</p>{_external(item["url"])}{pin}""")
+            <p>{self.prose(item["note"])}</p>{_external(item["url"])}{pin}""",
+        )
 
     def artifact(self, item: dict) -> str:
-        return self.record(item, f"""<h3>{_download(item["path"])}</h3>
+        return self.record(
+            item,
+            f"""<h3>{_download(item["path"])}</h3>
             <p>{self.prose(item["description"])}</p>
-            <code class="digest">SHA-256 {escape(item["sha256"])}</code>""")
+            <code class="digest">SHA-256 {escape(item["sha256"])}</code>""",
+        )
 
     def relations(self) -> str:
         lines = []
@@ -189,16 +237,20 @@ class _Reader:
             details = []
             for entry in group:
                 detail = entry["detail"]
-                label = self.cite(detail) if detail in self.labels else self.prose(detail)
+                label = (
+                    self.cite(detail) if detail in self.labels else self.prose(detail)
+                )
                 details.append(label)
             events.append(f"""<li><time>{escape(time)}</time>
                 <h3>{escape(event)}</h3><p>{"<br>".join(details)}</p></li>""")
         if events:
             parts.append(f"<ol>{''.join(events)}</ol>")
         if pack.get("omissions"):
-            parts.append("<h3>Left out of this pack</h3>" + self.listing(pack["omissions"]))
+            parts.append(
+                "<h3>Left out of this pack</h3>" + self.listing(pack["omissions"])
+            )
         if pack.get("rights"):
-            parts.append(f'<h3>Usage rights</h3><p>{self.prose(pack["rights"])}</p>')
+            parts.append(f"<h3>Usage rights</h3><p>{self.prose(pack['rights'])}</p>")
         return "".join(parts)
 
     def document(self, pdf: bool) -> str:
@@ -206,11 +258,19 @@ class _Reader:
         title = escape(paper["title"])
         byline = escape(" · ".join(paper["authors"]))
         dog = _SITE / "reviewer-2.svg"
-        mascot = f'<img src="data:image/svg+xml;base64,{_data(dog)}" alt="">' if dog.is_file() else ""
+        mascot = (
+            f'<img src="data:image/svg+xml;base64,{_data(dog)}" alt="">'
+            if dog.is_file()
+            else ""
+        )
         download = '<a class="button" href="paper.pdf">Paper PDF ↓</a>' if pdf else ""
         contents = [("paper", "Paper", "Abstract", self.paper(), "")]
-        for key, label, renderer in (("claims", "Claims", self.claim), ("tests", "Tests", self.test),
-                                     ("sources", "Sources", self.source), ("artifacts", "Files", self.artifact)):
+        for key, label, renderer in (
+            ("claims", "Claims", self.claim),
+            ("tests", "Tests", self.test),
+            ("sources", "Sources", self.source),
+            ("artifacts", "Files", self.artifact),
+        ):
             body = "".join(map(renderer, pack[key]))
             if key == "claims":
                 body += self.relations()
@@ -219,15 +279,21 @@ class _Reader:
         if timeline := self.timeline():
             contents.append(("timeline", "Timeline", "Research timeline", timeline, ""))
 
-        nav = "".join(f'<a href="#{key}">{label}<span>{count}</span></a>'
-                      for key, label, _, _, count in contents)
-        sections = "".join(f'<section id="{key}"><h2>{heading}</h2>{body}</section>'
-                           for key, _, heading, body, _ in contents)
+        nav = "".join(
+            f'<a href="#{key}">{label}<span>{count}</span></a>'
+            for key, label, _, _, count in contents
+        )
+        sections = "".join(
+            f'<section id="{key}"><h2>{heading}</h2>{body}</section>'
+            for key, _, heading, body, _ in contents
+        )
         script = Path(__file__).with_suffix(".js").read_text(encoding="utf-8")
         digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
         size = "long" if len(paper["title"]) > 72 else "short"
         question = escape(pack["question"])
-        question_line = f'<p class="question">{question}</p>' if question != title else ""
+        question_line = (
+            f'<p class="question">{question}</p>' if question != title else ""
+        )
         return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:;
@@ -264,23 +330,52 @@ font-src data:; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; base-ur
 
 
 def _pdf(index: Path) -> None:
-    browser = next((exe for name in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome",
-                                     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
-                    if (exe := shutil.which(name))), None)
+    browser = next(
+        (
+            exe
+            for name in (
+                "chromium",
+                "chromium-browser",
+                "google-chrome",
+                "google-chrome-stable",
+                "chrome",
+                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            )
+            if (exe := shutil.which(name))
+        ),
+        None,
+    )
     if not browser:
-        raise RuntimeError("PDF export needs Chromium or Google Chrome. Use --no-pdf for HTML only.")
+        raise RuntimeError(
+            "PDF export needs Chromium or Google Chrome. Use --no-pdf for HTML only."
+        )
     with TemporaryDirectory() as work:
         target = Path(work) / "paper.pdf"
-        args = [browser, "--headless", "--no-first-run", "--disable-background-networking",
-                "--no-pdf-header-footer", f"--user-data-dir={work}/profile",
-                f"--print-to-pdf={target}", index.resolve().as_uri()]
+        args = [
+            browser,
+            "--headless",
+            "--no-first-run",
+            "--disable-background-networking",
+            "--no-pdf-header-footer",
+            f"--user-data-dir={work}/profile",
+            f"--print-to-pdf={target}",
+            index.resolve().as_uri(),
+        ]
         try:
             process = subprocess.run(args, timeout=60, capture_output=True)
         except subprocess.TimeoutExpired as exc:
-            raise RuntimeError("PDF export timed out. Use --no-pdf for HTML only.") from exc
-        if process.returncode or not target.exists() or not target.read_bytes().startswith(b"%PDF-"):
+            raise RuntimeError(
+                "PDF export timed out. Use --no-pdf for HTML only."
+            ) from exc
+        if (
+            process.returncode
+            or not target.exists()
+            or not target.read_bytes().startswith(b"%PDF-")
+        ):
             error = process.stderr.decode(errors="replace")[-500:]
-            raise RuntimeError(f"PDF export failed. Use --no-pdf for HTML only. {error}")
+            raise RuntimeError(
+                f"PDF export failed. Use --no-pdf for HTML only. {error}"
+            )
         shutil.copyfile(target, index.with_name("paper.pdf"))
 
 

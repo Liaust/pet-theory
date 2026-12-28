@@ -51,9 +51,11 @@ def fork(source, root, question):
     old = dict(
         id=p["id"], question=p["question"], sha256=digest(source / "research-pack.json")
     )
+    original = dump(p)
     start(root, question, p)
     copy_files(source, root, p)
-    atomic(root / "private/parent.json", dump(p.pop("paper")))
+    atomic(root / "private/parent.json", original)
+    del p["paper"]
     p["parent"] = old
     save(root, p, "Fork", "Parent " + old["id"] + " / " + old["sha256"])
     save(
@@ -65,9 +67,18 @@ def fork(source, root, question):
 
 
 def guide(p, pdf):
-    command_lines = "\n".join(
-        f"- {t['id']} • `{t['command']}` ({t['status']})" for t in p["tests"]
-    )
+    paths = {a["id"]: a["path"] for a in p["artifacts"]}
+    instructions = "The working directory is files/."
+    if "files/README.md" in paths.values():
+        instructions += " See the [reproduction guide](files/README.md)."
+    lines = []
+    for t in p["tests"]:
+        line = f"- {t['id']} • `{t['command']}` ({t['status']})"
+        if "receipt" in t:
+            path = paths[t["receipt"]["output"]]
+            line += f" · [Recorded output]({path})"
+        lines.append(line)
+    command_lines = "\n".join(lines)
     questions = "\n".join("- " + q for q in p["paper"]["questions"])
     return f"""# {p["paper"]["title"]}
 
@@ -84,7 +95,7 @@ Inspect code before execution. Work in a separate, isolated copy and keep the or
 pack intact. Commands below are historical evidence. Review their inputs and any
 dependencies, permissions or costs first.
 
-The working directory is files/.
+{instructions}
 
 {command_lines}
 

@@ -83,7 +83,7 @@ section+section {margin-top:72px; border-top:2px solid; padding-top:30px}
 #paper h3 span {font:700 16px var(--mono); color:var(--blue); margin-right:.45em}
 .ref {
     font:700 .77em/1 var(--mono); color:var(--blue); text-decoration:none;
-    display:inline-block; vertical-align:.08em;
+    vertical-align:.08em;
 }
 .ref:hover {text-decoration:underline}
 article {border-top:var(--rule); padding:22px 0; display:grid; grid-template-columns:25% 1fr}
@@ -94,6 +94,7 @@ article p {margin-top:.55em}
 .key b {display:block; font-size:17px; color:var(--blue)}
 .evidence {margin-top:1.1em}
 .evidence .ref {font-size:16px}
+.digest .ref {font-size:inherit}
 .key b,.key code,.evidence .ref,footer code {text-transform:none}
 footer a {flex:none}
 .source,.digest {display:block; margin-top:10px; font:14px/1.55 var(--mono)}

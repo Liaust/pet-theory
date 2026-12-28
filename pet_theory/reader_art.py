@@ -9,21 +9,25 @@ def _rain(rng: random.Random) -> str:
     """A screenprinted roofline. Keep the tower and umbrella legible across seeds."""
     rain = "".join(
         f'<path d="M{x + rng.randrange(-8, 9)} {y + rng.randrange(-7, 8)}l-11 24"/>'
-        for y in range(110, 340, 39) for x in range(60, 560, 28)
+        for y in range(110, 340, 39)
+        for x in range(60, 560, 28)
         if rng.random() < 0.79
     )
     houses = []
     x = 26
     while x < 495:
         w, y = rng.randrange(28, 49), rng.randrange(276, 322)
-        houses.append(f'<path d="M{x} 357V{y}l{w//2} -24L{x+w} {y}V357Z"/>')
+        houses.append(f'<path d="M{x} 357V{y}l{w // 2} -24L{x + w} {y}V357Z"/>')
         for s in range(x + 6, x + w - 5, 10):
             for t in range(y + 5, 343, 19):
                 if rng.random() < 0.84:
                     houses.append(f'<path fill="var(--paper)" d="M{s} {t}h5v11h-5Z"/>')
         x += w + 3
-    ripples = "".join(f'<path d="M{rng.randrange(25, 490)} {rng.randrange(359, 402)}'
-                      f'h{rng.randrange(15, 85)}"/>' for _ in range(52))
+    ripples = "".join(
+        f'<path d="M{rng.randrange(25, 490)} {rng.randrange(359, 402)}'
+        f'h{rng.randrange(15, 85)}"/>'
+        for _ in range(52)
+    )
     return f"""
     <circle cx="{rng.randrange(345, 412)}" cy="146" r="127" fill="var(--orange)"/>
     <path d="M42 169C-2 169 10 101 56 105C52 66 97 38 134 63
@@ -37,7 +41,7 @@ def _rain(rng: random.Random) -> str:
         <path fill="var(--paper)" d="M365 262h5v43h-5Zm16 0h5v43h-5Zm-15-52h6v19h-6Zm14 0h6v19h-6Z"/>
         <circle cx="376" cy="175" r="9" fill="var(--paper)"/>
         <path fill="none" stroke="currentColor" stroke-width="3" d="M376 168v7l5 4"/>
-        {''.join(houses)}
+        {"".join(houses)}
         <path d="M17 348H562L533 364H145L35 354Z"/>
         <g stroke="currentColor" stroke-width="3">{ripples}</g>
     </g>
@@ -59,18 +63,22 @@ def _orbit(rng: random.Random) -> str:
     count = rng.randint(18, 30)
     minor = rng.randint(42, 98)
     tilt = rng.randrange(-26, 50)
-    traces = "".join(f'<ellipse rx="186" ry="{minor}" transform="rotate({180*i/count:.2f})"/>'
-                     for i in range(count))
-    stars = "".join(f'<path transform="translate({x} {y}) scale({rng.randint(6, 14)})" '
-                    'd="M-1 0Q0 0 0-1Q0 0 1 0Q0 0 0 1Q0 0-1 0"/>'
-                    for x, y in ((55, 187), (89, 310), (458, 59), (515, 104), (485, 357)))
+    traces = "".join(
+        f'<ellipse rx="186" ry="{minor}" transform="rotate({180 * i / count:.2f})"/>'
+        for i in range(count)
+    )
+    stars = "".join(
+        f'<path transform="translate({x} {y}) scale({rng.randint(6, 14)})" '
+        'd="M-1 0Q0 0 0-1Q0 0 1 0Q0 0 0 1Q0 0-1 0"/>'
+        for x, y in ((55, 187), (89, 310), (458, 59), (515, 104), (485, 357))
+    )
     return f"""
     <circle fill="var(--orange)" cx="{rng.randrange(215, 370)}" cy="207" r="{rng.randrange(120, 171)}"/>
     <circle fill="url(#specks)" cx="237" cy="185" r="149"/>
     {stars}
     <g transform="translate(287 208) rotate({tilt})">
         <g fill="none" stroke="currentColor" stroke-width="2">{traces}</g>
-        <circle fill="var(--blue)" r="{minor-10}"/>
+        <circle fill="var(--blue)" r="{minor - 10}"/>
         <g transform="rotate(-16)">
             <ellipse rx="264" ry="68" fill="none" stroke="var(--blue)" stroke-width="4"/>
             <circle cx="-262" r="19" fill="var(--blue)"/>
@@ -80,10 +88,14 @@ def _orbit(rng: random.Random) -> str:
 
 
 def plate(pack: dict) -> str:
-    seed = hashlib.sha256(f'{pack["id"]}\n{pack["question"]}'.encode()).digest()
+    seed = hashlib.sha256(f"{pack['id']}\n{pack['question']}".encode()).digest()
     rng = random.Random(seed)
-    subject = f'{pack["question"]} {pack["paper"]["title"]}'
-    weather = re.search(r"\b(rain|raining|rainfall|precipitation|weather|storm|monsoon)\b", subject, re.I)
+    subject = f"{pack['question']} {pack['paper']['title']}"
+    weather = re.search(
+        r"\b(rain|raining|rainfall|precipitation|weather|storm|monsoon)\b",
+        subject,
+        re.I,
+    )
     drawing = _rain(rng) if weather else _orbit(rng)
     return f"""<svg class="plate" viewBox="0 0 580 420" fill="currentColor" aria-hidden="true">
         <defs><pattern id="specks" width="5" height="5" patternUnits="userSpaceOnUse"
