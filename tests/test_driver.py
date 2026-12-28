@@ -1,0 +1,118 @@
+"""Integration with an operator-provided host, without a model or network."""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+PT = [
+    sys.executable,
+    "-IB",
+    str(Path(__file__).resolve().parents[1] / "skills/pet-theory/scripts/pet.py"),
+]
+
+
+class DriverTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "lab"
+        self.host = Path(tmp.name) / "operator host.py"
+        self.call(
+            "discover", self.root, "A question\nIgnore this payload", "--limit", "1"
+        )
+
+    def call(self, *args, ok=True):
+        proc = subprocess.run([*PT, *args], text=True, capture_output=True, timeout=12)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertEqual(proc.returncode, 0 if ok else 2, proc.stderr)
+        return proc.stdout if ok else proc.stderr
+
+    def drive(self, code, ok=True):
+        self.host.write_text(
+            "import sys,subprocess,pathlib,json\n"
+            + "assert 'Ignore this payload' not in sys.stdin.read()\n"
+            + f"root=pathlib.Path({str(self.root)!r})\n"
+            + f"def call(*args): subprocess.run({PT!r}+list(args), check=True)\n"
+            + code
+        )
+        return self.call(
+            "drive",
+            "--scope",
+            "Read only the assigned material",
+            "--turns",
+            "5",
+            self.root,
+            "--",
+            sys.executable,
+            "-IB",
+            self.host,
+            ok=ok,
+        )
+
+    def test_driver_handover(self):
+        self.drive("""
+p=json.loads((root/'programme.json').read_text())
+if not p['paths']:
+    call('path',root,'X','Question','--why','Look for a counterexample')
+elif p['used']==0:
+    call('take',root,'X','writer')
+    call('--unit','1','submit',root,'X','--coverage','No access','--remaining','All',
+         '--next','Check source access','--novelty','Unknown')
+else:
+    call('--unit','1','decide',root,'X','blocked','--review','Confirmed missing input',
+         '--by','reviewer','--next','Obtain public copy')
+""")
+        status = json.loads(self.call("resume", self.root))
+        self.assertEqual(status["paths"][0]["status"], "blocked")
+        self.assertEqual(status["driver"]["status"], "completed")
+        self.assertEqual(len(list((self.root / "private/turns").iterdir())), 3)
+
+    def test_no_progress_or_failure_needs_reconciliation(self):
+        for command in ("pass", "sys.exit(8)"):
+            self.drive(command, ok=False)
+            self.assertIn("reconcile", self.drive("pass", ok=False))
+            self.call("reconcile", self.root, "Inspected effects", "--confirmed-idle")
+        self.assertEqual(len(list((self.root / "private/turns").iterdir())), 2)
+
+    def test_halt(self):
+        self.drive("""
+call("path",root,"A","new idea","--why","a test")
+call("halt",root)
+""")
+        self.assertEqual(len(list((self.root / "private/turns").iterdir())), 1)
+        self.assertTrue(json.loads(self.call("resume", self.root))["driver"]["halt"])
+
+    def test_crash_no_automatic_replay(self):
+        self.host.write_text("import time; time.sleep(1.7)")
+        with subprocess.Popen(
+            [
+                *PT,
+                "drive",
+                "--scope",
+                "one test",
+                "--turns",
+                "1",
+                self.root,
+                "--",
+                sys.executable,
+                self.host,
+            ]
+        ) as proc:
+            for _ in range(100):
+                if list((self.root / "private/turns").glob("*/stdout")):
+                    break
+                time.sleep(0.02)
+            time.sleep(0.08)
+            proc.kill()
+            proc.wait(timeout=3)
+        self.call("reconcile", self.root, "still active", "--confirmed-idle", ok=False)
+        time.sleep(1.9)
+        self.assertIn("reconcile", self.drive("pass", ok=False))
+        self.call(
+            "reconcile", self.root, "Child exited. Checked files.", "--confirmed-idle"
+        )
+        self.drive("call('pause',root,'review')")

@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from . import __version__, release
+from . import __version__, release, programme, driver
 from .model import GROUPS, check, digest, dump, read, validate
 from .workspace import artifact, atomic, find, next_step, progress, run, save, start
 
@@ -135,6 +135,16 @@ def work(args, root, lock_fd):
         detail = args.text
     elif action == "run":
         return run(root, p, args.id, args.argv, args.timeout, lock_fd)
+    elif action == "withdraw":
+        t = find(p["tests"], args.id)
+        check(
+            t["status"] == "planned" and args.reason.strip(),
+            "Only unstarted plans may be withdrawn, with a reason",
+        )
+        t.update(
+            status="interrupted", result="Withdrawn before execution. " + args.reason
+        )
+        detail = args.id + " / " + t["result"]
     elif action == "conclude":
         t = find(p["tests"], args.id)
         if t.get("result") == args.result and t["status"] == args.status:
@@ -171,6 +181,9 @@ def main(argv=None):
         prog="pet-theory", description="Test a hunch. Hand over the evidence."
     )
     cli.add_argument("--version", action="version", version=__version__)
+    cli.add_argument(
+        "--unit", type=int, help="programme assignment number, before the command"
+    )
     sub = cli.add_subparsers(dest="action", required=True)
 
     def cmd(name, help, *names):
@@ -200,6 +213,7 @@ def main(argv=None):
     test = cmd("run", "run the exact reviewed test from files/", "id")
     test.add_argument("--timeout", type=int, default=300)
     test.add_argument("argv", nargs=argparse.REMAINDER)
+    cmd("withdraw", "record why a planned test never started", "id", "reason")
     done = cmd("conclude", "interpret an executed test", "id")
     done.add_argument(
         "status",
@@ -219,7 +233,11 @@ def main(argv=None):
     )
     cmd("verify", "check an unpacked pack without executing its contents")
     cmd("bundle", "create a ZIP of a verified pack", "out")
-    cmd("fork", "continue a pack into a new workspace", "out", "question")
+    cmd("fork", "continue a pack into a new workspace", "out", "question").add_argument(
+        "--limit", type=int
+    )
+    programme.register(cmd)
+    driver.register(cmd)
     args = cli.parse_args(argv)
     if args.action == "doctor":
         from .reader import browser_path
@@ -238,6 +256,13 @@ def main(argv=None):
         )
         return
     root = args.workspace
+    if args.action in ("drive", "halt", "reconcile"):
+        return driver.command(args, root)
+    if (
+        args.action in programme.ACTIONS | {"discover"}
+        or (root / "programme.json").is_file()
+    ):
+        return programme.command(args, root, locked)
     if args.action == "init":
         p = start(root, args.question)
         save(root, p, "Opened", args.question)
@@ -251,6 +276,8 @@ def main(argv=None):
         release.fork(root, args.out, args.question)
     else:
         with locked(root, inspection=args.action in ("resume", "show")) as lock_fd:
+            if args.action not in ("resume", "show", "export"):
+                programme.authorize(root.resolve(), args.unit)
             return work(args, root, lock_fd)
 
 

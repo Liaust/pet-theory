@@ -1,0 +1,244 @@
+"""Public CLI checks, including independent assignments and mid-run recovery."""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+BASE = Path(__file__).resolve().parents[1]
+PT = [sys.executable, "-IB", str(BASE / "skills/pet-theory/scripts/pet.py")]
+
+
+class ProgrammeTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.temp = Path(tmp.name)
+        self.root = self.temp / "Programme one"
+        self.a = self.root / "paths" / "A"
+        self.call("discover", self.root, "Curious, no question yet", "--limit", "2")
+        self.add("A")
+
+    def call(self, *args, ok=True, unit=None):
+        command = PT + ([] if unit is None else ["--unit", str(unit)])
+        proc = subprocess.run(
+            [*command, *args], text=True, capture_output=True, timeout=10
+        )
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertEqual(
+            proc.returncode, 0 if ok else 2, proc.stderr + " " + proc.stdout
+        )
+        return proc.stdout if ok else proc.stderr
+
+    def add(self, key, *extras, ok=True):
+        return self.call(
+            "path",
+            self.root,
+            key,
+            "Test " + key,
+            "--why",
+            "Different mechanism",
+            *extras,
+            ok=ok,
+        )
+
+    def state(self):
+        return json.loads(self.call("resume", self.root))
+
+    def register(self, group, record, unit=1, ok=True):
+        payload = self.temp / "input.json"
+        payload.write_text(json.dumps(record))
+        return self.call("add", self.a, group, payload, unit=unit, ok=ok)
+
+    def submit(self, *evidence, unit=1, ok=True, novelty="Search on the named subset"):
+        return self.call(
+            "submit",
+            self.root,
+            "A",
+            "--coverage",
+            "All three finite cases",
+            "--remaining",
+            "Larger domains",
+            "--novelty",
+            novelty,
+            "--next",
+            "Test four cases",
+            "--evidence",
+            *evidence,
+            unit=unit,
+            ok=ok,
+        )
+
+    def decide(self, status, by="reader", unit=1, ok=True):
+        return self.call(
+            "decide",
+            self.root,
+            "A",
+            status,
+            "--by",
+            by,
+            "--review",
+            "Checked prediction",
+            "--next",
+            "Try an independent model",
+            unit=unit,
+            ok=ok,
+        )
+
+    def evidence(self):
+        self.register(
+            "sources",
+            dict(id="S1", title="Prior model", locator="Sec 1", note="Finite"),
+        )
+        self.register(
+            "tests",
+            dict(
+                id="T1",
+                hypothesis="Three cases",
+                method="Enumeration",
+                command="Check by hand",
+                status="observed",
+                result="Three",
+                evidence=["S1"],
+            ),
+        )
+        self.register(
+            "claims",
+            dict(
+                id="C1",
+                text="Three",
+                status="observed",
+                limits="Finite",
+                evidence=["T1"],
+            ),
+        )
+
+    def test_budget_and_stale_assignment(self):
+        self.add("a", ok=False)
+        self.add("../outside", ok=False)
+        self.add("B", "--priority", "1")
+        self.assertEqual(self.state()["ready"], ["B", "A"])
+        for i, k in enumerate("AB", 1):
+            self.assertEqual(
+                json.loads(self.call("take", self.root, k, "lead" + k))["unit"], i
+            )
+        self.call("take", self.root, "A", "duplicate", ok=False)
+        self.call("checkpoint", self.a, "Wrong lead", ok=False, unit=2)
+        self.call("checkpoint", self.a, "No lead", ok=False)
+        self.call("checkpoint", self.a, "Valid update", unit=1)
+        self.call("pause", self.root, "not settled", ok=False)
+        self.call(
+            "interrupt", self.root, "B", "host checked", "--confirmed-idle", unit=2
+        )
+        self.submit()
+        self.assertEqual(self.state()["review"], ["A"])
+        self.decide("blocked")
+        self.call("reopen", self.root, "A", "New methods")
+        self.call("take", self.root, "A", "lead", ok=False)
+        self.call("stop", self.root, "No result")
+        self.call("restart", self.root, "More work", ok=False)
+        self.call("restart", self.root, "Authorized", "--extra", "1")
+        self.call("take", self.root, "A", "replacement")
+        self.submit(unit=1, ok=False)
+        self.submit(unit=3)
+        self.decide("paused", unit=3)
+        self.assertEqual(self.state()["used"], 3)
+
+    def test_no_decision_without_evidence(self):
+        self.call("take", self.root, "A", "researcher")
+        self.submit("missing", ok=False)
+        self.submit()
+        for verdict in ("refuted", "known", "candidate", "exhausted", "continue"):
+            self.decide(verdict, ok=False)
+        self.decide("paused")
+        self.call("finish", self.root, "bad", ok=False)
+        self.call("stop", self.root, "Nothing established")
+        self.assertEqual(self.state()["status"], "stopped")
+
+    def test_candidate_review(self):
+        self.call("take", self.root, "A", "researcher")
+        self.evidence()
+        self.submit("T1", "C1", "S1")
+        self.decide("candidate", "Researcher", ok=False)
+        self.decide("candidate")
+        self.call("finish", self.root, "Reviewed with explicit limitations")
+        self.assertEqual(self.state()["status"], "complete")
+        self.call("take", self.root, "A", "overrun", ok=False)
+
+    def test_pivot_and_reconsider(self):
+        self.call("take", self.root, "A", "researcher")
+        self.evidence()
+        self.submit("S1", "T1", "C1")
+        self.decide("continue")
+        self.add("B", "--origin", "A")
+        self.assertFalse(self.state()["paths"][1]["revisit_origin"])
+        self.call("take", self.root, "A", "lead")
+        self.register(
+            "sources",
+            dict(id="S2", title="Correction", locator="p2", note="Revision"),
+            unit=2,
+        )
+        self.submit("T1", "S1", unit=2)
+        self.decide("exhausted", unit=2, ok=False)
+        self.decide("blocked", unit=2)
+        self.assertTrue(self.state()["paths"][1]["revisit_origin"])
+        self.call("pause", self.root, "Read S2 before using B")
+        out = self.temp / "snapshot"
+        self.call("export", self.root, out, "--no-pdf")
+        self.call("verify", out)
+        fork = self.temp / "fork"
+        self.call("fork", out, fork, "Different assumptions", "--limit", "1")
+        self.call("take", fork, "B", "other")
+        self.call("verify", out)
+
+    def test_coordinator_loss(self):
+        self.call("take", self.root, "A", "lead")
+        (self.a / "files/delay.py").write_text("import time; time.sleep(1.7)")
+        self.call("asset", self.a, "A1", "delay.py", "test process", unit=1)
+        self.register(
+            "tests",
+            dict(
+                id="T1",
+                hypothesis="test",
+                method="run",
+                command="python3 delay.py",
+                status="planned",
+                evidence=["A1"],
+            ),
+        )
+        proc = subprocess.Popen(
+            [*PT, "--unit", "1", "run", self.a, "T1", "python3", "delay.py"]
+        )
+        try:
+            for _ in range(100):
+                if (self.a / "private/runs/T1/stdout").exists():
+                    break
+                time.sleep(0.02)
+            self.assertTrue((self.a / "private/runs/T1/stdout").exists())
+            proc.kill()
+            proc.wait(timeout=5)
+            self.assertEqual(self.state()["paths"][0]["pending"], ["T1"])
+            self.call(
+                "interrupt",
+                self.root,
+                "A",
+                "child lives",
+                "--confirmed-idle",
+                unit=1,
+                ok=False,
+            )
+            self.call("take", self.root, "A", "other", ok=False)
+            time.sleep(1.8)
+            self.submit(unit=1, ok=False)
+            self.call("conclude", self.a, "T1", "interrupted", "lost parent", unit=1)
+            self.call(
+                "interrupt", self.root, "A", "checked child", "--confirmed-idle", unit=1
+            )
+            self.assertEqual(self.state()["paths"][0]["status"], "paused")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()

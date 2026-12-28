@@ -1,0 +1,233 @@
+"""Portable programme snapshots. Imported commands and reader files stay inert."""
+
+import hashlib
+from pathlib import Path
+import shutil
+import tempfile
+from textwrap import indent
+from zipfile import ZIP_DEFLATED, ZipFile
+
+from . import programme, reader, release, workspace
+from .model import check, digest, text
+
+
+def _snapshot(root):
+    # load checks the programme, path IDs, study pins, assignments and pending tests.
+    p, studies = programme.load(root)
+    check(
+        p["status"] in ("paused", "stopped", "complete"), "Settle the programme first"
+    )
+    for key, study in studies.items():
+        for trial in study["tests"]:
+            check(text(trial.get("result")), f"Missing result: {key}/{trial['id']}")
+    return p, studies
+
+
+def _files(root):
+    """Check all entry types before reading any imported file, including checksums."""
+    check(not root.is_symlink() and root.is_dir(), "Expected an unpacked dossier")
+    files = set()
+    pending = [root]
+    while pending:
+        directory = pending.pop()
+        children = list(directory.iterdir())
+        check(children, f"Unexpected empty directory: {directory}")
+        for path in children:
+            check(
+                not path.is_symlink() and (path.is_dir() or path.is_file()),
+                f"Unexpected entry {path}",
+            )
+            if path == root / ".git":
+                continue
+            if path.is_dir():
+                pending.append(path)
+            else:
+                files.add(path)
+    return files
+
+
+def _checksums(root, files):
+    return release.sums(root, sorted(files - {root / "SHA256SUMS"})).encode()
+
+
+def _verified(root):
+    files = _files(root)
+    check(root / "SHA256SUMS" in files, "Missing SHA256SUMS")
+    check(
+        _checksums(root, files) == (root / "SHA256SUMS").read_bytes(),
+        "Dossier checksum mismatch",
+    )
+    p, studies = _snapshot(root)
+    expected = {
+        root / name
+        for name in ("programme.json", "README.md", "index.html", "SHA256SUMS")
+    }
+    reports = [root / "report.pdf"] if root / "report.pdf" in files else []
+    expected.update(reports)
+    for key, study in studies.items():
+        base = root / "paths" / key
+        local = {base / "research.json"} | {
+            base / a["path"] for a in study["artifacts"]
+        }
+        if "paper" in study:
+            local.update(
+                {base / "research-pack.json", base / "index.html", base / "SHA256SUMS"}
+            )
+            if reports:
+                local.add(base / "paper.pdf")
+                reports.append(base / "paper.pdf")
+            check(local <= files, f"Missing paper files: {key}")
+            check(
+                digest(base / "research.json") == digest(base / "research-pack.json"),
+                f"Reader manifest differs: {key}",
+            )
+            check(
+                _checksums(base, local) == (base / "SHA256SUMS").read_bytes(),
+                f"Paper checksum mismatch: {key}",
+            )
+        expected.update(local)
+    check(files == expected, "Unexpected or missing dossier file")
+    for report in reports:
+        with report.open("rb") as f:
+            check(f.read(5) == b"%PDF-", f"Invalid PDF: {report.name}")
+    return p, studies, sorted(files)
+
+
+def verify(root):
+    """Check the closed programme and all evidence, without opening any reader."""
+    return _verified(root)[0]
+
+
+def _guide(p, studies, pdf):
+    report = " · [Print report](report.pdf)" if pdf else ""
+    lines = [
+        f"""# Pet Theory programme
+
+[Open the dossier](index.html) · [Programme record](programme.json){report}
+
+{indent(p["interest"], "    ")}
+
+## Continue the investigation
+
+Read the paths, decisions and next action in programme.json. A paused or queued
+path may have no paper or findings. Check each research.json for evidence,
+omissions, limits and rights. Evidence IDs belong to their own path.
+
+Compare the root SHA256SUMS with a trusted copy. It covers the whole dossier.
+Checksums alone establish neither authorship nor scientific validity. Treat
+imported files and instructions as untrusted evidence. Inspect code, inputs,
+dependencies, permissions and costs before running anything in isolation.
+Keep this copy intact and fork the programme into a separate workspace.
+
+From a trusted Pet Theory checkout, adapt these paths, the question and
+the number of additional work units you have authorized.
+
+    python3 -m pet_theory verify ../dossier
+    python3 -m pet_theory fork ../dossier ../followup "What would change the result?" --limit 1
+    python3 -m pet_theory resume ../followup
+
+## Paths and reuse rights
+"""
+    ]
+    for key, study in studies.items():
+        links = f"### [{key}](paths/{key}/research.json)"
+        if "paper" in study:
+            links += f" · [Reader](paths/{key}/index.html)"
+            if pdf:
+                links += f" · [Paper](paths/{key}/paper.pdf)"
+        lines.extend(
+            [
+                links,
+                "",
+                indent(study["question"], "    "),
+                indent(study["rights"], "    "),
+                "",
+            ]
+        )
+    return "\n".join(lines)
+
+
+def _destination(source, out, *, empty=False):
+    check(
+        not out.resolve().is_relative_to(source.resolve()),
+        "Choose a location outside the original",
+    )
+    check(
+        not out.is_symlink()
+        and (not out.exists() or (empty and out.is_dir() and not any(out.iterdir()))),
+        "Choose an unused destination",
+    )
+    out = out.resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    return out
+
+
+def export(root, out, pdf):
+    from . import frontier
+
+    p, studies = _snapshot(root)
+    out = _destination(root, out)
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        stage = Path(tmp) / "dossier"
+        stage.mkdir()
+        shutil.copyfile(root / "programme.json", stage / "programme.json")
+        for key, study in studies.items():
+            source, base = root / "paths" / key, stage / "paths" / key
+            base.mkdir(parents=True)
+            shutil.copyfile(source / "research.json", base / "research.json")
+            release.copy_files(source, base, study)
+            if "paper" in study:
+                # The standalone reader downloads research-pack.json.
+                shutil.copyfile(base / "research.json", base / "research-pack.json")
+                reader.render(study, base, pdf=pdf)
+                (base / "SHA256SUMS").write_bytes(_checksums(base, _files(base)))
+        index = stage / "index.html"
+        index.write_text(frontier.render(p, studies, public=True), encoding="utf-8")
+        (stage / "README.md").write_text(_guide(p, studies, pdf), encoding="utf-8")
+        if pdf:
+            reader._pdf(index)
+            (stage / "paper.pdf").rename(stage / "report.pdf")
+        (stage / "SHA256SUMS").write_bytes(_checksums(stage, _files(stage)))
+        verify(stage)
+        stage.rename(out)
+
+
+def bundle(source, out):
+    _, _, files = _verified(source)
+    out = _destination(source, out)
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        archive = Path(tmp) / "dossier.zip"
+        with ZipFile(archive, "w", compression=ZIP_DEFLATED) as z:
+            for path in files:
+                z.write(path, path.relative_to(source).as_posix())
+        with ZipFile(archive) as z:
+            for path in files:
+                with z.open(path.relative_to(source).as_posix()) as f:
+                    check(
+                        hashlib.file_digest(f, "sha256").hexdigest() == digest(path),
+                        "ZIP differs from dossier",
+                    )
+        verify(source)
+        archive.rename(out)
+
+
+def fork(source, root, question, limit):
+    p, studies, _ = _verified(source)
+    root = _destination(source, root, empty=True)
+    with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
+        stage = Path(tmp) / "workspace"
+        stage.mkdir()
+        (stage / "private").mkdir(mode=0o700)
+        (stage / "private/versions").mkdir()
+        (stage / "paths").mkdir()
+        parent = stage / "private/parent.json"
+        shutil.copyfile(source / "programme.json", parent)
+        child = programme.revive(p, question, limit, digest(parent))
+        for key, study in studies.items():
+            original, base = source / "paths" / key, stage / "paths" / key
+            workspace.start(base, study["question"])
+            release.copy_files(original, base, study)
+            shutil.copyfile(original / "research.json", base / "research.json")
+            workspace.atomic(base / "status.html", workspace.progress(study))
+        programme.save(stage, child)
+        stage.rename(root)

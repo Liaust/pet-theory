@@ -1,0 +1,746 @@
+"""One coordinator, independent path notebooks, and a bounded ledger of work."""
+
+from copy import deepcopy
+from datetime import datetime, timezone
+import hashlib
+import re
+import tempfile
+import uuid
+
+from . import model
+from .model import check, digest, dump, fields, read, text
+from .workspace import atomic, find, save as save_study, start
+
+VERSION = "programme-1"
+DECISIONS = (
+    "continue",
+    "refuted",
+    "exhausted",
+    "known",
+    "blocked",
+    "paused",
+    "candidate",
+)
+READY = ("queued", "continue")
+BUSY = ("assigned", "review")
+PENDING = ("planned", "running", "ran")
+ID = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,47}")
+SHA = re.compile(r"[0-9a-f]{64}")
+PATH_ACTIONS = {"take", "submit", "decide", "interrupt", "reopen", "rank"}
+ACTIONS = PATH_ACTIONS | {"path", "pause", "stop", "finish", "restart", "refresh"}
+
+
+def event(obj, action, detail):
+    check(text(detail), "Provide an explicit next action or reason")
+    obj["history"].append(
+        dict(
+            time=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            event=action,
+            detail=detail,
+        )
+    )
+
+
+def check_history(rows):
+    check(rows, "Missing programme history")
+    for item in rows:
+        fields(item, "time event detail")
+
+
+def number(value):
+    return type(value) is int and value > 0
+
+
+def record_hash(study):
+    return hashlib.sha256(dump(study).encode()).hexdigest()
+
+
+def ids(study):
+    return {r["id"] for group in model.GROUPS for r in study[group]}
+
+
+def path_ids(p):
+    check(isinstance(p.get("paths"), list), "Missing programme paths")
+    seen = set()
+    for row in p["paths"]:
+        key = row["id"]
+        check(
+            isinstance(key, str) and ID.fullmatch(key) and key.lower() not in seen,
+            "Use a unique path ID, beginning with a letter, up to 48 characters",
+        )
+        seen.add(key.lower())
+        yield key
+
+
+def validate(p, studies):
+    fields(p, "id version interest status next", "paths history", "used limit parent")
+    check(
+        p["version"] == VERSION and re.fullmatch("[a-f0-9]{32}", p["id"]),
+        "Bad programme identity",
+    )
+    check(
+        p["status"] in ("active", "paused", "stopped", "complete"),
+        "Bad programme state",
+    )
+    check(
+        number(p.get("limit"))
+        and type(p.get("used")) is int
+        and 0 <= p["used"] <= p["limit"],
+        "Invalid work budget",
+    )
+    if "parent" in p:
+        fields(p["parent"], "id interest sha256")
+        check(SHA.fullmatch(p["parent"]["sha256"]), "Bad parent digest")
+    check_history(p["history"])
+    check(set(path_ids(p)) == set(studies), "Path inventory mismatch")
+    prior = {}
+    units = []
+    for row in p["paths"]:
+        fields(
+            row,
+            "id question why status next digest",
+            "history evidence rounds",
+            "priority origin origin_digest worker coverage remaining novelty review",
+        )
+        for key in (
+            "worker",
+            "coverage",
+            "remaining",
+            "novelty",
+            "review",
+            "origin",
+            "origin_digest",
+        ):
+            check(row[key] == "" or text(row[key]), f"Bad path {key}")
+        check(number(row["priority"]), "Priority must be a positive integer")
+        check_history(row["history"])
+        key = row["id"]
+        state = row["status"]
+        check(state in (*READY, *BUSY, *DECISIONS), "Bad path state")
+        check(p["status"] == "active" or state not in BUSY, "Unsettled programme")
+        study = studies[key]
+        check(study["question"] == row["question"], "Wrong study for " + key)
+        if row["origin"]:
+            check(
+                row["origin"] in prior and row["origin_digest"] in prior[row["origin"]],
+                "Unpinned origin",
+            )
+        else:
+            check(not row["origin_digest"], "Missing origin")
+        check(SHA.fullmatch(row["digest"]), "Bad path digest")
+        if state != "assigned":
+            check(
+                row["digest"] == record_hash(study),
+                "Study changed outside its assignment: " + key,
+            )
+            check(
+                not any(t["status"] in PENDING for t in study["tests"]),
+                "Resolve pending tests first",
+            )
+        all_ids = ids(study)
+        check(set(row["evidence"]) <= all_ids, "Missing evidence")
+        snapshots = {row["digest"]}
+        for ix, r in enumerate(row["rounds"]):
+            fields(
+                r,
+                "worker start before state",
+                "inputs",
+                "unit after evidence coverage remaining next novelty by review",
+            )
+            check(
+                number(r["unit"]) and SHA.fullmatch(r["before"]), "Invalid assignment"
+            )
+            units.append(r["unit"])
+            check(set(r["inputs"]) <= all_ids, "Lost prior inputs")
+            if ix:
+                check(
+                    row["rounds"][ix - 1]["after"] == r["before"],
+                    "Missing previous snapshot",
+                )
+            final = ix == len(row["rounds"]) - 1
+            if r["state"] in BUSY:
+                check(final and r["state"] == state, "Orphaned assignment")
+            if r["state"] != "assigned":
+                check(
+                    SHA.fullmatch(r["after"]) and set(r["evidence"]) <= all_ids,
+                    "Invalid return",
+                )
+                snapshots.add(r["after"])
+                if final:
+                    check(row["digest"] == r["after"], "Unpinned return")
+                for name in ("coverage", "remaining", "next", "novelty"):
+                    check(text(r[name]), "Incomplete return")
+                if r["state"] != "review":
+                    check(
+                        r["state"] in DECISIONS and text(r["by"]) and text(r["review"]),
+                        "Missing decision",
+                    )
+                    gate(study, r, r["state"], r["by"])
+            else:
+                check(r["before"] == row["digest"], "Unpinned assignment")
+        if row["rounds"]:
+            last = row["rounds"][-1]
+            check(
+                state == last["state"]
+                or (state == "continue" and last["state"] in DECISIONS),
+                "Path and ledger disagree",
+            )
+            if last["state"] != "assigned":
+                check(
+                    all(
+                        row[k] == last[k]
+                        for k in ("coverage", "remaining", "novelty", "evidence")
+                    ),
+                    "Stale path summary",
+                )
+        else:
+            check(state == "queued", "Path has no work history")
+        prior[key] = snapshots
+    check(
+        sorted(units) == list(range(1, len(units) + 1)) and len(units) == p["used"],
+        "Unaccounted work units",
+    )
+    if p["status"] == "complete":
+        check(
+            any(r["status"] == "candidate" for r in p["paths"]), "No reviewed candidate"
+        )
+    return p
+
+
+def load(root, p=None):
+    if p is None:
+        manifest = root / "programme.json"
+        check(
+            root.is_dir()
+            and not root.is_symlink()
+            and manifest.is_file()
+            and not manifest.is_symlink(),
+            "Invalid programme manifest",
+        )
+        p = read(manifest)
+    check(isinstance(p, dict), "Expected a programme object")
+    studies = {}
+    for key in path_ids(p):
+        folder = root / "paths" / key
+        manifest = folder / "research.json"
+        check(
+            not (root / "paths").is_symlink()
+            and not folder.is_symlink()
+            and manifest.is_file()
+            and not manifest.is_symlink(),
+            "Unexpected path link",
+        )
+        studies[key] = model.validate(read(manifest), folder)
+    return validate(p, studies), studies
+
+
+def save(root, p):
+    from .frontier import render
+
+    _, studies = load(root, p)
+    html = render(p, studies)
+    current = root / "programme.json"
+    if current.exists():
+        target = root / "private/versions" / (digest(current) + ".json")
+        if not target.exists():
+            atomic(target, current.read_text(encoding="utf-8"))
+    atomic(current, dump(p))
+    atomic(root / "status.html", html)
+
+
+def new(root, interest, limit):
+    check(
+        text(interest) and number(limit),
+        "State an interest and authorize at least one work unit",
+    )
+    check(
+        not root.is_symlink()
+        and (not root.exists() or (root.is_dir() and not any(root.iterdir()))),
+        "Choose an empty programme directory",
+    )
+    root.mkdir(exist_ok=True, parents=True)
+    (root / "private").mkdir(mode=0o700)
+    (root / "private/versions").mkdir()
+    (root / "paths").mkdir()
+    p = dict(
+        id=uuid.uuid4().hex,
+        version=VERSION,
+        interest=interest,
+        limit=limit,
+        used=0,
+        status="active",
+        next="Survey prior work and propose distinct, testable directions.",
+        paths=[],
+        history=[],
+    )
+    event(p, "Opened", interest)
+    save(root, p)
+    return p
+
+
+def revive(p, question, limit, parent_sha256):
+    check(number(limit) and text(question), "State the interest and additional units")
+    p = deepcopy(p)
+    p.update(
+        parent=dict(id=p["id"], interest=p["interest"], sha256=parent_sha256),
+        id=uuid.uuid4().hex,
+        interest=question,
+        status="active",
+        limit=p["used"] + limit,
+        next="Check inherited results, then reopen or add a path with a specific test.",
+    )
+    event(p, "Fork", f"{question} · {limit} additional units")
+    return p
+
+
+def path(root, p, id, question, why, priority=5, origin=""):
+    check(
+        ID.fullmatch(id) and id.lower() not in {k.lower() for k in path_ids(p)},
+        "Choose a unique, simple path ID",
+    )
+    check(
+        number(priority) and text(why) and text(question),
+        "Provide a question, rationale and positive priority",
+    )
+    check(p["status"] == "active", "Programme is not active")
+    parent = find(p["paths"], origin) if origin else None
+    if parent:
+        check(
+            parent["rounds"] and parent["status"] not in BUSY,
+            "Wait for a reviewed parent result",
+        )
+    dest = root / "paths" / id
+    check(
+        not dest.exists() and not dest.is_symlink(),
+        "Unregistered folder exists. Inspect it first.",
+    )
+    with tempfile.TemporaryDirectory(dir=root / "private") as tmp:
+        from pathlib import Path
+
+        stage = Path(tmp) / "notebook"
+        study = start(stage, question)
+        save_study(stage, study, "Opened", question)
+        stage.rename(dest)
+    row = dict(
+        id=id,
+        question=question,
+        why=why,
+        priority=priority,
+        origin=origin,
+        origin_digest=parent["digest"] if parent else "",
+        status="queued",
+        worker="",
+        coverage="",
+        remaining="",
+        next=question,
+        novelty="",
+        review="",
+        evidence=[],
+        history=[],
+        rounds=[],
+        digest=record_hash(study),
+    )
+    p["paths"].append(row)
+    event(row, "Proposed", why)
+    event(p, "Path " + id, question)
+    return row
+
+
+def gate(study, r, verdict, by):
+    evidence = set(r["evidence"])
+    tests = [
+        t
+        for t in study["tests"]
+        if t["id"] in evidence
+        and t["status"] not in (*PENDING, "interrupted", "failed")
+        and text(t.get("result"))
+    ]
+    sources = [s for s in study["sources"] if s["id"] in evidence]
+    if verdict == "known":
+        check(sources, "Cite the prior source and its locator")
+    if verdict in ("refuted", "exhausted", "candidate"):
+        check(tests, "A failed attempt or missing test cannot settle a scientific path")
+    if verdict == "refuted":
+        check(
+            any(t["status"] == "contradicted" for t in tests),
+            "Cite a contradicted hypothesis",
+        )
+    if verdict == "candidate":
+        check(
+            by.strip().casefold() != r["worker"].strip().casefold(),
+            "A candidate needs a separate reviewer",
+        )
+        check(
+            sources
+            and any(
+                c["id"] in evidence
+                and c["status"] in ("supported", "observed", "contradicted")
+                and set(c["evidence"]).intersection(
+                    t["id"] for t in tests if t["status"] != "inconclusive"
+                )
+                for c in study["claims"]
+            ),
+            "Cite the prior literature, a decisive test and a linked claim",
+        )
+        check(
+            r["novelty"].strip().lower()
+            not in {"unknown", "unassessed", "none", "unsearched", "n/a"},
+            "Assess the closest prior work first",
+        )
+    if verdict not in ("blocked", "paused"):
+        check(evidence - set(r["inputs"]), "Cite fresh evidence for this unit")
+
+
+def submit(row, study, evidence, coverage, remaining, novelty, next):
+    check(row["status"] == "assigned", "Return an assigned path only")
+    check(
+        all(text(e) for e in (coverage, remaining, novelty, next)), "Incomplete return"
+    )
+    check(
+        len(set(evidence)) == len(evidence) and set(evidence) <= ids(study),
+        "Cite distinct local evidence IDs",
+    )
+    check(
+        not any(t["status"] in PENDING for t in study["tests"]),
+        "Resolve every pending attempt",
+    )
+    h = record_hash(study)
+    vals = dict(
+        coverage=coverage,
+        remaining=remaining,
+        novelty=novelty,
+        next=next,
+        evidence=evidence,
+    )
+    row["rounds"][-1].update(state="review", after=h, **vals)
+    row.update(status="review", digest=h, **vals)
+    event(row, "Returned", coverage)
+
+
+def decide(row, study, verdict, by, review, next):
+    check(
+        row["status"] == "review" and verdict in DECISIONS,
+        "Expected a submitted unit for review",
+    )
+    check(
+        text(by) and text(review) and text(next),
+        "Provide reviewer, critique and next step",
+    )
+    r = row["rounds"][-1]
+    gate(study, r, verdict, by)
+    r.update(state=verdict, by=by, review=review, next=next)
+    row.update(status=verdict, review=review, next=next)
+    event(row, verdict, by + " · " + review + " · " + next)
+
+
+def take(p, row, study, worker):
+    check(
+        row["status"] in READY,
+        "Path unavailable. Reconcile assigned work, review a return or explicitly reopen a path.",
+    )
+    check(
+        text(worker) and p["used"] < p["limit"], "Missing worker or work limit reached"
+    )
+    p["used"] += 1
+    row.update(status="assigned", worker=worker)
+    event(row, "Assigned", f"Unit {p['used']} · {worker} · {row['next']}")
+    row["rounds"].append(
+        dict(
+            unit=p["used"],
+            worker=worker,
+            start=row["history"][-1]["time"],
+            before=row["digest"],
+            inputs=sorted(ids(study)),
+            state="assigned",
+        )
+    )
+
+
+def authorize(folder, unit):
+    if (
+        folder.parent.name != "paths"
+        or not (folder.parent.parent / "programme.json").exists()
+    ):
+        check(unit is None, "Unit outside a programme")
+        return
+    check(not (folder.parent.parent / "SHA256SUMS").exists(), "Fork the release first")
+    p = read(folder.parent.parent / "programme.json")
+    row = find(p["paths"], folder.name)
+    check(
+        p["status"] == "active"
+        and row["status"] == "assigned"
+        and row["rounds"][-1]["unit"] == unit,
+        "Only the assigned worker may write. Supply --unit N before the command.",
+    )
+
+
+def summary(p, studies):
+    rows = sorted(p["paths"], key=lambda r: (r["priority"], r["id"]))
+    remaining = p["limit"] - p["used"]
+    open_units = [a["id"] for a in rows if a["status"] == "assigned"]
+    review = [a["id"] for a in rows if a["status"] == "review"]
+    ready = [a["id"] for a in rows if a["status"] in READY]
+    if p["status"] != "active":
+        todo = p["status"] + " · " + p["next"]
+    elif review:
+        todo = "Review " + ", ".join(review) + " before allocating more work."
+    elif open_units:
+        todo = (
+            "Reconcile assigned work ("
+            + ", ".join(open_units)
+            + ") against actual workers. Never redispatch automatically."
+        )
+    elif not remaining:
+        todo = "Work limit reached. Stop and report, or obtain authorization to extend."
+    elif ready:
+        todo = "Assign " + ready[0] + " or reprioritize using the latest findings."
+    else:
+        todo = "Look for a stronger direction, reopen a path on new evidence, or give a reason to stop."
+    return dict(
+        interest=p["interest"],
+        status=p["status"],
+        next=todo,
+        used=p["used"],
+        limit=p["limit"],
+        ready=ready if remaining and p["status"] == "active" else [],
+        review=review,
+        assigned=open_units,
+        paths=[
+            dict(
+                id=r["id"],
+                status=r["status"],
+                question=r["question"],
+                next=r["next"],
+                unit=r["rounds"][-1]["unit"] if r["rounds"] else None,
+                worker=r["worker"],
+                priority=r["priority"],
+                origin=r["origin"],
+                pending=[
+                    t["id"] for t in studies[r["id"]]["tests"] if t["status"] in PENDING
+                ],
+                revisit_origin=bool(r["origin"])
+                and find(rows, r["origin"])["digest"] != r["origin_digest"],
+            )
+            for r in rows
+        ],
+    )
+
+
+def register(cmd):
+    cmd("discover", "start an open research programme", "interest").add_argument(
+        "--limit", type=int, required=True
+    )
+    create = cmd("path", "propose a new direction", "id", "question")
+    create.add_argument("--why", required=True)
+    create.add_argument("--priority", type=int, default=5)
+    create.add_argument("--origin", default="")
+    cmd("take", "reserve one unit and emit a path brief", "id", "worker")
+    ret = cmd("submit", "pin results for a separate decision", "id")
+    for option in ("coverage", "remaining", "novelty", "next"):
+        ret.add_argument("--" + option, required=True)
+    ret.add_argument("--evidence", nargs="*", default=[])
+    judge = cmd("decide", "assess the submission and select the next direction", "id")
+    judge.add_argument("verdict", choices=DECISIONS)
+    for option in ("by", "review", "next"):
+        judge.add_argument("--" + option, required=True)
+    cmd(
+        "interrupt",
+        "close an abandoned assignment after reconciliation",
+        "id",
+        "reason",
+    ).add_argument("--confirmed-idle", action="store_true", required=True)
+    cmd("reopen", "reopen a settled direction on new information", "id", "reason")
+    cmd("rank", "adjust a path's priority and record why", "id", "reason").add_argument(
+        "--priority", type=int, required=True
+    )
+    cmd("refresh", "refresh programme status from the path notebooks")
+    for name, help in (
+        ("pause", "pause a settled programme"),
+        ("stop", "close with a field report, no contribution required"),
+        ("finish", "record a reviewed candidate and close"),
+        ("restart", "resume after explicit authorization"),
+    ):
+        parser = cmd(name, help, "reason")
+        if name == "restart":
+            parser.add_argument("--extra", type=int, default=0)
+
+
+def change(args, root, p, studies):
+    a = args.action
+    if a == "restart":
+        check(
+            p["status"] in ("paused", "stopped"),
+            "Only paused or stopped programmes can restart",
+        )
+        check(
+            args.extra >= 0 and p["limit"] + args.extra > p["used"],
+            "Obtain more units first",
+        )
+        p.update(status="active", limit=p["limit"] + args.extra)
+        event(p, "Restart", args.reason + f" · {args.extra} additional units")
+        return
+    check(p["status"] == "active", "Programme is closed or paused")
+    if a in ("pause", "stop", "finish"):
+        check(
+            all(r["status"] not in BUSY for r in p["paths"]),
+            "Reconcile all outstanding assignments and reviews before closing",
+        )
+        if a == "finish":
+            check(
+                any(r["status"] == "candidate" for r in p["paths"]),
+                "A paper is optional. Use stop for a field report without a candidate.",
+            )
+            check(
+                all(r["status"] not in READY for r in p["paths"]),
+                "Account for outstanding work or stop with a report",
+            )
+        p.update(
+            status={"pause": "paused", "stop": "stopped", "finish": "complete"}[a],
+            next=args.reason,
+        )
+        event(p, a, args.reason)
+        return
+    if a == "path":
+        path(root, p, args.id, args.question, args.why, args.priority, args.origin)
+        return
+    row = find(p["paths"], args.id)
+    study = studies[args.id]
+    if a == "take":
+        take(p, row, study, args.worker)
+    elif a == "rank":
+        check(number(args.priority), "Priority must be positive")
+        row["priority"] = args.priority
+        event(row, "Priority " + str(args.priority), args.reason)
+    elif a == "reopen":
+        check(
+            row["status"] in DECISIONS and row["status"] != "continue",
+            "Reopen only a settled path",
+        )
+        row.update(status="continue", next=args.reason)
+        event(row, "Reopened", args.reason)
+    else:
+        check(
+            row["rounds"] and row["rounds"][-1]["unit"] == args.unit,
+            "Supply the current --unit N before the command",
+        )
+        if a == "submit":
+            submit(
+                row,
+                study,
+                args.evidence,
+                args.coverage,
+                args.remaining,
+                args.novelty,
+                args.next,
+            )
+        elif a == "decide":
+            decide(row, study, args.verdict, args.by, args.review, args.next)
+        elif a == "interrupt":
+            submit(
+                row,
+                study,
+                [],
+                "Interrupted. " + args.reason,
+                "Check unreviewed evidence.",
+                "Unassessed",
+                args.reason,
+            )
+            decide(
+                row,
+                study,
+                "paused",
+                "Coordinator",
+                "Interrupted after checking worker state",
+                args.reason,
+            )
+        else:
+            raise ValueError("Unknown programme action")
+    event(p, row["id"] + " · " + a, row["history"][-1]["detail"])
+
+
+def command(args, root, locked):
+    a = args.action
+    if a == "discover":
+        new(root, args.interest, args.limit)
+        print(root / "status.html")
+        return
+    if a in ("verify", "fork", "bundle"):
+        from . import program_pack
+
+        if a == "fork":
+            check(
+                args.limit is not None, "Set --limit to the number of additional units"
+            )
+            program_pack.fork(root, args.out, args.question, args.limit)
+        elif a == "verify":
+            print("Verified programme " + program_pack.verify(root)["id"])
+        else:
+            program_pack.bundle(root, args.out)
+            print(args.out)
+        return
+    check(
+        not (root / "SHA256SUMS").exists(),
+        "This is a release. Verify and fork it first.",
+    )
+    with locked(root, inspection=a == "resume") as lock_fd:
+        p, studies = load(root)
+        if a in ("resume", "refresh"):
+            if lock_fd is not None:
+                from .frontier import render
+
+                atomic(root / "status.html", render(p, studies))
+            from .driver import state
+
+            result = summary(p, studies)
+            host_state = state(root)
+            if host_state:
+                result["driver"] = host_state
+            print(dump(result), end="")
+        elif a == "show":
+            print(dump(find(p["paths"], args.id)), end="")
+        elif a == "export":
+            from . import program_pack
+
+            check(p["status"] != "active", "Pause, finish or stop before export")
+            program_pack.export(root, args.out, not args.no_pdf)
+            print(args.out / "index.html")
+        else:
+            check(a in ACTIONS, "Use an individual path directory for a study command")
+            from contextlib import nullcontext
+
+            if a in PATH_ACTIONS:
+                find(p["paths"], args.id)
+            with (
+                locked(root / "paths" / args.id) if a in PATH_ACTIONS else nullcontext()
+            ):
+                # A path writer may have finished while the coordinator was loading.
+                if a in PATH_ACTIONS:
+                    p, studies = load(root)
+                change(args, root, p, studies)
+                if a == "path":
+                    studies[args.id] = read(root / "paths" / args.id / "research.json")
+                if p["status"] == "active":
+                    p["next"] = summary(p, studies)["next"]
+                save(root, p)
+            if a == "take":
+                row = find(p["paths"], args.id)
+                print(
+                    dump(
+                        dict(
+                            unit=p["used"],
+                            worker=row["worker"],
+                            folder=str(root / "paths" / args.id),
+                            interest=p["interest"],
+                            question=row["question"],
+                            why=row["why"],
+                            next=row["next"],
+                            remaining=row["remaining"],
+                            previous_review=row["review"],
+                            prior_evidence=row["evidence"],
+                            input_digest=row["digest"],
+                            origin=row["origin"],
+                            origin_digest=row["origin_digest"],
+                        )
+                    ),
+                    end="",
+                )
