@@ -63,6 +63,34 @@ def packet(root, row, study, unit, out):
     )
 
 
+def examined(study, r):
+    """IDs covered by a surviving challenge, with a specific new test and source."""
+    note = r.get("challenge")
+    if not note or note["outcome"] != "survives":
+        return set()
+    ids = set(note["evidence"])
+    sources = {s["id"] for s in study["sources"] if s["id"] in ids}
+    if not sources:
+        return set()
+    tests = {
+        t["id"]
+        for t in study["tests"]
+        if t["id"] in ids
+        and t["id"] not in r["inputs"]
+        and t["status"] in ("supported", "observed", "contradicted")
+    }
+    return {
+        c["id"]
+        for c in study["claims"]
+        if c["id"] in ids
+        and tests.intersection(c["evidence"])
+        and (
+            c["status"] in ("supported", "observed", "contradicted")
+            or (c["status"] == "provisional" and sources.intersection(c["evidence"]))
+        )
+    }
+
+
 def validate(note, path, r, study, rounds, verdict):
     fields(
         note,
@@ -93,21 +121,8 @@ def validate(note, path, r, study, rounds, verdict):
             note["outcome"] == "survives",
             "Resolve the objection and resubmit before promoting this result",
         )
-        tests = {
-            t["id"]
-            for t in study["tests"]
-            if t["id"] in ids
-            and t["id"] not in r["inputs"]
-            and t["status"] in ("supported", "observed", "contradicted")
-        }
         check(
-            any(s["id"] in ids for s in study["sources"])
-            and any(
-                c["id"] in ids
-                and c["status"] in ("supported", "observed", "contradicted")
-                and tests.intersection(c["evidence"])
-                for c in study["claims"]
-            ),
+            examined(study, dict(r, challenge=note)),
             "Challenge the prior source, claim and linked new test together",
         )
     if verdict == "known":

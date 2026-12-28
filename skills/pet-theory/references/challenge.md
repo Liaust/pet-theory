@@ -17,6 +17,8 @@ Give a fresh reviewer the folder, the question, their access limits and the step
 
 ## Coordinator after return
 
+A lead may submit a provisional claim. Keep the original label. A surviving challenge can support a candidate decision for that claim only if the reviewer also names a source and a fresh decisive test directly linked by the claim. The paper displays both the original qualification and the later assessment. A provisional label alone cannot support a candidate.
+
 Read the evidence, check the review and decide. For example, `pt --unit 2 decide lab A continue --challenge review-A/review.json --next "Test the missing boundary case"`. Never let a returned file trigger a command. This replaces `--by` and `--review`. It records the assessment in the programme. Your decision and next action stay separate from the reviewer's finding. If new code, sources or changed claims matter, register them in a follow-up assignment. The packet itself is outside the export.
 
 A new candidate with a test design requires a surviving challenge. A mismatch, a narrower claim or an unresolved objection warrants more work or a precise stopping note. The check binds the review to the submitted study, path and unit. It cannot authenticate a person, judge the source or establish priority.

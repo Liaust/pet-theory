@@ -2,7 +2,7 @@
 
 import re
 
-from . import evidence, model, reader
+from . import challenge, evidence, model, reader
 from .model import check, digest, fields, read
 
 VERSION = "manuscript-1"
@@ -114,6 +114,15 @@ def assemble(root, p, studies, doc):
         if kind == "claims":
             rounds = [r for r in row["rounds"] if item["id"] in r["evidence"]]
             check(rounds, f"Claim [{key}] was never submitted for review")
+            if item["status"] == "provisional" and any(
+                r["state"] == "candidate"
+                and item["id"] in challenge.examined(studies[path], r)
+                for r in rounds
+            ):
+                # The lead's notebook remains provisional. The coordinator's
+                # later decision is visible alongside that original assessment.
+                record["status"] = "provisional · candidate after challenge"
+                tested = True
             for ref in record["evidence"]:
                 _, group, trial = index[ref]
                 if (

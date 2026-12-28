@@ -44,6 +44,8 @@ When recovering an older import with a missing result, use `pt restore-result ru
 
 Claim states are supported, contradicted, reported, provisional, inconclusive, observed and disputed. Square brackets around IDs in paper text are reserved for citations.
 
+Connect two records with `pt add run links links.json`. Both IDs must exist in the same path. For example, `{"from":"T2","to":"T1","relation":"checks","note":"Independent enumeration with the same input"}`. A link describes the relationship. Keep the actual evidence IDs on the test and claim.
+
 Use `pt show run C1` for direct neighbors. Check references against the original. Cite IDs as [T1] or [A1, S1] in the paper.
 
 ## Deliver or continue

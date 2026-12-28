@@ -263,6 +263,78 @@ class ProgrammeTest(unittest.TestCase):
         )
         self.call("fork", pack, self.temp / "child", "New domain?", "--limit", "1")
 
+    def test_provisional_claim_needs_a_matching_challenge_and_stays_provisional(self):
+        self.call("take", self.root, "A", "lead")
+        self.evidence()
+        self.register(
+            "sources",
+            dict(
+                id="S2", title="Other field", locator="Sec 1", note="Different source"
+            ),
+        )
+        self.register(
+            "claims",
+            dict(
+                id="C2",
+                text="Three cases survive",
+                status="provisional",
+                limits="Finite family",
+                evidence=["S1", "T1"],
+            ),
+        )
+        self.submit("S1", "S2", "T1", "C2")
+        self.decide("candidate", ok=False)
+        path = self.temp / "independent"
+        self.call("challenge", self.root, "A", path, unit=1)
+        file = path / "review.json"
+        note = dict(
+            json.loads(file.read_text()),
+            reviewer="checker",
+            outcome="survives",
+            method="Second count",
+            finding="Three cases",
+            objection="Overlap",
+            prior_work="S1 covers two cases",
+        )
+        original = (self.a / "research.json").read_bytes()
+        for ids, ok in [
+            (["S2", "T1", "C2"], False),
+            (["S1", "C2"], False),
+            (["S1", "T1", "C2"], True),
+        ]:
+            file.write_text(json.dumps(dict(note, evidence=ids)))
+            self.call(
+                "decide",
+                self.root,
+                "A",
+                "candidate",
+                "--challenge",
+                file,
+                "--next",
+                "Wider cases",
+                unit=1,
+                ok=ok,
+            )
+        self.call("finish", self.root, "Limited to three cases")
+        template = json.loads(self.call("manuscript", self.root))["template"]
+        template["paper"] = dict(
+            title="Counting",
+            authors=["Analyst"],
+            abstract="Cases [A:C2].",
+            sections=[dict(title="Prior work", body="Compare [A:S1].")],
+            limitations=["Finite"],
+            questions=["Four?"],
+        )
+        draft = self.temp / "draft.json"
+        draft.write_text(json.dumps(template))
+        out = self.temp / "out"
+        self.call("export", self.root, out, "--paper", draft, "--no-pdf")
+        self.call("verify", out)
+        self.assertIn(
+            "provisional · candidate after challenge", (out / "paper.html").read_text()
+        )
+        self.assertEqual((out / "paths/A/research.json").read_bytes(), original)
+
     def test_pivot_and_reconsider(self):
         self.call("take", self.root, "A", "researcher")
         self.evidence()

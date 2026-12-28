@@ -444,7 +444,9 @@ def gate(study, r, verdict, by, rounds):
             "A candidate needs a separate reviewer",
         )
         check(
-            sources
+            challenge.examined(study, r)
+            if "challenge" in r
+            else sources
             and any(
                 c["id"] in evidence
                 and c["status"] in ("supported", "observed", "contradicted")
@@ -808,6 +810,7 @@ def change(args, root, p, studies):
                     note, row["id"], current, study, row["rounds"], args.verdict
                 )
                 evidence.protect_excerpts(root, note)
+                current["challenge"] = note
                 decide(
                     row,
                     study,
@@ -816,7 +819,6 @@ def change(args, root, p, studies):
                     note["finding"],
                     args.next,
                 )
-                current["challenge"] = note
             else:
                 check(
                     args.verdict != "candidate" or "design" not in current,
