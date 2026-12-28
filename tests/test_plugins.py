@@ -1,7 +1,9 @@
 """Exercise the plugin entry points without installing either host."""
 
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,6 +17,65 @@ def read(name):
 
 
 class Plugins(unittest.TestCase):
+    @unittest.skipUnless(
+        shutil.which("npm") and shutil.which("npx"), "Requires npm and npx"
+    )
+    def test_terminal_package_installs_offline_without_examples(self):
+        package = read("package.json")
+        # Claude Code automatically exposes a plugin's bin/ on PATH.
+        self.assertNotEqual(Path(package["bin"]["pet-theory"]).parts[0], "bin")
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "new investigation"
+            project.mkdir()
+            env = dict(
+                os.environ,
+                npm_config_cache=str(Path(tmp) / "cache"),
+                npm_config_offline="true",
+                npm_config_update_notifier="false",
+            )
+            output = subprocess.check_output(
+                [
+                    "npm",
+                    "pack",
+                    "--silent",
+                    "--ignore-scripts",
+                    "--pack-destination",
+                    tmp,
+                ],
+                cwd=ROOT,
+                env=env,
+                text=True,
+                timeout=45,
+            )
+            package_file = Path(tmp) / output.strip().splitlines()[-1]
+            subprocess.run(
+                ["npx", "--yes", "--package=" + str(package_file), "pet-theory"],
+                cwd=project,
+                env=env,
+                input="3\nBirds\n4\ny\n",
+                text=True,
+                timeout=45,
+                check=True,
+                capture_output=True,
+            )
+            self.assertFalse(any(project.rglob("daily.csv")))
+            self.assertFalse(any(project.rglob("*.pdf")))
+            for host in (".claude", ".agents"):
+                base = project / host / "skills/pet-theory"
+                script = base / "scripts/pet.py"
+                state = json.loads(
+                    subprocess.check_output(
+                        [sys.executable, "-IB", script, "setup", ".", "--show"],
+                        cwd=project,
+                    )
+                )
+                self.assertEqual(state["interest"], "Birds")
+                for ref in ("novelty", "institutional-access", "scientific-writing"):
+                    self.assertTrue((base / "references" / (ref + ".md")).is_file())
+                self.assertTrue(
+                    (base / "scripts/runtime/site/reviewer-2.svg").is_file()
+                )
+
     def test_marketplaces_share_one_skill(self):
         codex = read(".agents/plugins/marketplace.json")
         claude = read(".claude-plugin/marketplace.json")

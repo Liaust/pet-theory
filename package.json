@@ -5,9 +5,9 @@
   "license": "Apache-2.0",
   "repository": "github:Liaust/pet-theory",
   "private": true,
-  "bin": {"pet-theory": "bin/pet-theory.cjs"},
+  "bin": {"pet-theory": "tools/pet-theory.cjs"},
   "files": [
-    "bin/pet-theory.cjs",
+    "tools/pet-theory.cjs",
     "install.py",
     "pet_theory/*.py",
     "pet_theory/reader.css",
