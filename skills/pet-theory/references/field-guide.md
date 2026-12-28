@@ -1,6 +1,6 @@
 # The field guide
 
-Use the installed script from any directory. In examples, `pt` stands for `python3 -I /absolute/path/to/scripts/pet.py`. Keep your working directory outside the program checkout. Supply UTF-8 JSON files you create, with one record or a list of records. Use unique IDs. Put drafts and source copies in private/, executable material intended for handoff in files/. The examples illustrate the shape. Replace the content with genuine evidence.
+Use the installed script from any directory. In examples, `pt` stands for `python3 -I /absolute/path/to/scripts/pet.py`. Keep your working directory outside the program checkout. Supply UTF-8 JSON files you create, with one record or a list of records. Use unique IDs. For a programme, replace `run` with the path directory, such as `lab/paths/A`, and put `--unit N` before each modifying command. Put drafts and source copies in private/, executable material intended for handoff in files/. The examples illustrate the shape. Replace the content with genuine evidence.
 
 ## Open or recover
 
@@ -30,7 +30,7 @@ Write code and inputs under run/files/. Review rights and check for secrets. Inc
 {"id":"T1","hypothesis":"What could fail","method":"Comparison, controls, decision rule and scope","command":"python3 analysis.py","status":"planned","evidence":["S1","A1"]}
 ```
 
-- `pt run run T1 python3 analysis.py` requires the exact recorded argument list. The executable runs with local privileges in a fresh copy of files/ containing only the artifact IDs listed in the test. This is dependency staging, without a shell or security sandbox. Include every input and script. Use an interpreter explicitly. Review it first, including outbound access. It should print publishable results, keep pinned inputs intact and never include private paths. Inspect new files in private/runs/ID/files/, copy selected outputs to files/ and register them separately.
+- `pt run run T1 python3 analysis.py` requires the exact recorded argument list. When T2 builds on T1, give T2 the IDs of the underlying sources and input artifacts, including the output artifact named by T1’s receipt if needed. A test ID is not a file. Connect T2 to T1 via a link. The executable runs with local privileges in a fresh copy of files/ containing only the artifact IDs listed in the test. This is dependency staging, without a shell or security sandbox. Include every input and script. Use an interpreter explicitly. Review it first, including outbound access. It should print publishable results, keep pinned inputs intact and never include private paths. Inspect new files in private/runs/ID/files/, copy selected outputs to files/ and register them separately.
 - After checking the output, use `pt conclude run T1 inconclusive "Finding, control checks and uncertainty"`. Other interpretations are supported, contradicted or observed. An unresolved execution can only be closed as interrupted. A nonzero exit stays failed.
 - For a derivation, review or externally completed test, add an observed record with a result, evidence and a command field describing how to check it. Such entries have no runtime receipt. Never claim they were run by the tool.
 

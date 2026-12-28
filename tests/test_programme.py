@@ -242,3 +242,29 @@ class ProgrammeTest(unittest.TestCase):
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
+
+    def test_withdraw_obsolete_plan_and_resume(self):
+        self.call("take", self.root, "A", "lead")
+        self.register(
+            "sources",
+            dict(id="S1", title="Prior model", locator="Sec 1", note="Finite"),
+        )
+        trial = dict(
+            id="T0",
+            hypothesis="H",
+            method="Enumeration",
+            command="python3 obsolete.py",
+            status="planned",
+            evidence=["S1"],
+        )
+        self.register("tests", trial)
+        self.submit("S1", ok=False)
+        self.call("withdraw", self.a, "T0", "Prior assumption invalid", unit=1)
+        self.register("tests", dict(trial, id="T1", evidence=["T0"]), ok=False)
+        self.submit("T0", "S1")
+        self.decide("exhausted", ok=False)
+        self.decide("paused")
+        self.call("pause", self.root, "Switch assumptions")
+        self.assertIn(
+            "Withdrawn before execution", (self.a / "research.json").read_text()
+        )

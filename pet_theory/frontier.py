@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from html import escape
 
-from .reader import _SITE, _data
+from .reader import _SITE, _data, _external
 
 _STATES = {
     "queued": ("Open", "Queued"),
@@ -92,6 +92,10 @@ def _study(path, study, anchor, public):
         for name in ("limits", "method", "result", "locator", "note"):
             if value := item.get(name):
                 body += f"<p><b>{name.title()}</b> {escape(value)}</p>"
+        if url := item.get("url"):
+            body += _external(url)
+        if command := item.get("command"):
+            body += f"<p>Recorded method <code>{escape(command)}</code></p>"
         if evidence := item.get("evidence"):
             body += f'<p class="refs">{references(evidence)}</p>'
         filename = item.get("path", "")
@@ -112,6 +116,20 @@ def _study(path, study, anchor, public):
             rows = "".join(record_row(item, field) for item in items)
             content += f"""<details><summary>{title} &nbsp; {len(items)}</summary>
                 <ol class="records">{rows}</ol></details>"""
+    if study.get("links"):
+        relations = "".join(
+            f"<li>{references([edge['from']])} {escape(edge['relation'])} {references([edge['to']])} · {escape(edge['note'])}</li>"
+            for edge in study["links"]
+        )
+        content += (
+            f"<details><summary>Connections</summary><ul>{relations}</ul></details>"
+        )
+    for r in path.get("rounds", [])[:-1]:
+        content += f"""<details><summary>Earlier unit {int(r["unit"])} · {escape(r["state"])}</summary>
+        <p>{escape(r["coverage"])}</p><p><b>Novelty check</b> {escape(r["novelty"])}</p>
+        <p><b>Still open</b> {escape(r["remaining"])}</p>
+        <p><b>Review</b> {escape(r["review"])}</p>
+        <p class="refs">{references(r["evidence"])}</p></details>"""
     if paper := study.get("paper"):
         for key, title in (
             ("limitations", "Paper limits"),

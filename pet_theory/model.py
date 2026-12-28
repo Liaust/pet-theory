@@ -138,8 +138,10 @@ def validate(p, root, *, release=False):
         check(
             t["evidence"]
             and all(by_id.get(x) in ("sources", "artifacts") for x in t["evidence"]),
-            f"Tests need source or artifact IDs: {t['id']}",
+            f"Tests need source or artifact IDs: {t['id']}. For a prior test, cite its output artifact or original inputs. Use links to describe the relationship.",
         )
+        if "result" in t:
+            check(text(t["result"]), "A result must be nonempty text")
         if "receipt" in t:
             rec = t["receipt"]
             fields(rec, "python output", "inputs", "exit")
@@ -153,6 +155,12 @@ def validate(p, root, *, release=False):
             if rec["exit"] != 0:
                 check(
                     t["status"] == "failed", "A failed command can't establish a result"
+                )
+            else:
+                check(
+                    t["status"]
+                    in {"ran", "observed", "inconclusive", "contradicted", "supported"},
+                    "A successful receipt needs a completed run",
                 )
         if release:
             check(
