@@ -153,7 +153,7 @@ def validate(p, studies):
                 r,
                 "worker start before state",
                 "inputs",
-                "unit after evidence coverage remaining next novelty by review proposal design",
+                "unit after evidence coverage remaining next novelty by review proposal design learned_from",
             )
             if "design" in r:
                 directions.validate(r["design"])
@@ -214,6 +214,23 @@ def validate(p, studies):
         sorted(units) == list(range(1, len(units) + 1)) and len(units) == p["used"],
         "Unaccounted work units",
     )
+    reviewed = {
+        r["unit"]: row["id"]
+        for row in p["paths"]
+        for r in row["rounds"]
+        if r["state"] in DECISIONS
+    }
+    for row in p["paths"]:
+        for r in row["rounds"]:
+            if "learned_from" in r:
+                source = r["learned_from"]
+                check(
+                    number(source)
+                    and source < r["unit"]
+                    and source in reviewed
+                    and reviewed[source] != row["id"],
+                    "Expected an earlier reviewed unit from another path",
+                )
     if p["status"] == "complete":
         check(
             any(r["status"] == "candidate" for r in p["paths"]), "No reviewed candidate"
@@ -576,6 +593,8 @@ def summary(p, studies):
             "Compare the new question with the inherited findings and closing note. "
             "Choose, reopen or branch a path before spending another unit."
         )
+    elif not rows:
+        todo = "Survey prior work and propose competing explanations. Use weigh before choosing a first test."
     elif ready:
         todo = (
             "Use weigh to compare "
@@ -633,8 +652,10 @@ def register(cmd):
     create.add_argument("--priority", type=int, default=5)
     create.add_argument("--origin", default="")
     directions.arguments(create)
-    directions.arguments(
-        cmd("take", "reserve one unit and emit a path brief", "id", "worker")
+    assign = cmd("take", "reserve one unit and emit a path brief", "id", "worker")
+    directions.arguments(assign)
+    assign.add_argument(
+        "--learn-from", help="include the latest reviewed unit from this other path"
     )
     compare = cmd(
         "weigh",
@@ -718,7 +739,19 @@ def change(args, root, p, studies):
     row = find(p["paths"], args.id)
     study = studies[args.id]
     if a == "take":
+        source = None
+        if args.learn_from is not None:
+            peer = find(p["paths"], args.learn_from)
+            check(
+                peer is not row
+                and peer["rounds"]
+                and peer["rounds"][-1]["state"] in DECISIONS,
+                "Choose a different path with a settled review",
+            )
+            source = peer["rounds"][-1]["unit"]
         take(p, row, study, args.worker, directions.design(args))
+        if source is not None:
+            row["rounds"][-1]["learned_from"] = source
     elif a == "rank":
         check(number(args.priority), "Priority must be positive")
         row["priority"] = args.priority
@@ -941,6 +974,9 @@ def command(args, root, locked):
                             remaining=row["remaining"],
                             previous_review=row["review"],
                             prior_evidence=row["evidence"],
+                            related_review=directions.related_review(
+                                p, row["rounds"][-1]
+                            ),
                             input_digest=row["digest"],
                             origin=row["origin"],
                             origin_digest=row["origin_digest"],

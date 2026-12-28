@@ -19,6 +19,14 @@ All new programmes and forks require a reviewed [onboarding profile](../skills/p
 
 The fork inherits the prior unit count and adds four newly authorized assignments. It preserves the exact path records and registered files. It gets a new identity and saves the immediate parent manifest digest. Private source copies, worker sessions and host permissions stay behind.
 
+## Compare directions
+
+After onboarding, run `python3 -m pet_theory weigh followup`. The plugin calls the same command with its installed script. It shows what needs reconciliation or review before another assignment. At a decision point it groups current proposals, recent findings and objections, and any comparisons between mapped passages. Use `--limit 5 --offset 5` for the next five entries in each group. The coordinator decides what is worth testing. Reading this view consumes no assignment.
+
+On a new `path`, give `--rival`, `--test` and `--stop-if` together to capture a comparison once. The first `take` inherits that design. Supply a fresh design on later assignments. A returned unit keeps its prediction alongside evidence and the review. Previous tests stay in their own rounds. A design records intent and cannot establish preregistration on its own.
+
+When A's objection matters to B, `take followup B lead-b --learn-from A` passes along that review. The round keeps a pointer to the reviewed unit. Check A's evidence in A's directory and revisit the result if the underlying record changes. Omit this option for a blind check. On a fork, `weigh` keeps the immediate parent's closing note visible after the first action.
+
 ## The folder
 
 | Entry | How to use it |

@@ -62,7 +62,28 @@ def leads(data, limit, offset):
     ]
 
 
-def review(row, study):
+def related_review(p, assignment):
+    """Keep the other study's evidence IDs and version separate from this assignment."""
+    if "learned_from" not in assignment:
+        return None
+    for peer in p["paths"]:
+        for source in peer["rounds"]:
+            if source["unit"] == assignment["learned_from"]:
+                return dict(
+                    path=peer["id"],
+                    unit=source["unit"],
+                    question=peer["question"],
+                    finding=source["coverage"],
+                    objection=source["review"],
+                    gap=source["remaining"],
+                    evidence=source["evidence"],
+                    digest=source["after"],
+                    recheck=peer["status"] == "assigned"
+                    or peer["digest"] != source["after"],
+                )
+
+
+def review(p, row, study):
     last = row["rounds"][-1]
     cited = set(last["evidence"])
     fresh = cited - set(last["inputs"])
@@ -72,6 +93,7 @@ def review(row, study):
         worker=last["worker"],
         question=row["question"],
         design=last.get("design"),
+        related_review=related_review(p, last),
         coverage=last["coverage"],
         novelty=last["novelty"],
         remaining=last["remaining"],
@@ -100,8 +122,15 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
         pending_review=summary["review"],
         outcomes=dict(Counter(r["status"] for r in p["paths"])),
     )
-    if "parent_closing_note" in summary:
-        state["prior_scope"] = summary["parent_closing_note"]
+    # Keep the operational resume short after the first fork action. Comparisons
+    # still need the immediate parent's caveat throughout the investigation.
+    if "parent" in p:
+        for pos in range(len(p["history"]) - 1, 0, -1):
+            if p["history"][pos]["event"] == "Fork":
+                prior = p["history"][pos - 1]
+                if prior["event"] in ("pause", "stop", "finish"):
+                    state["prior_scope"] = prior["detail"]
+                break
 
     def result(step, task, **details):
         return dict(state, step=step, task=task, **details)
@@ -123,7 +152,7 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
         return result(
             "review",
             "Compare the prediction against the actual test. Check the rival, prior work and scope before deciding.",
-            returns=[review(rows[key], studies[key]) for key in waiting],
+            returns=[review(p, rows[key], studies[key]) for key in waiting],
         )
     if summary["assigned"]:
         return result(
@@ -167,6 +196,7 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
             finding=r["coverage"],
             objection=r["review"],
             gap=r["remaining"],
+            next=r["next"],
         )
         for r in latest[offset : offset + limit]
     ]

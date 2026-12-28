@@ -25,6 +25,8 @@ pt take lab A lead-a
 
 The agent receives the first design with the assignment. For a path without a proposal or a later round, set `--rival`, `--test` and `--stop-if` on `take`. A new round can use a stronger design. Previous tests stay in their own rounds. Keep the decisive observation explicit. Use a rival construction or a boundary case in theoretical work. A framing task can end when the required definitions or evidence become clear. Avoid repeated justifications or speculative paths created to fill a quota.
 
+When a review on A motivates a test on an existing B, use `pt take lab B lead-b --learn-from A`. The brief carries the finding, objection, remaining gap and evidence IDs under A's own digest. Recheck that record before relying on it. Use this selectively. Leave an independent or blinded check free of prior conclusions.
+
 ## Run and challenge
 
 1. Reconcile waiting reviews, uncertain hosts and active workers first. Use `--limit` and `--offset` to page through long comparisons. Priority is the coordinator's current ordering. The command neither judges scientific value nor starts workers.
