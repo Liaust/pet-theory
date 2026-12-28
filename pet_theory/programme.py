@@ -711,16 +711,23 @@ def command(args, root, locked):
 
             guard(root, p, a)
         if a in ("resume", "refresh"):
-            if lock_fd is not None:
-                from .frontier import render
-
-                atomic(root / "status.html", render(p, studies))
             from .driver import state
 
             result = summary(p, studies)
             host_state = state(root)
             if host_state:
                 result["driver"] = host_state
+                if host_state["status"] in ("failed", "uncertain"):
+                    result["ready"] = []
+                    result["next"] = (
+                        "Inspect the last host turn and reconcile after confirming it "
+                        "is idle. Check pending assignments separately."
+                    )
+                    p = dict(p, next=result["next"])
+            if lock_fd is not None:
+                from .frontier import render
+
+                atomic(root / "status.html", render(p, studies))
             print(dump(result), end="")
         elif a == "show":
             print(dump(find(p["paths"], args.id)), end="")
