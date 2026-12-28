@@ -109,6 +109,41 @@ call('--unit','1','interrupt',root,'X','Worker exited','--confirmed-idle')
         self.assertEqual(status["used"], 1)
         self.assertEqual(status["paths"][0]["status"], "paused")
 
+    def test_parallel_returns_receive_separate_review_turns(self):
+        self.call("pause", self.root, "Two leads")
+        self.call("restart", self.root, "Two submissions", "--extra", "1")
+        for unit, name in enumerate(("X", "Y"), 1):
+            self.call("path", self.root, name, name, "--why", "Check access")
+            self.call("take", self.root, name, "writer")
+            self.call(
+                "--unit",
+                str(unit),
+                "submit",
+                self.root,
+                name,
+                "--coverage",
+                "No access",
+                "--remaining",
+                "All",
+                "--next",
+                "Check access",
+                "--novelty",
+                "Unknown",
+            )
+        self.drive("""
+pending=json.loads((root/'private/driver.json').read_text())['review']
+for i,(name,unit) in enumerate(pending.items()):
+    try:
+        call('--unit',str(unit),'decide',root,name,'blocked','--review','No access',
+             '--by','reader','--next','Ask for a copy')
+    except subprocess.CalledProcessError:
+        assert i == 1
+    else:
+        assert i == 0
+""")
+        self.assertEqual(len(list((self.root / "private/turns").iterdir())), 2)
+        self.assertFalse(json.loads(self.call("resume", self.root))["review"])
+
     def test_review_blocks_dispatch_before_another_unit_is_spent(self):
         self.call("pause", self.root, "Review resource use")
         self.call("restart", self.root, "Authorized two", "--extra", "1")

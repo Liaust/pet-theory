@@ -20,7 +20,7 @@ Each process receives the workspace location and operator scope. It inspects the
 
 - If the programme has no paths, one turn may propose the first directions. Later additions, priority changes and reopened paths alone cannot keep the driver running.
 - With no review pending, choose a test, `take` one unit and `submit` it for a fresh turn. A reservation consumes budget immediately. An interrupted assignment still costs a unit and stops the driver.
-- If a submission awaits review, use `decide` on a pending unit. New assignments must wait until a later turn. Review can continue after the last unit. A candidate with a design needs a [separate challenge](challenge.md). An authorized reviewer in a fresh context can perform it. If no separate reviewer is available, use `pt halt lab` and leave the submission for the coordinator. Never invent a review. Other decisions can use `--by` and `--review`.
+- If submissions await review, use `decide` on exactly one pending unit. Other reviews and new assignments wait for fresh turns. Review can continue after the last unit. A candidate with a design needs a [separate challenge](challenge.md). An authorized reviewer in a fresh context can perform it. If no separate reviewer is available, use `pt halt lab` and leave the submission for the coordinator. Never invent a review. Other decisions can use `--by` and `--review`.
 - When no valuable work remains, settle outstanding units and record a reason to pause, stop or finish.
 
 The CLI refuses a programme restart, permission changes or a release during a host turn. For concurrent path leads in one turn use normal orchestration directly.
