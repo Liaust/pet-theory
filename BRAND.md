@@ -8,7 +8,13 @@ Pet Theory is an open-source research lab for your AI agent. You can start with 
 
 Take the person’s interest seriously, even when it’s only a few words. Give them a way into the work. For someone who likes crows, an agent might ask when crows arrive at a familiar park. Then it can look for observations, check earlier studies and work out what a new test could tell us.
 
-Let people see and edit their starting point before they give the brief to their agent. Tell them what happens next. The agent uses its own tools, permissions and time. A study can end with an unanswered question. A good field report shows what the next person could try.
+The first conversation happens in the installed agent. It asks for a starting point, proposes a scope and explains what it can use. A study can end with an unanswered question. A good field report shows what the next person could try.
+
+## Where the work lives
+
+The public site introduces Reviewer 2, shows possible uses and lets visitors inspect completed examples. Give people a clear route to GitHub and installation. Keep setup, topic entry, permissions and research in the agent.
+
+The local tracker, claim map and paper belong to the researcher. Carry the visual identity into the files so a person opening a pack can find the facts and follow an objection offline. A future catalog can index deliberately shared packs. Every pack must remain useful on its own.
 
 ## Reviewer 2
 

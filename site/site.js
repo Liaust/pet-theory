@@ -1,58 +1,3 @@
-const interest = document.getElementById("interest");
-const topic = document.getElementById("topic");
-const emptyTopic = topic.textContent;
-const examples = Array.from(document.querySelectorAll("[data-example]"));
-const preferences = Array.from(document.querySelectorAll(".preferences select"));
-
-function updateBrief() {
-  const subject = interest.value.trim();
-  const choices = preferences.filter(field => field.value).map(field => field.value);
-  document.getElementById("choices").textContent = choices.length
-    ? "My preferences are “" + choices.join("”, “") + "”. "
-    : "";
-  const example = examples.find(button => button.dataset.example === subject);
-  const approach = /[?？]$/.test(subject)
-    ? "Look for existing answers and check what they leave unresolved."
-    : "Help me turn this interest into questions I could help answer.";
-  topic.textContent = subject
-    ? "My starting point is “" + subject + "”\n" + (example?.dataset.angle || approach)
-    : emptyTopic;
-  document.querySelector("#start .feedback").textContent = "";
-  document.querySelector("#start [data-copy] use").setAttribute("href", "#copy");
-}
-
-interest.addEventListener("input", updateBrief);
-for (const field of preferences) field.addEventListener("change", updateBrief);
-for (const button of examples) {
-  button.addEventListener("click", () => {
-    interest.value = button.dataset.example;
-    updateBrief();
-    interest.focus({ preventScroll: true });
-  });
-}
-document.querySelector(".compose").hidden = false;
-
-for (const button of document.querySelectorAll("[data-copy]")) {
-  const prompt = document.getElementById(button.dataset.copy);
-  const feedback = button.parentElement.querySelector(".feedback");
-  const icon = button.querySelector("use");
-  button.hidden = false;
-  button.addEventListener("click", async () => {
-    const text = prompt.textContent.trim();
-    try {
-      await navigator.clipboard.writeText(text);
-      if (text !== prompt.textContent.trim()) return;
-      icon.setAttribute("href", "#check");
-      feedback.textContent = "Copied. Paste into your agent to begin.";
-    } catch {
-      icon.setAttribute("href", "#copy");
-      prompt.closest("details").open = true;
-      window.getSelection().selectAllChildren(prompt);
-      feedback.textContent = "Copy the selected text and paste it into your agent.";
-    }
-  });
-}
-
 const dog = document.querySelector(".dog");
 const caption = document.querySelector(".mascot span");
 const questions = [
@@ -63,6 +8,8 @@ const questions = [
   caption.textContent,
 ];
 let question = 0;
+dog.title = "Ask Reviewer 2";
+dog.setAttribute("aria-label", "Get a question from Reviewer 2");
 dog.disabled = false;
 dog.addEventListener("click", () => {
   caption.textContent = questions[question];
@@ -78,10 +25,7 @@ function updateChart() {
 measures.addEventListener("change", updateChart);
 updateChart();
 measures.hidden = false;
-window.addEventListener("pageshow", () => {
-  updateBrief();
-  updateChart();
-});
+window.addEventListener("pageshow", updateChart);
 
 document.fonts.ready.then(() => {
   if (!document.fonts.check("16px Anton")) document.body.classList.add("system-type");

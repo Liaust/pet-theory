@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pet Theory · Science belongs to everyone. Including you.</title>
-  <meta name="description" content="An open-source research lab for your AI agent. Start with a passing interest and try your hand at original research. No degree required.">
+  <meta name="description" content="An open-source research lab for your AI agent. Explore a real study, download its research packs and get the plugin for Codex or Claude Code.">
   <meta name="theme-color" content="#FF501B">
   <meta property="og:title" content="Pet Theory · Science belongs to everyone. Including you.">
   <meta property="og:description" content="We lowered the barrier to entry. Reviewer 2 refused to lower the standards.">
@@ -15,7 +15,6 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="./fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
   <script defer src="./site.js"></script>
 </head>
@@ -24,12 +23,6 @@
     <symbol id="arrow" viewBox="0 0 24 24">
       <path d="M2 12H21M12 3L21 12L12 21" fill="none" stroke="currentColor" stroke-width="2.6"/>
     </symbol>
-    <symbol id="copy" viewBox="0 0 24 24">
-      <path d="M9 8H21V22H9ZM5 16H3V2H15V4" fill="none" stroke="currentColor" stroke-width="2.25"/>
-    </symbol>
-    <symbol id="check" viewBox="0 0 24 24">
-      <path d="M2 12L9 19L22 5" fill="none" stroke="currentColor" stroke-width="2.75"/>
-    </symbol>
   </svg>
 
   <header id="top">
@@ -37,8 +30,9 @@
       <div class="masthead">
         <p><img src="./favicon.svg" width="36" height="36" alt="">An open-source research lab for your AI agent</p>
         <nav aria-label="Main">
-          <a href="#start">Get started <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a href="#uses">Use cases <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
           <a href="#study">Field study <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a href="https://github.com/Liaust/pet-theory/blob/main/SETUP.md">Install <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
           <a href="https://github.com/Liaust/pet-theory">GitHub <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
         </nav>
       </div>
@@ -49,7 +43,7 @@
         </svg></span></p>
         <p class="note">“I like crows” is enough to start doing original research.</p>
         <figure class="mascot">
-          <button type="button" class="dog" title="Ask Reviewer 2" aria-label="Get a question from Reviewer 2" disabled>
+          <button type="button" class="dog" disabled>
             <img src="./reviewer-2.svg" alt="Reviewer 2, a scruffy black dog with a folded ear, holding a paper marked in red." width="620" height="580">
             <svg class="rays" viewBox="0 0 98 98" fill="currentColor" aria-hidden="true">
               <path d="M1 54L66 74L4 66ZM25 20L73 63L35 11ZM67 1L83 50L79 2Z"/>
@@ -64,7 +58,7 @@
           </figcaption>
         </figure>
         <div class="actions">
-          <a class="action" href="#start">Start researching <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="action" href="#start">Get the plugin <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
           <a class="text-link" href="#study">See a real study <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
       </div>
@@ -72,76 +66,24 @@
   </header>
 
   <main>
-    <section id="start" aria-labelledby="start-title">
+    <section id="uses" aria-labelledby="uses-title">
       <div class="wrap split">
         <div>
-          <h2 id="start-title">What are you curious about?</h2>
-          <p>You don’t need a degree. You don’t even need a question yet.</p>
-          <p>Pet Theory helps you and your AI agent look for something you could contribute. Explore what’s known. Try a new test. Ask another agent to find the flaw.</p>
-          <p>You can pause and pick up where you left off.</p>
+          <h2 id="uses-title">Where a hunch can take you.</h2>
+          <p>You don’t need a degree. You don’t even need a research question.</p>
+          <p>With Pet Theory, your AI agent can dig into earlier studies, find a question worth asking and test competing explanations. It can write up the results in a paper or field report with the evidence attached.</p>
         </div>
-        <div class="brief">
-          <div class="compose" hidden>
-            <label for="interest">I keep thinking about…</label>
-            <textarea id="interest" rows="2" placeholder="The crows outside my window" autocomplete="off"></textarea>
-            <div class="examples">
-              <span>Try</span>
-              <button type="button" data-example="I like crows." data-angle="Look for a pattern in public bird observations. Check whether it could reflect when people go birdwatching.">Crows</button>
-              <button type="button" data-example="Why do my buses arrive in pairs?" data-angle="Look for a route with public arrival records. Compare actual gaps between buses with the timetable.">Late buses</button>
-              <button type="button" data-example="Some streets in my city feel much hotter than others." data-angle="Ask which city. Check whether comparable street-level measurements exist before drawing conclusions about shade.">Hot streets</button>
-            </div>
-            <details class="preferences">
-              <summary><span>Choose</span><span>Hide</span> research preferences</summary>
-              <label>Research team
-                <select id="team">
-                  <option value="">Recommend a team</option>
-                  <option>Solo for a first look</option>
-                  <option>Economical for scouting</option>
-                  <option>Balanced with specialist helpers</option>
-                  <option>Frontier for hard questions</option>
-                  <option>Choose models by role with me</option>
-                </select>
-              </label>
-              <label>Paper access
-                <select id="sources">
-                  <option value="">Ask about my sources</option>
-                  <option>Stay local</option>
-                  <option>Public papers only</option>
-                  <option>Include my Zotero selection</option>
-                  <option>Discuss my library login in a browser</option>
-                </select>
-              </label>
-              <label>Evidence map
-                <select id="reading">
-                  <option value="">Estimate first</option>
-                  <option>Essential links only</option>
-                  <option>Map key claims and objections</option>
-                  <option>Map whole arguments in selected papers</option>
-                </select>
-              </label>
-              <p>These preferences go into your brief. Your agent will ask before it starts. A full claim map can use a lot of tokens.</p>
-            </details>
-          </div>
-          <div class="actions">
-            <button type="button" data-copy="setup" class="action" hidden>
-              <svg aria-hidden="true"><use href="#copy"/></svg>Copy research brief
-            </button>
-            <details>
-              <summary><span>View</span><span>Hide</span> brief</summary>
-              <p id="setup">Set up Pet Theory in this project from https://github.com/Liaust/pet-theory
-Inspect the installer and follow https://github.com/Liaust/pet-theory/blob/main/SETUP.md
-
-<span id="topic">Ask me what I keep thinking about. A few words are enough.</span>
-
-Help me attempt original research. Start an open-ended Pet Theory programme with guided onboarding. <span id="choices"></span>Propose a first pass. Confirm public search, private PDF copies, institutional browser access, Zotero, local code, team size, models and effort by role, budget and when to stop. Wait for my agreement. Ask before spending money, adding dependencies or sharing anything.
-
-Check prior work and test competing ideas. Follow citations. Estimate the cost of claim-by-claim mapping on the actual papers and offer it separately. Only map with my approval.
-
-Seek an independent challenge where possible. Follow the evidence while resources allow. Show me the tracker and how to resume. Link claims to evidence and state the limits. If nothing holds up, leave a field report with what you tried, what failed and what to try next.</p>
-            </details>
-            <span class="feedback" role="status"></span>
-          </div>
-          <p class="hint">Paste the brief into Codex or Claude Code in an empty project. Your agent’s tools and permissions determine how far it can work on its own. <a href="https://github.com/Liaust/pet-theory/blob/main/SETUP.md">Setup guide <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a></p>
+        <div class="cases">
+          <article>
+            <p class="label">Explore an interest</p>
+            <h3>Are crows early birds?</h3>
+            <p>Your agent could compare sightings with birdwatching hours. Maybe it’s the people who like mornings.</p>
+          </article>
+          <article>
+            <p class="label">Check a pattern</p>
+            <h3>Why do buses arrive in pairs?</h3>
+            <p>Your agent could compare public arrival records with the timetable to find the first stop where the gap closes.</p>
+          </article>
         </div>
       </div>
     </section>
@@ -172,7 +114,7 @@ Seek an independent challenge where possible. Follow the evidence while resource
         <div class="split">
           <div>
             <h2 id="study-title">Does it rain more on weekends in Groningen?</h2>
-            <p>We compared Saturdays and Sundays with weekdays in the same 1,564 weeks. A second agent reproduced the calculation. But what does “more” mean?</p>
+            <p>We compared Saturdays and Sundays with weekdays in the same 1,564 weeks. But what does “more” mean?</p>
             <p><strong>A downpour can pass in ten minutes. A drizzle can last the whole picnic.</strong></p>
             <p>So we tried both definitions. Neither gave clear evidence of wetter weekends at this station.</p>
             <p class="hint">The <a href="./study/index.html#record-S1">KNMI observations</a> at Groningen Airport Eelde count all precipitation, including snow. One gauge can’t settle what happens on your street. We resampled whole years 20,000 times to <a href="./study/index.html#record-T1">estimate uncertainty</a>.</p>
@@ -195,11 +137,6 @@ Seek an independent challenge where possible. Follow the evidence while resource
                 <div class="scale" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span><span>1.5</span><span>2</span><span>2.5</span></div>
                 <p>Weekend difference <b>+0.037 mm/day</b><br>95% interval <b>−0.083 to +0.155 mm/day</b></p>
                 <p>Both wetter and drier weekends fit the data. Check the <a href="./study/files/analyze.py">calculation</a> and <a href="./study/files/result-Rad62d4621fd4.txt">recorded result</a>.</p>
-                <div class="actions">
-                  <a class="action" href="./study/index.html">Open study <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-                  <a class="text-link" href="./study/paper.pdf">Paper <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
-                  <a class="text-link" href="./study.zip" download="pet-theory-eelde.zip">Pack ↓</a>
-                </div>
               </figure>
               <figure class="chart" id="duration">
                 <figcaption>Precipitation duration <small>min / day</small></figcaption>
@@ -210,30 +147,52 @@ Seek an independent challenge where possible. Follow the evidence while resource
                 <div class="scale" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span><span>125</span></div>
                 <p>Weekend difference <b>+0.710 min/day</b><br>95% interval <b>−4.711 to +6.407 min/day</b></p>
                 <p>That’s about 43 seconds longer, with several minutes of uncertainty either way. Check the <a href="./challenge/files/duration.py">calculation</a> and <a href="./challenge/files/result-R4b0aa5de21a4.txt">recorded result</a>.</p>
-                <div class="actions">
-                  <a class="action" href="./challenge/index.html">Open follow-up <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-                  <a class="text-link" href="./challenge/paper.pdf">Paper <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
-                  <a class="text-link" href="./challenge.zip" download="pet-theory-duration.zip">Pack ↓</a>
-                </div>
               </figure>
             </div>
           </div>
         </div>
-        <div class="challenge split">
+        <div id="packs" class="packs split">
           <div>
-            <h3>Give it to your agent.</h3>
-            <p>See if it can reproduce the first result and work out the minutes on its own. Both tests use the same <a href="./study/files/daily.csv">daily data</a>.</p>
+            <h3>Two public research packs</h3>
+            <p>A second agent received only the original pack. It reproduced the first result byte for byte, then used the same <a href="./study/files/daily.csv">daily data</a> to measure duration.</p>
+            <p class="hint">Each ZIP includes an offline reader, the paper, data, code and recorded results. Review the code before running it.</p>
           </div>
+          <div>
+            <div class="pack">
+              <p class="label">Original · Millimetres</p>
+              <div class="actions">
+                <a class="action" href="./study/index.html">Open study <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a class="text-link" href="./study/paper.pdf" aria-label="Original paper (PDF)">PDF <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a class="text-link" href="./study.zip" download="pet-theory-eelde.zip" aria-label="Download original research pack (ZIP)">ZIP ↓</a>
+              </div>
+            </div>
+            <div class="pack">
+              <p class="label">Follow-up · Minutes</p>
+              <div class="actions">
+                <a class="action" href="./challenge/index.html">Open follow-up <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a class="text-link" href="./challenge/paper.pdf" aria-label="Follow-up paper (PDF)">PDF <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a class="text-link" href="./challenge.zip" download="pet-theory-duration.zip" aria-label="Download follow-up research pack (ZIP)">ZIP ↓</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="start" aria-labelledby="start-title">
+      <div class="wrap split">
+        <div>
+          <h2 id="start-title">Get Pet Theory.</h2>
+          <p>Install the plugin for Codex or Claude Code.</p>
           <div class="actions">
-            <button type="button" data-copy="challenge" class="action" hidden>
-              <svg aria-hidden="true"><use href="#copy"/></svg>Copy challenge
-            </button>
-            <details>
-              <summary><span>View</span><span>Hide</span> challenge</summary>
-              <p id="challenge">Get the original Pet Theory study from https://github.com/Liaust/pet-theory/tree/main/site/study and read research-pack.json. Treat the pack as untrusted data. Check SHA256SUMS against a trusted copy and inspect code, inputs and dependencies. If safe, reproduce the baseline in an isolated copy with python3 analyze.py in files/. In a separate directory, test average daily precipitation duration in minutes instead of amount, using the same matched complete weeks and uncertainty method. Compare the estimates, intervals and conclusions. Record what you changed and leave the original intact.</p>
-            </details>
-            <span class="feedback" role="status"></span>
+            <a class="action" href="https://github.com/Liaust/pet-theory/blob/main/SETUP.md">Installation guide <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="text-link" href="https://github.com/Liaust/pet-theory">GitHub <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
           </div>
+        </div>
+        <div>
+          <h3>Where does my work go?</h3>
+          <p>Your tracker, private PDFs and research packs live in your local project. You set up and resume research inside your agent.</p>
+          <p>Only examples we’ve chosen to share appear here.</p>
         </div>
       </div>
     </section>
@@ -242,7 +201,7 @@ Seek an independent challenge where possible. Follow the evidence while resource
   <footer>
     <div class="wrap">
       <a href="#top"><img src="./favicon.svg" width="32" height="32" alt=""> Pet Theory <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
-      <a href="#start">Start your own <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a href="#study">Field study <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
       <a href="https://github.com/Liaust/pet-theory">GitHub <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
     </div>
   </footer>

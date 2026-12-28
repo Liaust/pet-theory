@@ -4,6 +4,12 @@
 
 That's a complete starting point. The agent checks access, surveys the field, finds a few openings and picks a test that could change the direction of the work. The person can set limits, object to an assumption, pause, or take the files elsewhere.
 
+## Start inside the agent
+
+The public website is a showcase with use cases, worked examples and installation links. Once installed, Pet Theory owns onboarding in the person's agent. A person can start with an empty folder or open a pack without visiting the site. Research files, progress views and analysis stay in the person's project. Sending material to a provider requires authorization. Publishing an export is a separate choice.
+
+An eventual registry and MCP interface could help people and agents find deliberately published packs. They would be optional discovery services. Local study, verification, fork and resumption must continue to work without them.
+
 ## Two ways in
 
 A precise request can start with one [study](skills/pet-theory/references/field-guide.md). An open-ended interest starts a [programme](skills/pet-theory/references/programme.md). The programme stays open when the first plausible answer arrives. The coordinator decides which objection deserves attention next, when to change the question and when to stop. A deeper claim map and later formalization each require a separate choice.
