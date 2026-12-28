@@ -677,6 +677,11 @@ def register(cmd):
     )
     compare.add_argument("--limit", type=int, default=3)
     compare.add_argument("--offset", type=int, default=0)
+    compare.add_argument(
+        "--turn",
+        action="store_true",
+        help="include local permissions and remaining resources for a fresh session",
+    )
     ret = cmd("submit", "pin results for a separate decision", "id")
     for option in ("coverage", "remaining", "novelty", "next"):
         ret.add_argument("--" + option, required=True)
@@ -888,21 +893,25 @@ def command(args, root, locked):
                 lock_fd is not None,
                 "Coordinator busy. Inspect resume and retry after the current write.",
             )
-            print(
-                dump(
-                    directions.compare(
-                        root,
-                        p,
-                        studies,
-                        summary(p, studies),
-                        state(root),
-                        onboarding.load(root),
-                        args.limit,
-                        args.offset,
-                    )
-                ),
-                end="",
+            profile = onboarding.load(root)
+            host = state(root)
+            result = directions.compare(
+                root,
+                p,
+                studies,
+                summary(p, studies),
+                host,
+                profile,
+                args.limit,
+                args.offset,
             )
+            if args.turn:
+                from .evidence import allowance
+
+                result.update(permissions=profile, driver=host, used=p["used"])
+                if profile:
+                    result["allowance"] = allowance(root, profile)
+            print(dump(result), end="")
             return
 
         if args.unit is not None and (

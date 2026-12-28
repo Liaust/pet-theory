@@ -18,6 +18,8 @@ pt drive --turns 4 --scope "Use the supplied data only. No spending, network, sh
 
 Each process receives the workspace location and operator scope. It inspects the programme, takes one step and exits. The driver checks the saved assignments and decisions before starting another process.
 
+Use `pt weigh lab --turn` for one read of the pending decision, private permissions and remaining resource limits. It does not dispatch work. A fork has no permissions until the new owner chooses them. Read the relevant evidence and objections in full. Use individual guide sections as needed and `pt team lab` before delegation. Check `pt resume lab` for operational recovery.
+
 - If the programme has no paths, one turn may propose the first directions. Later additions, priority changes and reopened paths alone cannot keep the driver running.
 - With no review pending, choose a test, `take` one unit and `submit` it for a fresh turn. A reservation consumes budget immediately. An interrupted assignment still costs a unit and stops the driver.
 - If submissions await review, use `decide` on exactly one pending unit. Other reviews and new assignments wait for fresh turns. Review can continue after the last unit. A candidate with a design needs a [separate challenge](challenge.md). An authorized reviewer in a fresh context can perform it. If no separate reviewer is available, use `pt halt lab` and leave the submission for the coordinator. Never invent a review. Other decisions can use `--by` and `--review`.

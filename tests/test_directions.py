@@ -49,6 +49,22 @@ class Discovery(unittest.TestCase):
         (self.root / "choices.json").write_text(json.dumps(profile))
         self.run_pt("onboard", lab, "choices.json")
 
+    def test_turn_includes_current_permissions_only_on_request(self):
+        blank = self.weigh("--turn")
+        self.assertIsNone(blank["permissions"])
+        self.assertEqual(blank["step"], "onboard")
+        self.onboard()
+        plain = self.weigh()
+        self.assertNotIn("permissions", plain)
+        turn = self.weigh("--turn")
+        self.assertEqual(
+            turn["permissions"], json.loads((self.root / "choices.json").read_text())
+        )
+        self.assertEqual(turn["allowance"]["remaining_pdfs"], 0)
+        self.assertEqual(turn["used"], 0)
+        self.assertIsNone(turn["driver"])
+        self.assertEqual({key: turn[key] for key in plain}, plain)
+
     def test_choice_survives_review_and_handoff(self):
         self.assertEqual(self.weigh()["step"], "onboard")
         self.onboard()
