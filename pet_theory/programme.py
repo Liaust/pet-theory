@@ -7,7 +7,7 @@ import re
 import tempfile
 import uuid
 
-from . import model, library, onboarding, shelf
+from . import model, library, onboarding, shelf, directions
 from .model import check, digest, dump, fields, read, text
 from .workspace import atomic, find, save as save_study, start
 
@@ -106,8 +106,10 @@ def validate(p, studies):
             row,
             "id question why status next digest",
             "history evidence rounds",
-            "priority origin origin_digest worker coverage remaining novelty review",
+            "priority origin origin_digest worker coverage remaining novelty review design",
         )
+        if "design" in row:
+            directions.validate(row["design"])
         for key in (
             "worker",
             "coverage",
@@ -151,8 +153,12 @@ def validate(p, studies):
                 r,
                 "worker start before state",
                 "inputs",
-                "unit after evidence coverage remaining next novelty by review proposal",
+                "unit after evidence coverage remaining next novelty by review proposal design",
             )
+            if "design" in r:
+                directions.validate(r["design"])
+            if ix == 0 and "design" in row:
+                check("design" in r, "Missing first test design")
             check(
                 number(r["unit"]) and SHA.fullmatch(r["before"]), "Invalid assignment"
             )
@@ -397,6 +403,11 @@ def gate(study, r, verdict, by, rounds):
             any(t["status"] == "contradicted" for t in tests),
             "Cite a contradicted hypothesis",
         )
+    if "design" in r and verdict == "exhausted":
+        check(
+            any(t["status"] != "inconclusive" for t in tests),
+            "An inconclusive result alone cannot establish exhaustion. Narrow the scope or pause.",
+        )
     if verdict == "candidate":
         check(
             by.strip().casefold()
@@ -476,7 +487,7 @@ def decide(row, study, verdict, by, review, next):
     event(row, verdict, by + " · " + review + " · " + next)
 
 
-def take(p, row, study, worker):
+def take(p, row, study, worker, design=None):
     check(
         row["status"] in READY,
         "Path unavailable. Reconcile assigned work, review a return or explicitly reopen a path.",
@@ -484,6 +495,9 @@ def take(p, row, study, worker):
     check(
         text(worker) and p["used"] < p["limit"], "Missing worker or work limit reached"
     )
+    design = design or directions.proposed(row)
+    if design is not None:
+        directions.validate(design)
     p["used"] += 1
     row.update(status="assigned", worker=worker)
     event(row, "Assigned", f"Unit {p['used']} · {worker} · {row['next']}")
@@ -495,6 +509,7 @@ def take(p, row, study, worker):
             before=row["digest"],
             inputs=sorted(ids(study)),
             state="assigned",
+            **({"design": dict(design)} if design else {}),
         )
     )
 
@@ -562,7 +577,11 @@ def summary(p, studies):
             "Choose, reopen or branch a path before spending another unit."
         )
     elif ready:
-        todo = "Assign " + ready[0] + " or reprioritize using the latest findings."
+        todo = (
+            "Use weigh to compare "
+            + ", ".join(ready[:3])
+            + " against prior results before selecting the next test."
+        )
     else:
         todo = "Look for a stronger direction, reopen a path on new evidence, or give a reason to stop."
     result = dict(
@@ -613,7 +632,16 @@ def register(cmd):
     create.add_argument("--why", required=True)
     create.add_argument("--priority", type=int, default=5)
     create.add_argument("--origin", default="")
-    cmd("take", "reserve one unit and emit a path brief", "id", "worker")
+    directions.arguments(create)
+    directions.arguments(
+        cmd("take", "reserve one unit and emit a path brief", "id", "worker")
+    )
+    compare = cmd(
+        "weigh",
+        "compare directions, evidence and pending objections without dispatching",
+    )
+    compare.add_argument("--limit", type=int, default=3)
+    compare.add_argument("--offset", type=int, default=0)
     ret = cmd("submit", "pin results for a separate decision", "id")
     for option in ("coverage", "remaining", "novelty", "next"):
         ret.add_argument("--" + option, required=True)
@@ -680,12 +708,17 @@ def change(args, root, p, studies):
         event(p, a, args.reason)
         return
     if a == "path":
-        path(root, p, args.id, args.question, args.why, args.priority, args.origin)
+        design = directions.design(args)
+        row = path(
+            root, p, args.id, args.question, args.why, args.priority, args.origin
+        )
+        if design:
+            row["design"] = design
         return
     row = find(p["paths"], args.id)
     study = studies[args.id]
     if a == "take":
-        take(p, row, study, args.worker)
+        take(p, row, study, args.worker, directions.design(args))
     elif a == "rank":
         check(number(args.priority), "Priority must be positive")
         row["priority"] = args.priority
@@ -768,9 +801,31 @@ def command(args, root, locked):
         not (root / "SHA256SUMS").exists(),
         "This is a release. Verify and fork it first.",
     )
-    with locked(root, inspection=a == "resume") as lock_fd:
+    with locked(root, inspection=a in ("resume", "weigh")) as lock_fd:
         p, studies = load(root)
-        from .driver import guard, exclusive
+        from .driver import guard, exclusive, state
+
+        if a == "weigh":
+            check(
+                lock_fd is not None,
+                "Coordinator busy. Inspect resume and retry after the current write.",
+            )
+            print(
+                dump(
+                    directions.compare(
+                        root,
+                        p,
+                        studies,
+                        summary(p, studies),
+                        state(root),
+                        onboarding.load(root),
+                        args.limit,
+                        args.offset,
+                    )
+                ),
+                end="",
+            )
+            return
 
         if args.unit is not None and (
             a in onboarding.ACTIONS or a in shelf.ACTIONS - {"use"}
@@ -819,8 +874,6 @@ def command(args, root, locked):
                     "Simultaneous assignment limit reached",
                 )
         if a in ("resume", "refresh"):
-            from .driver import state
-
             result = summary(p, studies)
             if profile or needs_setup:
                 result["onboarding"] = "required" if needs_setup else "configured"
@@ -891,6 +944,7 @@ def command(args, root, locked):
                             input_digest=row["digest"],
                             origin=row["origin"],
                             origin_digest=row["origin_digest"],
+                            design=row["rounds"][-1].get("design"),
                         )
                     ),
                     end="",

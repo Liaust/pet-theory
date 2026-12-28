@@ -173,6 +173,17 @@ def _detail(path, study, public, targets, children, digests):
     pivots = f'<p class="pivots">{" &nbsp; / &nbsp; ".join(trail)}</p>' if trail else ""
     worker = f" · {escape(path['worker'])}" if path.get("worker") else ""
     rows = ""
+    rounds = path.get("rounds", [])
+    design = rounds[-1].get("design") if rounds else path.get("design")
+    if design:
+        rows += "".join(
+            f"<dt>{term}</dt><dd>{escape(design[field])}</dd>"
+            for field, term in (
+                ("rival", "Competing explanation"),
+                ("test", "Planned check"),
+                ("stop_if", "What would change the plan"),
+            )
+        )
     for field, term in (
         ("coverage", "What we checked"),
         ("remaining", "Still open"),

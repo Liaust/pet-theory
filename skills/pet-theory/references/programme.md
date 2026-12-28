@@ -4,7 +4,7 @@ A person saying “I love this field. Find a contribution I could make” has su
 
 ## Open or recover
 
-Use the installed script described in SKILL.md. The example uses a shell function with the path filled in by the host agent.
+Start with [onboarding](onboarding.md) in this conversation. Agree the initial scope before creating a new folder. Use the script described in SKILL.md. The example uses a shell function with the path filled in by the host agent.
 
 ```sh
 pt() { python3 -I /absolute/path/to/scripts/pet.py "$@"; }
@@ -19,6 +19,8 @@ On return, locate programme.json and read `pt resume lab`. Reconcile assigned un
 
 ## Find the opening
 
+Follow [the discovery loop](discovery.md) to compare openings, direct work and review what survived. Run `pt weigh lab` after onboarding and after each return. The person need only supply their curiosity and limits. You find the question.
+
 Use [authorized sources](access.md) and [the shared library](library.md). Follow one influential result backward to its assumptions and forward to replications and objections. Run a second search with rival terminology to break out of that citation cluster. Look for boundary cases, incompatible definitions, missing controls and failed attempts. Read the closest primary work and actively try to find each proposed answer already in print. Log the queries, coverage, near matches and gaps succinctly.
 
 For each plausible opening state what is already known (work or claim IDs), which uncertainty remains, the cheapest discriminating test, and what result would kill it. Merge duplicates. Retain consequential rejections with evidence. Use the strongest rival to design a control. A failed search is weak evidence of originality. Reopen discovery whenever the best lead is known, blocked or refuted.
@@ -26,8 +28,9 @@ For each plausible opening state what is already known (work or claim IDs), whic
 Propose genuinely different openings. Rank by explanatory value, possible originality, tractability, available evidence and the cost of the next decisive test. Include a direction that could undermine the leading idea. A large number of similar runs is poor coverage.
 
 ```sh
-pt path lab A "Question with a discriminating test" --why "Gap and strongest rival" --priority 1
+pt path lab A "A testable question" --why "Closest result and remaining gap" --priority 1 --rival "Alternative explanation" --test "Observable on which the accounts differ" --stop-if "Finding that ends this direction"
 pt path lab B "A distinct mechanism or counterexample" --why "Why it could change the answer"
+pt weigh lab
 pt take lab A lead-a
 ```
 
