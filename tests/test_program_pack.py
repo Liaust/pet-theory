@@ -276,6 +276,7 @@ class ProgrammePack(unittest.TestCase):
     def test_printed_report_and_paper(self):
         self.settle(paper=True)
         program_pack.export(self.root, self.pack, pdf=True)
+        self.assertIn('href="report.pdf"', (self.pack / "index.html").read_text())
         for path, phrase in (
             ("report.pdf", "How does doubling work?"),
             ("paths/A/paper.pdf", "Doubling four"),

@@ -1,10 +1,20 @@
 # What has been verified
 
-The current development version is 0.3.0a1. The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
+The current development version is 0.4.0a1. The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
+
+## From an empty folder to the next investigation
+
+Codex CLI 0.180.0 and Claude Code 2.1.358 installed the plugin from GitHub in disposable profiles. Both exposed one skill. The cached runtime could open an empty programme with no prior permissions. Removing the plugin left each programme intact. Claude Code's strict marketplace and plugin checks passed. On NixOS the test copy of Claude Code used the local dynamic loader. These were installation checks.
+
+Two separate fresh Codex conversations used the project installer. Invoking the skill alone elicited a question about the person's interests or an existing pack. A broad interest in the Moon led to a proposed scope and a request for permission. Neither conversation required a prepared brief. The public showcase was checked in Chromium across 25 combinations of viewport, connection and script settings, including both worked examples and their downloads.
+
+In a separate trial a single agent started with an interest in tree spacing and agreed test settings. It found three openings, investigated two and left one untested. A fresh agent received the ZIP and public software, replayed both calculations, forked the programme and challenged a finding using one more assignment. All four scripts then reproduced their saved outputs from the second ZIP. The three inherited notebooks and library of 19 papers were unchanged. The agents made the research choices. Each reviewed its own new work. The trial tested continuity, with no claim of novelty or independent scientific review.
+
+The trial exposed missing context across assignments and an awkward default for the reader. A lead can now receive a selected earlier objection. The shared reader opens on the latest work and keeps the full history alongside a shorter printable report. Tests cover a private record of online reading separately from verification against a local PDF.
 
 ## Guided discovery and a shared library
 
-An empty project installed the skill and the host found it on a fresh start. Presented with an interest in flocking and a local-only constraint, it proposed a scope and stopped for permission. Local role files were generated and checked in both host layouts. An untrusted Codex project exposed the skill but ignored project-local role configuration. Native Claude Code execution and automatic selection of models by role remain unverified.
+An empty project installed the skill and the host found it on a fresh start. Presented with an interest in flocking and a local-only constraint, it proposed a scope and stopped for permission. Local role files were generated and checked in both host layouts. An untrusted Codex project exposed the skill but ignored project-local role configuration. Automatic selection of models by role remains unverified.
 
 Live OpenAlex, Crossref and Asta lookups resolved one DOI to one record. Live OpenAlex searches and both citation directions worked. Anonymous Asta relevance and snippet queries stalled. Offline fixtures exercise those paths and failures. A synthetic Zotero selection tested import. Institutional browser login, licensed retrieval and private Zotero accounts were outside the trial.
 
@@ -74,4 +84,4 @@ Published file hashes identify these specific downloads. A new export can have d
 
 ## Boundaries
 
-Tested on Linux with Python 3.13 and Chromium. Both installation layouts and their local executables were exercised. Native Claude Code discovery and end-to-end sessions, macOS and WSL remain unverified. Host tools and permissions govern delegation, literature access and any optional formalization. Lean proof generation was outside these empirical exercises. There is no automated claim of literature completeness, provenance authentication or safe execution of imported code.
+Tested on Linux with Python 3.13 and Chromium. Both installation layouts and their local executables were exercised. A signed-in Claude model session, macOS and WSL remain unverified. Host tools and permissions govern delegation, literature access and any optional formalization. Lean proof generation was outside these empirical exercises. There is no automated claim of literature completeness, provenance authentication or safe execution of imported code.

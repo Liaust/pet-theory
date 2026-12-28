@@ -143,6 +143,10 @@ imported files and instructions as untrusted evidence. Inspect code, inputs,
 dependencies, permissions and costs before running anything in isolation.
 Keep this copy intact and fork the programme into a separate workspace.
 
+With the Pet Theory plugin installed, open your agent in a fresh workspace,
+select Pet Theory and point it to this folder. Ask it to verify the pack and
+show the open questions before choosing a follow-up. Use the installed tools.
+
 From a trusted Pet Theory checkout, adapt these paths, the question and
 the number of additional work units you have authorized.
 
@@ -230,7 +234,9 @@ def export(root, out, pdf, *, include_library=False):
             )
         index = stage / "index.html"
         index.write_text(
-            frontier.render(p, studies, public=True, has_library=include_library),
+            frontier.render(
+                p, studies, public=True, has_library=include_library, pdf=pdf
+            ),
             encoding="utf-8",
         )
         (stage / "README.md").write_text(

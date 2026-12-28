@@ -152,7 +152,7 @@ def _study(path, study, anchor, public):
     return f'<h3>Evidence</h3>{content}<div class="links">{"".join(links)}</div>'
 
 
-def _detail(path, study, public, targets, children, digests):
+def _detail(path, study, public, targets, children, digests, units):
     def link(key):
         if key in targets:
             return f'<a href="#{targets[key]}">{escape(key)}</a>'
@@ -160,6 +160,9 @@ def _detail(path, study, public, targets, children, digests):
 
     key = path["id"]
     trail = []
+    rounds = path.get("rounds", [])
+    if rounds and (prior := rounds[-1].get("learned_from")) in units:
+        trail.append(f"Uses the review of {link(units[prior])} · unit {int(prior)}")
     if path.get("origin"):
         trail.append("From " + link(path["origin"]))
         if path.get("origin_digest") and path["origin_digest"] != digests.get(
@@ -173,7 +176,6 @@ def _detail(path, study, public, targets, children, digests):
     pivots = f'<p class="pivots">{" &nbsp; / &nbsp; ".join(trail)}</p>' if trail else ""
     worker = f" · {escape(path['worker'])}" if path.get("worker") else ""
     rows = ""
-    rounds = path.get("rounds", [])
     design = rounds[-1].get("design") if rounds else path.get("design")
     if design:
         rows += "".join(
@@ -209,14 +211,14 @@ def _detail(path, study, public, targets, children, digests):
         "exhausted": "We stopped within the scope below. Other approaches may still work.",
     }.get(path["status"])
     return f"""<article id="{targets[key]}" tabindex="-1">
-    <div class="meta"><span>{escape(key)} · Priority {int(path["priority"])}{worker}</span>
+    <div class="path-heading"><div class="meta"><span>{escape(key)} · Priority {int(path["priority"])}{worker}</span>
     {_label(path)}<a class="back" href="#map">↑ Path map</a></div>
-    <h2>{escape(path["question"])}</h2>
+    <h2>{escape(path["question"])}</h2></div>
     <p class="why">{escape(path.get("why", ""))}</p>{pivots}
     {f'<p class="note">{note}</p>' if note else ""}
     <dl>{rows}</dl>
     {_study(path, study, targets[key], public)}
-    <h3>Path decisions</h3>{_timeline(path.get("history", []))}
+    <div class="log"><h3>Path decisions</h3>{_timeline(path.get("history", []))}</div>
     <a class="return" href="#map">↑ Back to the path map</a>
     </article>"""
 
@@ -249,12 +251,18 @@ def _tree(paths, targets, children):
 
 
 def render(
-    program: dict, studies: dict, *, public: bool = False, has_library: bool = False
+    program: dict,
+    studies: dict,
+    *,
+    public: bool = False,
+    has_library: bool = False,
+    pdf: bool = False,
 ) -> str:
     """Return a self-contained HTML tracker. Study files stay beside the page."""
     paths = sorted(program["paths"], key=lambda path: path["priority"])
     targets = {p["id"]: f"path-{i}" for i, p in enumerate(program["paths"])}
     digests = {p["id"]: p.get("digest") for p in paths}
+    units = {r["unit"]: p["id"] for p in paths for r in p.get("rounds", [])}
     children = defaultdict(list)
     counts = Counter(
         {"All": len(paths), "Open": 0, "Held": 0, "Closed": 0, "Candidates": 0}
@@ -267,9 +275,14 @@ def render(
         for name, count in counts.items()
         if count
     )
+    # Open a handoff on the latest work. Keep the path map in research priority order.
+    reading_order = sorted(
+        paths,
+        key=lambda p: -p["rounds"][-1]["unit"] if public and p.get("rounds") else 0,
+    )
     articles = "".join(
-        _detail(p, studies.get(p["id"], {}), public, targets, children, digests)
-        for p in paths
+        _detail(p, studies.get(p["id"], {}), public, targets, children, digests, units)
+        for p in reading_order
     )
     body = (
         f"""<div class="explorer">
@@ -314,7 +327,9 @@ font-src data:; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; base-ur
 <div class="topic"><div class="meta">Research programme <b>{status}</b></div>
 <h1>{interest}</h1>
 <p class="budget"><b>{int(program["used"])} of {int(program["limit"])}</b> work units used · One per assignment</p>
-{'<p class="shelf"><a href="library.html">Explore papers and claims ↗</a></p>' if has_library else ""}</div>
+{'<p class="shelf"><a href="library.html">Explore papers and claims ↗</a></p>' if has_library else ""}
+{'<p class="shelf"><a href="report.pdf">Open report (PDF) ↗</a></p>' if public and pdf else ""}
+<p class="print">See the offline reader for the full decision history.</p></div>
 {mascot}</div>
 <div class="strip">
 {f"<p><b>{heading}</b> {next_step}</p>" if next_step else ""}
@@ -369,7 +384,8 @@ if (map) {
         };
     }
     map.querySelector('.filters').hidden = false;
-    select(filter(buttons[0]));
+    filter(buttons[0]);
+    select(articles[0]);
     addEventListener('hashchange', follow);
     follow();
 }
@@ -433,7 +449,7 @@ h1 {
     font-weight:850; text-wrap:balance; margin:.37em 0;
 }
 .budget {font-size:.92rem}
-.shelf a {font-weight:750;color:var(--blue);text-underline-offset:4px}
+.shelf a {font-weight:750;color:var(--ink);text-underline-offset:4px}
 @media print{.shelf{display:none}}
 .strip {border-bottom:2px solid; justify-content:space-between; padding:1rem 0; gap:2rem}
 .strip p {font-weight:530; max-width:74ch}
@@ -561,7 +577,7 @@ summary:hover,code {color:var(--blue)}
 }
 @media print {
     body {width:auto; color:black; background:white; font-size:10pt}
-    nav,.cover img,.edition label,.links,header a,footer a,.return,.back,a[download] {display:none}
+    nav,.cover img,.edition label,.links,header a,footer a,.return,.back,a[download],.log,#decisions {display:none}
     .print {display:inline!important}
     .explorer,.strip,.cover {display:block; padding:0 0 1em; background:none}
     .edition {max-width:none; display:block; margin-top:1em}
@@ -573,7 +589,8 @@ summary:hover,code {color:var(--blue)}
     details::details-content {content-visibility:visible}
     details,summary {display:block}
     h1,h2,h3,h4,summary,dt {break-after:avoid}
-    .timeline li,.records li {break-inside:avoid}
+    .path-heading,.records li {break-inside:avoid}
+    .path-heading {break-after:avoid}
     dl {display:block}
     dt {padding:.3rem 0}
     dd {border:0; padding:0 0 .3rem}
