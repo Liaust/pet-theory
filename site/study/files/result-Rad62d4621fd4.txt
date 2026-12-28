@@ -1,0 +1,56 @@
+{
+  "station": 280,
+  "place": "Groningen Airport Eelde",
+  "first_date": "1991-01-07",
+  "last_date": "2020-12-27",
+  "timezone": "Europe/Amsterdam",
+  "candidate_weeks": 1564,
+  "complete_weeks": 1564,
+  "excluded_weeks": 0,
+  "expected_hours": 262752,
+  "missing_rh_hours": 0,
+  "day_lengths_hours": {
+    "24": 10888,
+    "23": 30,
+    "25": 30
+  },
+  "weekend": {
+    "days": 3128,
+    "total_mm": 6969.4,
+    "mean_mm_day": 2.228069,
+    "trace_hours": 6878
+  },
+  "weekday": {
+    "days": 7820,
+    "total_mm": 17135.5,
+    "mean_mm_day": 2.19124,
+    "trace_hours": 17800
+  },
+  "difference_mm_day": 0.036829,
+  "bootstrap_95_mm_day": [
+    -0.083459,
+    0.155192
+  ],
+  "bootstrap": {
+    "block": "year of Monday",
+    "seed": 280,
+    "draws": 20000
+  },
+  "direction": "uncertain",
+  "checks": {
+    "hac_lag4_95_mm_day": [
+      -0.144006,
+      0.217663
+    ],
+    "weeks_without_clock_changes": 1504,
+    "without_clock_changes_mm_day": 0.011941,
+    "leave_one_year_out_mm_day": [
+      0.009471,
+      0.062427
+    ],
+    "trace_bounds_mm_day": [
+      -0.076982,
+      0.146771
+    ]
+  }
+}

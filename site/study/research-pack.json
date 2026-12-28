@@ -1,0 +1,316 @@
+{
+  "version": "1.0",
+  "sources": [
+    {
+      "id": "S1",
+      "title": "KNMI hourly weather observations for the Netherlands",
+      "url": "https://www.knmi.nl/nederland-nu/klimatologie/uurgegevens",
+      "locator": "Station 280, Eelde. Files for 1991–2000, 2001–2010 and 2011–2020. See HH, RH and DR in each text header.",
+      "note": "The archives label hours by their end in Universal Time. KNMI warns about changes in stations and observing methods. Exact download links and file checks are in the reproduction guide.",
+      "sha256": "65fc511ea38a59e96592ca1a31ef3017b3c15f13ddf373787ceb9dccba0055b8"
+    },
+    {
+      "id": "S2",
+      "title": "KNMI station and hourly field definitions",
+      "url": "https://daggegevens.knmi.nl/klimatologie/uurgegevens",
+      "locator": "Station 280, Groningen Airport Eelde. Variable descriptions for RH and DR.",
+      "note": "RH measures hourly precipitation in tenths of a millimetre. Code −1 marks less than 0.05 mm. DR measures duration in tenths of an hour.",
+      "sha256": "dde0a292969a9ae1593b35c876bbefdf070c6c5b0ab639ca4e67889131a1a5cf"
+    },
+    {
+      "id": "S3",
+      "title": "I. Arts (2008). Structural time series analysis of meteorological data: In search of weekly cycles in Europe",
+      "url": "https://cdn.knmi.nl/system/data_center_publications/files/000/068/153/original/verslag_ingrid_arts.pdf?1495621055#page=54",
+      "locator": "Printed p. 51, PDF p. 54. Table 7 and the paragraph beneath it for 1946–2006.",
+      "note": "This KNMI-hosted report found statistical evidence of a weekly precipitation cycle at only two stations in that period. It cautioned against generalizing to Europe.",
+      "sha256": "ff750eede5115c63066a031cb3db8b56b4341075ec64e484e26660ce3ed2793c"
+    },
+    {
+      "id": "S4",
+      "title": "C. W. Stjern (2011). Weekly cycles in precipitation and other meteorological variables in a polluted region of Europe",
+      "url": "https://acp.copernicus.org/articles/11/4095/2011/acp-11-4095-2011.pdf#page=6",
+      "locator": "Atmospheric Chemistry and Physics 11, pp. 4095 and 4098–4100, section 4.2 and figure 6. DOI 10.5194/acp-11-4095-2011.",
+      "note": "Across 30 stations near Germany, Poland and Czechia, a weekend peak in the plot did not establish a clear weekly pattern in precipitation amount.",
+      "sha256": "12ff6fe24e1e0c06a5183ec7ef3cfae0bf3ede2c5bd210886ccdfbf9da772a46"
+    },
+    {
+      "id": "S5",
+      "title": "KNMI copyright and reuse notice",
+      "url": "https://www.knmi.nl/copyright",
+      "locator": "Opening CC0 declaration and Hergebruik inhoud.",
+      "note": "Source: KNMI. KNMI had no role in this derived work and does not necessarily endorse its conclusions.",
+      "sha256": "02061d692588d504b67a06d2f157261db68a0998cc9a42add083f0cb219271f5"
+    }
+  ],
+  "tests": [
+    {
+      "id": "T1",
+      "hypothesis": "At Eelde, Saturday and Sunday average more precipitation per day than Monday through Friday.",
+      "method": "Compare local daily amounts within each complete week. Resample whole years of weeks 20,000 times, with each week assigned to the year of its Monday. Require the approximate 95% interval to lie above zero to support the hypothesis.",
+      "command": "python3 analyze.py",
+      "status": "inconclusive",
+      "evidence": [
+        "S1",
+        "S2",
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "Rad62d4621fd4"
+      ],
+      "receipt": {
+        "exit": 0,
+        "python": "3.13.15",
+        "output": "Rad62d4621fd4",
+        "inputs": [
+          "S1",
+          "S2",
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5"
+        ]
+      },
+      "result": "The difference was +0.037 mm per day, with a 95% interval of −0.083 to +0.155. A second interval allowing for dependence through four weeks was −0.144 to +0.218. The direction is uncertain."
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "Weekend days at Eelde averaged 2.228 mm of precipitation and weekdays 2.191 mm in the full weeks of 1991–2020.",
+      "status": "supported",
+      "evidence": [
+        "S1",
+        "S2",
+        "A1",
+        "A2",
+        "T1"
+      ],
+      "limits": "A description of the observed period, counting trace precipitation as zero."
+    },
+    {
+      "id": "C2",
+      "text": "Weekend days generally receive more precipitation than weekdays at Eelde.",
+      "status": "inconclusive",
+      "evidence": [
+        "T1",
+        "A2"
+      ],
+      "limits": "The approximate 95% interval spans −0.083 to +0.155 mm per day. A small effect in either direction remains plausible."
+    },
+    {
+      "id": "C3",
+      "text": "All 1,564 full local weeks had a precipitation amount for every expected hour.",
+      "status": "supported",
+      "evidence": [
+        "S1",
+        "A1",
+        "A3"
+      ],
+      "limits": "Completeness refers to the published files. KNMI may have corrected or supplemented measurements."
+    },
+    {
+      "id": "C4",
+      "text": "Earlier European work shows why a visible weekly pattern needs an uncertainty check.",
+      "status": "supported",
+      "evidence": [
+        "S3",
+        "S4"
+      ],
+      "limits": "These studies cover different areas and do not determine the answer for Eelde."
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "A1",
+      "path": "files/daily.csv",
+      "description": "Derived daily series with amount and duration",
+      "sha256": "68670cdb88a518704f1183cbf7e00ade02aad546a8391fe6ee448a7a40841468"
+    },
+    {
+      "id": "A2",
+      "path": "files/analyze.py",
+      "description": "Reproduce the precipitation comparison offline",
+      "sha256": "65f4882ef3ea6f79dd49b771ff493eb2aaa3ddd58f2dd52b4da4a9c6137d3f7d"
+    },
+    {
+      "id": "A3",
+      "path": "files/rebuild.py",
+      "description": "Rebuild from the three KNMI archives",
+      "sha256": "b63ba4ee5a9f0b5d53b4714a925e19bba45564ca199c35bede881e5b9a5f6513"
+    },
+    {
+      "id": "A4",
+      "path": "files/README.md",
+      "description": "Reproduction guide and field definitions",
+      "sha256": "e84e5336fe5e24f84e54c83f3c2add26346a8ba3a4f3ee5fad8864697d14d516"
+    },
+    {
+      "id": "A5",
+      "path": "files/protocol.md",
+      "description": "Analysis plan recorded before the original comparison",
+      "sha256": "ee34520bcb94a552515fd22c97737e1e8fdae06d94cd8a20a1210619077d4457"
+    },
+    {
+      "id": "Rad62d4621fd4",
+      "path": "files/result-Rad62d4621fd4.txt",
+      "description": "Standard output of T1",
+      "sha256": "9a3a161cea7677f5bfcef5f61123d3a6f08d68f2b6243c7f256bcdac13cde02b"
+    }
+  ],
+  "links": [],
+  "history": [
+    {
+      "event": "Opened",
+      "detail": "Does it rain more on weekends in Groningen?",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "add",
+      "detail": "sources S1, S2, S3, S4, S5",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "pin",
+      "detail": "S1",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "pin",
+      "detail": "S2",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "pin",
+      "detail": "S3",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "pin",
+      "detail": "S4",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "pin",
+      "detail": "S5",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "asset",
+      "detail": "A1 / files/daily.csv",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "asset",
+      "detail": "A2 / files/analyze.py",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "asset",
+      "detail": "A3 / files/rebuild.py",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "asset",
+      "detail": "A4 / files/README.md",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "asset",
+      "detail": "A5 / files/protocol.md",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "Next",
+      "detail": "Replay the earlier field calculation against these fixed inputs. Check the original result before interpretation.",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "add",
+      "detail": "tests T1",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "Started T1",
+      "detail": "python3 analyze.py",
+      "time": "2026-12-28T16:26:12+00:00"
+    },
+    {
+      "event": "T1 ran",
+      "detail": "Exit 0. Interpret the output separately from execution status.",
+      "time": "2026-12-28T16:26:13+00:00"
+    },
+    {
+      "event": "conclude",
+      "detail": "T1 / inconclusive",
+      "time": "2026-12-28T16:26:13+00:00"
+    },
+    {
+      "event": "add",
+      "detail": "claims C1, C2, C3, C4",
+      "time": "2026-12-28T16:26:13+00:00"
+    },
+    {
+      "event": "add",
+      "detail": "paper",
+      "time": "2026-12-28T16:26:13+00:00"
+    },
+    {
+      "event": "omit",
+      "detail": "Full text of cited publications and raw station archives are not bundled. Follow the source URLs and rebuild instructions.",
+      "time": "2026-12-28T16:26:13+00:00"
+    },
+    {
+      "event": "rights",
+      "detail": "Source observations from KNMI under CC0, subject to the reuse notice [S5]. Study code and original text under Apache-2.0. Cited works retain their own rights.",
+      "time": "2026-12-28T16:26:13+00:00"
+    },
+    {
+      "event": "Next",
+      "detail": "Does the result hold for precipitation duration per day? Keep complete weeks, compare the two intervals and preserve the original.",
+      "time": "2026-12-28T16:26:13+00:00"
+    }
+  ],
+  "omissions": [
+    "Full text of cited publications and raw station archives are not bundled. Follow the source URLs and rebuild instructions."
+  ],
+  "rights": "Source observations from KNMI under CC0, subject to the reuse notice [S5]. Study code and original text under Apache-2.0. Cited works retain their own rights.",
+  "id": "917ddfd32ad1430c86e61a5070370bb4",
+  "question": "Does it rain more on weekends in Groningen?",
+  "paper": {
+    "title": "Does it rain more on weekends in Groningen?",
+    "authors": [
+      "Codex"
+    ],
+    "abstract": "At Groningen Airport Eelde, weekend days averaged 2.23 mm of precipitation and weekdays 2.19 mm across 1,564 weeks in 1991–2020. The estimated difference was 0.04 mm per day. The uncertainty range runs from 0.08 mm less to 0.16 mm more on weekends. These records give no clear evidence of wetter weekends. [T1]",
+    "sections": [
+      {
+        "title": "What counts as more rain?",
+        "body": "A brief downpour can deliver more water than a day of drizzle. We asked how much water fell per day, counting dry days too. The Royal Netherlands Meteorological Institute (KNMI) records precipitation at Groningen Airport Eelde, including snow. We used that station as a proxy for Groningen. [S1, S2]\n\nEarlier studies give reason to check how much a small difference means. A European report found evidence of a weekly precipitation cycle at only two stations in 1946–2006. In another region, a weekend peak appeared in a graph but failed statistical checks. [S3, S4]"
+      },
+      {
+        "title": "Two weekend days against five weekdays",
+        "body": "We compared Saturday and Sunday with Monday through Friday in the same week. Dividing by two and five respectively gives each group a daily average. Matching weeks keeps winter weekdays and winter weekends in the same proportion. [T1]\n\nThe archive labels each hour by its end in Universal Time. We assigned it to the Dutch date when it began. The first full week started on 7 January 1991 and the last ended on 27 December 2020. All 262,752 expected hours had an amount. We counted traces below 0.05 mm as zero. [A1, A3]"
+      },
+      {
+        "title": "How much could the answer vary?",
+        "body": "The 3,128 weekend days averaged 2.228 mm. The 7,820 weekdays averaged 2.191 mm. That puts weekends ahead by 0.037 mm per day. [T1]\n\nOne storm can stretch from Friday through Monday. To keep such runs of weather together, we drew whole years of weeks at random, with repeats, and repeated the comparison 20,000 times. The middle 95% of estimates ran from −0.083 to +0.155 mm per day. Both drier and wetter weekends fit the data. [A2, T1]"
+      },
+      {
+        "title": "What could change the result?",
+        "body": "Dropping each year in turn left differences between +0.009 and +0.062 mm per day. Removing all weeks when the clocks changed gave +0.012 mm. A second calculation allowing for links between weeks up to four weeks apart gave a wider 95% interval, from −0.144 to +0.218 mm per day. [T1]\n\nEven the sign of the small observed difference depends on how much fell in trace hours. Assigning every weekday trace its upper limit and every weekend trace zero would put weekdays ahead. This deliberately extreme assumption tests the limits of the measurements. [S2, T1]"
+      }
+    ],
+    "limitations": [
+      "One airport gauge cannot settle conditions in every neighbourhood or distinguish liquid rain from all other precipitation in this analysis.",
+      "The interval treats 30 years as roughly independent and comparable. It cannot account for every change in instruments or data corrections. [S1]",
+      "Source: KNMI. KNMI was not involved in this work and does not necessarily endorse its conclusions. [S5]"
+    ],
+    "questions": [
+      "Did precipitation last longer on weekends, even if the total amount was similar?",
+      "Would a gauge in central Groningen give the same answer?"
+    ]
+  }
+}

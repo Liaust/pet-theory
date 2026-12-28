@@ -1,0 +1,48 @@
+{
+  "baseline_manifest_sha256": "04d6344afa18377eb90e33abc70f3579af8d01b244b66d7b8ee9fe032d26de15",
+  "daily_csv_sha256": "68670cdb88a518704f1183cbf7e00ade02aad546a8391fe6ee448a7a40841468",
+  "station": 280,
+  "field": "DR",
+  "unit": "minutes per local day",
+  "first_date": "1991-01-07",
+  "last_date": "2020-12-27",
+  "expected_hours": 262752,
+  "missing_dr_hours": 0,
+  "candidate_weeks": 1564,
+  "excluded_weeks": 0,
+  "complete_weeks": 1564,
+  "weekend": {
+    "days": 3128,
+    "minutes": 354852,
+    "mean": 113.443734
+  },
+  "weekday": {
+    "days": 7820,
+    "minutes": 881580,
+    "mean": 112.734015
+  },
+  "weekend_minus_weekday": 0.709719,
+  "bootstrap": {
+    "block": "year of Monday",
+    "seed": 280,
+    "draws": 20000,
+    "years": 30,
+    "interval_95": [
+      -4.710942,
+      6.40716
+    ]
+  },
+  "direction": "uncertain",
+  "checks": {
+    "bartlett_lag4_95": [
+      -6.192044,
+      7.611481
+    ],
+    "weeks_without_clock_changes": 1504,
+    "without_clock_changes": -0.039096,
+    "leave_one_year_out_range": [
+      -0.943651,
+      1.686111
+    ]
+  }
+}
