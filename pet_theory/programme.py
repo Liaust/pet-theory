@@ -688,6 +688,40 @@ def summary(p, studies):
     return result
 
 
+def recovery(root, p, row, study):
+    """Reconstruct an open unit from its notebook without issuing a new brief."""
+    from .driver import live
+
+    assignment = row["rounds"][-1]
+    folder = root / "paths" / row["id"]
+    fresh = ids(study) - set(assignment["inputs"])
+    pending = [
+        dict(id=t["id"], status=status)
+        for status in ("running", "ran", "planned")
+        for t in study["tests"]
+        if t["status"] == status
+    ]
+    return dict(
+        id=row["id"],
+        unit=assignment["unit"],
+        worker=assignment["worker"],
+        started=assignment["start"],
+        study_locked=live(folder / "private", "lock"),
+        question=row["question"],
+        design=assignment.get("design"),
+        related_review=directions.related_review(p, assignment),
+        previous_review=row["review"],
+        next=row["next"],
+        last_notebook_checkpoint=next(
+            (h for h in reversed(study["history"]) if h["event"] == "Next"), None
+        ),
+        fresh_ids=sorted(fresh)[:10],
+        fresh_count=len(fresh),
+        pending=pending[:10],
+        pending_count=len(pending),
+    )
+
+
 def register(cmd):
     start = cmd("discover", "start an open research programme", "interest")
     start.add_argument(
@@ -1003,6 +1037,12 @@ def command(args, root, locked):
                 from .evidence import allowance
 
                 result.update(permissions=profile, driver=host, used=p["used"])
+                if result["assigned"]:
+                    start = args.offset
+                    result["recovery"] = [
+                        recovery(root, p, find(p["paths"], key), studies[key])
+                        for key in result["assigned"][start : start + args.limit]
+                    ]
                 if profile:
                     result["allowance"] = allowance(root, profile)
             if profile and (
@@ -1080,8 +1120,17 @@ def command(args, root, locked):
                 if host_state["status"] in ("failed", "uncertain"):
                     result["ready"] = []
                     result["next"] = (
-                        "Inspect the last host turn and reconcile after confirming it "
-                        "is idle. Check pending assignments separately."
+                        "Inspect the last host turn and weigh --turn. Confirm the host "
+                        "and calculations are idle before using reconcile. Settle each "
+                        "assigned unit separately."
+                    )
+                    p = dict(p, next=result["next"])
+                elif host_state["status"] == "running":
+                    result["ready"] = []
+                    result["next"] = (
+                        "Stop requested. Wait for the current host to return."
+                        if host_state["halt"]
+                        else "Host turn active. Inspect its progress without dispatching more work."
                     )
                     p = dict(p, next=result["next"])
             if lock_fd is not None:

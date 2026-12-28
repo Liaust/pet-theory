@@ -1,5 +1,6 @@
 """Integration with an operator-provided host, without a model or network."""
 
+import fcntl
 import json
 from pathlib import Path
 import subprocess
@@ -66,8 +67,12 @@ class DriverTest(unittest.TestCase):
         self.assertEqual(receipt["status"], "failed")
 
     def test_driver_handover(self):
-        self.drive("""
+        self.drive(f"""
 p=json.loads((root/'programme.json').read_text())
+state=json.loads(subprocess.check_output({PT!r}+['weigh', root, '--turn']))
+assert state['driver']['turns_after'] == (4 if not p['paths'] else 3-p['used'])
+status=json.loads(subprocess.check_output({PT!r}+['resume', root]))
+assert status['ready'] == [] and 'active' in status['next']
 if not p['paths']:
     call('path',root,'X','Question','--why','Look for a counterexample')
 elif p['used']==0:
@@ -81,7 +86,72 @@ else:
         status = json.loads(self.call("resume", self.root))
         self.assertEqual(status["paths"][0]["status"], "blocked")
         self.assertEqual(status["driver"]["status"], "completed")
+        self.assertNotIn("turns_after", status["driver"])
         self.assertEqual(len(list((self.root / "private/turns").iterdir())), 3)
+
+    def test_driver_needs_a_current_profile_even_in_legacy_workspaces(self):
+        manifest = self.root / "programme.json"
+        data = json.loads(manifest.read_text())
+        data.pop("guided")
+        manifest.write_text(json.dumps(data))
+        (self.root / "private/onboarding.json").unlink()
+        self.assertIn("approved profile", self.drive("pass", ok=False))
+        self.assertFalse((self.root / "private/turns").exists())
+
+    def test_profile_removed_between_turns_stops_before_another_host(self):
+        message = self.drive(
+            """
+call('path',root,'X','Question','--why','Look for a counterexample')
+(root/'private/onboarding.json').unlink()
+""",
+            ok=False,
+        )
+        self.assertIn("Permissions changed", message)
+        self.assertEqual(len(list((self.root / "private/turns").iterdir())), 1)
+
+    def test_reconciliation_checks_assigned_notebooks_after_the_host_exits(self):
+        self.drive(
+            """
+call('path',root,'A','Question','--why','Test a prediction','--rival','Clock drift',
+     '--test','Check sunrise','--stop-if','Both clocks agree')
+call('take',root,'A','counter')
+folder=root/'paths/A'
+source=root/'private/data.json'
+source.write_text(json.dumps(dict(id='S',title='Clock',locator='p. 1',note='Time')))
+call('--unit','1','add',folder,'sources',source)
+source.write_text(json.dumps(dict(id='T',hypothesis='Drift',method='Recheck',
+                                  status='planned',command='Hand check',evidence=['S'])))
+call('--unit','1','add',folder,'tests',source)
+call('--unit','1','checkpoint',folder,'Check sunrise tomorrow')
+sys.exit(8)
+""",
+            ok=False,
+        )
+        receipt = self.root / "private/driver.json"
+        before = receipt.read_bytes()
+        with (self.root / "paths/A/private/lock").open("a") as child:
+            fcntl.flock(child, fcntl.LOCK_EX)
+            state = json.loads(self.call("weigh", self.root, "--turn"))
+            self.assertEqual((state["step"], state["units_left"]), ("reconcile", 0))
+            (unit,) = state["recovery"]
+            self.assertTrue(unit["study_locked"])
+            self.assertEqual((unit["unit"], unit["worker"]), (1, "counter"))
+            self.assertEqual(unit["design"]["rival"], "Clock drift")
+            self.assertEqual(unit["fresh_ids"], ["S", "T"])
+            self.assertEqual(unit["pending"], [dict(id="T", status="planned")])
+            self.assertEqual(
+                unit["last_notebook_checkpoint"]["detail"], "Check sunrise tomorrow"
+            )
+            message = self.call(
+                "reconcile", self.root, "Premature", "--confirmed-idle", ok=False
+            )
+            self.assertIn("still active", message)
+            self.assertEqual(receipt.read_bytes(), before)
+        self.call("reconcile", self.root, "Checked all processes", "--confirmed-idle")
+        self.assertIn("assignments", self.drive("pass", ok=False))
+        state = json.loads(self.call("weigh", self.root, "--turn"))
+        self.assertFalse(state["recovery"][0]["study_locked"])
+        self.assertEqual(state["used"], 1)
 
     def test_no_progress_or_failure_needs_reconciliation(self):
         for command in ("pass", "sys.exit(8)", "call('halt',root)\nsys.exit(8)"):
