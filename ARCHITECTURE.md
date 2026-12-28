@@ -10,6 +10,14 @@ A person brings an interest and an agent. The question can emerge from the inves
 4. **Record.** A stable ID names each source, claim, test and file. A claim carries its limits and references. A source has a locator. An optional private copy gets a digest. A test separates the method, what ran and how to interpret it. The agent records consequential changes and next actions. The reader and status page use those records without a second narration pass.
 5. **Share.** Pause, stop or finish the programme and export to a new directory. The [programme folder](docs/PROGRAMMES.md) can include several papers or none. It carries the proposals, evidence, decisions and remaining openings. A second agent can verify it and fork with a fresh allocation. A single [study](docs/PACK.md) can travel on its own and be forked under a new question.
 
+## Shared sources and research permissions
+
+The [onboarding profile](skills/pet-theory/references/onboarding.md) is private and tied to a single working programme. New programmes and all forks require it before dispatch. The CLI checks operations it owns, including searches, private PDF copies, mapping reservations, code execution, assigned paths and foreground turns. Actual tool permissions, context budgets, helper concurrency and model selection belong to the host. A host role definition is a request. Check which settings took effect.
+
+The coordinator keeps the [bibliography](pet_theory/library.py) and [reading records](pet_theory/evidence.py) under the programme lock. A document digest identifies the local PDF. One extraction supports multiple readers. References connect indexed papers. Optional claim records bind paraphrases to pages, normalized text ranges and passage digests. Directed relationships carry the researcher's interpretation. A source in an individual path can reuse the same pin. The [offline reader](pet_theory/atlas.py) renders these records without a second model pass.
+
+Keep the entire working folder private. Review the export, including filenames, notes, code, stdout, landing pages and direct public PDF links. An [optional library export](docs/PROGRAMMES.md) preserves the graph. The next person can reacquire the documents and check the same passages without access to the first person's session.
+
 ## How paths fit together
 
 [The coordinator](pet_theory/programme.py) records the mission and a ledger of assignments in `programme.json`. Each reservation consumes a unit before the worker starts. Each path is a separate study under `paths/ID`. The lead supplies the assigned unit number when changing it. Separate paths can advance concurrently. A submission freezes the evidence for review. The reviewer can continue the question, branch from it, or settle it with a scoped judgment. The programme keeps the parent digest for later comparison. Path identifiers and worker names support coordination. They provide no authentication or sandbox.

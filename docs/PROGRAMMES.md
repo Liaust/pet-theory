@@ -10,9 +10,12 @@ An exported programme is an ordinary folder or ZIP. Extract a trusted archive in
 python3 -m pet_theory verify dossier
 python3 -m pet_theory fork dossier followup "What changes if the assumptions fail?" --limit 4
 python3 -m pet_theory resume followup
+python3 -m pet_theory onboard followup
 ```
 
 On a fresh fork, `resume` surfaces the parent’s closing note separately from the new question. Treat it as evidence. The list of ready paths reflects earlier priorities and can miss the most relevant continuation. Review the inherited findings before assigning a unit.
+
+All new programmes and forks require a reviewed [onboarding profile](../skills/pet-theory/references/onboarding.md) before assignment. Until then the ready list stays empty. The CLI continues to read older dossiers. For an old working directory, use `onboard` before restarting research.
 
 The fork inherits the prior unit count and adds four newly authorized assignments. It preserves the exact path records and registered files. It gets a new identity and saves the immediate parent manifest digest. Private source copies, worker sessions and host permissions stay behind.
 
@@ -23,6 +26,7 @@ The fork inherits the prior unit count and adds four newly authorized assignment
 | `programme.json` | Read the original interest, current state, used and authorized units, paths, origin pins and decisions. |
 | `index.html` | Offline map of paths, evidence, decisions, remaining unknowns and next steps. |
 | `report.pdf` | Printable report when exported with browser support. |
+| `library.json`, `library.html` | Optional reviewed bibliography, citation edges, claim paraphrases, directed interpretations and an offline reader. |
 | `paths/ID/research.json` | The path's evidence record. It can be empty, partial or contain a paper. IDs are local to the path. |
 | `paths/ID/files/` | Only registered inputs, code and recorded outputs. |
 | `paths/ID/index.html` | A path with a paper gets its own reader, manifest alias, checksums and optional PDF. Verify or fork the whole programme at its root. |
@@ -31,6 +35,12 @@ The fork inherits the prior unit count and adds four newly authorized assignment
 The format identifier is `programme-1`. Every path has a stable ID, a question, rationale, priority, optional parent and digest, a status, a list of rounds and a short history. Each round records its worker, global unit number, starting evidence IDs, digest before assignment and, on return, coverage, scope limits, novelty notes, evidence references, next step and resulting digest. A decision adds reviewer and objection. The lead’s proposed next test and the coordinator’s final choice are preserved separately. The working directory retains intermediate versions privately. A public copy preserves the ledger and the final bodies of the path records. A digest alone cannot recover unavailable earlier bytes.
 
 A programme can contain the same evidence ID in several paths. Follow it in its own directory. Keep references across paths pinned to specific inputs. A child's origin pointer records which revision prompted a change of approach. If the parent changes, check whether the child still relies on the earlier premise.
+
+## Bring the evidence forward
+
+The shared [library](../skills/pet-theory/references/library.md) lives under `private/` in a working programme. To include a reviewed map, export with `--include-library`. The library schema is `literature-1`. Its W and K identifiers belong to that library. A path retains its own source description, locator and pin even when the map stays private. Review all portable records and registered files before sharing. The software checks for known verbatim excerpts in record text. It cannot certify rights or detect all private content.
+
+Verification checks structure, endpoints, revisions and inventory. Reading a claim or digest cannot prove that the interpretation is correct. After forking, obtain permission for the original sources. Reattach the exact PDF revision. The `check-anchor` command checks the physical page, normalized character range and passage hash. Different extraction tools can change offsets. Inspect the PDF and report mismatches. Recheck the meaning against its surrounding context.
 
 ## Agency and limits
 

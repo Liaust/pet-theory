@@ -20,6 +20,16 @@ From a reviewed clone, run `python3 -I install.py --host codex --project /path/t
 
 Your agent supplies research tools, model access and judgment. Pet Theory installs no background service. Review generated code before running it.
 
+## What goes into a first pass?
+
+Your agent will [propose a scope](skills/pet-theory/references/onboarding.md) before research starts. A reasonable first pass is one agent, public search and up to three private PDFs. You can stay local, select a Zotero collection, offer library access through a browser or assemble a team. Choose the reasoning effort and model for each role where your host allows it.
+
+The [shared library](skills/pet-theory/references/library.md) remembers which paths used each paper. Explore references and citations, then decide whether a disagreement warrants a closer read. The agent can estimate how much text it would need to read, show you the tradeoff and map individual claims **only with your approval**. This can take substantial tokens.
+
+Open the two maps from the local tracker. One shows the research paths. The other shows which papers cite each other and how specific claims support, qualify or challenge one another. Each mapped claim points back to an exact page. You can release the reviewed map with the programme. PDFs, private excerpts and permissions stay local.
+
+[Available sources and access choices](skills/pet-theory/references/access.md) · [Reading experiment](docs/READING.md)
+
 ## How long can it work?
 
 Choose an allocation and let the coordinator move from experiment to review to the next direction. Independent path leads can work concurrently where the host permits. The programme survives context changes as files. Reopen it with your agent or use the optional [foreground driver](skills/pet-theory/references/continuity.md) for a bounded sequence of fresh agent processes.

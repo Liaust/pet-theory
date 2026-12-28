@@ -1,6 +1,16 @@
 # What has been verified
 
-The current development version is 0.2.0a1. The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
+The current development version is 0.3.0a1. The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
+
+## Guided discovery and a shared library
+
+An empty project installed the skill and the host found it on a fresh start. Presented with an interest in flocking and a local-only constraint, it proposed a scope and stopped for permission. Local role files were generated and checked in both host layouts. An untrusted Codex project exposed the skill but ignored project-local role configuration. Native Claude Code execution and automatic selection of models by role remain unverified.
+
+Live OpenAlex, Crossref and Asta lookups resolved one DOI to one record. Live OpenAlex searches and both citation directions worked. Anonymous Asta relevance and snippet queries stalled. Offline fixtures exercise those paths and failures. A synthetic Zotero selection tested import. Institutional browser login, licensed retrieval and private Zotero accounts were outside the trial.
+
+An interest in phantom traffic jams led to eight indexed papers, eight citations, two public PDFs, four checked claims, three comparisons and two tested directions. The original report stopped without claiming a discovery. A fresh agent working from the ZIP and a new clone checked all four passages after retrieving the sources independently, replayed the second calculation and tried a different comparison. See the [reading experiment](READING.md) for what selective reading preserved and missed.
+
+The test suite covers permission denial, limits, stale assignments, repeated imports, wrong pages, changed documents, private excerpts in public fields, omitted libraries, ZIP transfer, reattachment and fresh permissions after a fork. The offline library also underwent a browser check with 1,000 works and 1,000 claims.
 
 ## Discovery from an interest
 
