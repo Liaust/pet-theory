@@ -10,6 +10,18 @@ Follow the investigation in a local path map. Take home the evidence, code, test
 
 [Set up your agent](SETUP.md) · [Explore a field](docs/PROGRAMMES.md) · [Read a paper](site/study/paper.pdf) · [Take the study](https://raw.githubusercontent.com/Liaust/pet-theory/main/site/study.zip)
 
+## Start in an empty folder
+
+Have Node, npm, Git and Python 3.11+? Run the [terminal installer](SETUP.md#terminal-setup) in your research folder.
+
+```sh
+npx github:Liaust/pet-theory
+```
+
+Choose Codex, Claude Code or both. Bring a curiosity or leave it blank. Reviewer 2 will show you the settings before anything is saved. Your agent can change them later. No research runs during installation.
+
+Try **Forced Novelty** to keep looking past familiar answers. The agent has to design a test, face a skeptic, compare the closest work and get an independent recheck before reporting a candidate. If the search runs out of room, take home the paths that failed and what remains worth trying. No guarantee of priority.
+
 ## Start in your agent
 
 Install the plugin for [Codex](SETUP.md#codex-cli) or [Claude Code](SETUP.md#claude-code). Open an empty folder in your agent and select Pet Theory. It will ask what you're curious about. You can also give it a pack to continue. The whole conversation happens there, including setup and decisions about cost and access.
@@ -32,6 +44,8 @@ The [single-project installer](SETUP.md#install-in-one-project) also works witho
 Your agent supplies research tools, model access and judgment. Pet Theory installs no background service. Review generated code before running it.
 
 ## From an objection to a paper
+
+Ask for a [LaTeX preprint](skills/pet-theory/references/scientific-writing.md) for people and a [research pack](docs/PROGRAMMES.md#the-folder) for the next investigator. The pack works offline. An agent can start with `pack.json` and follow a claim to the exact notebook, source, test and decision. No registry account required.
 
 When a result looks promising, a separate reviewer can [challenge one submission](skills/pet-theory/references/challenge.md). Your agent can then [write a paper](skills/pet-theory/references/manuscript.md) across the reviewed paths. Follow a claim to its test, sources, files and objections. The complete report also preserves what failed and what was left open. A new agent can start with those questions, even on a different machine.
 

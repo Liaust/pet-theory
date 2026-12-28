@@ -1,5 +1,23 @@
 # Agree on a first pass
 
+## Pick up terminal setup
+
+If the research project has a local setup, use `pt setup . --show`. Run it from the project root. For a received pack verify and fork separately. Read settings only from the user's trusted working project.
+
+- **Ready** means a particular programme has been created. Use its folder name in place of `lab`. Check `pt resume lab`, `pt onboard lab`, `pt team lab` and `pt weigh lab --turn`. Honor the existing scope. When access is off, offer a concrete bounded pass before using external services. If the person chose to stay local, stay local.
+- **Pending** means suggestions only. Ask for the missing curiosity, then summarize the saved permissions, costs and limits. With agreement, run `pt setup . --start "their topic" --confirm`. To revise first, use a complete copy of `suggestions` with the reviewed changes and `pt setup . --config /private/path/choices.json`. Empty `interest` keeps it pending. The installed skill never installs another host. Remove temporary copies of preferences you created when finished.
+- **New** means no project pointer. Check for an existing programme. Otherwise offer the conversational pass below. A person who prefers the terminal can run the installed script with `setup .` in a terminal. `pt setup . --template` shows the shared shape for an agent handling a new setup on their behalf. Never drive an interactive prompt with invented answers.
+
+The local pointer is `.pet-theory/setup.json`. The active profile lives in the programme. To change one setting after agreement, write the requested top-level changes, such as `{"objective":"discover","output":"preprint"}`, to a fresh private file. Use `pt onboard lab lab/private/change.json --patch`, check `current`, then `pt weigh lab --turn`. Arrays and nested objects are replaced in full. Change coupled fields together. Stop affected work immediately on revocation and settle live workers before applying edits. The assignment limit is separate from the profile. Never bypass it by starting another lab.
+
+## Choose how to investigate
+
+`objective` can be `explore` (map possibilities), `test` (try to falsify a hunch), `answer` (established answers count), or `discover` ([Forced Novelty](novelty.md)). `output` is `reader` or `preprint`. The latter adds a LaTeX edition when a paper is warranted. `institution_hint` only asks to revisit [library access](institutional-access.md) if useful.
+
+Offer optional habits when they suit the question. Select zero or more in `options`. `kill-darlings` leads with the strongest failure case. `rabbit-holes` permits a related detour with a return condition. `outsider` borrows another field's method. `parallel` asks independent leads to work blind to one another. `reviewer-2` asks for an extra adversarial read. `trust-nothing` reconstructs a pivotal calculation by another method. These are instructions for the agent, never extra access, staffing or budget. If an option cannot be carried out, tell the person which check is missing.
+
+## Start in conversation
+
 Start in the installed agent. The coordinator handles the files. If the person only invoked the plugin, ask for a broad interest, hunch, specific question or an existing pack. Keep setup conversational. Check what the host offers locally without probing accounts, running research code or sending queries. For an existing folder inspect its state first. For a fresh project offer the scope below and agree a folder and allocation before running the example commands.
 
 ```sh

@@ -167,6 +167,16 @@ class _Reader:
         ):
             if paper[key]:
                 chunks.append(f"<h3>{title}</h3>{self.listing(paper[key])}")
+        if self.pack.get("formal"):
+            chunks.append(
+                "<h3>Formalization</h3><p>Coverage reported by the authors. Export does not run Lean.</p>"
+            )
+            for row in self.pack["formal"]:
+                chunks.append(
+                    f"<p>{self.cite(row['claim'])} · <code>{escape(row['declaration'])}</code> "
+                    f"{self.cite(row['artifact'])} · {escape(row['coverage'])} coverage. "
+                    f"{escape(row['limits'])}</p>"
+                )
         return "".join(chunks)
 
     def record(self, item: dict, body: str) -> str:
@@ -264,6 +274,21 @@ class _Reader:
                         ("prior_work", "Prior work"),
                     ):
                         lines.append(f"<p><b>{label}</b> {escape(note[field])}</p>")
+                if note := r.get("novelty_check"):
+                    lines.append(
+                        f"<p><b>Closest work</b> {self.cite(key + ':' + note['nearest'])} · "
+                        f"{escape(note['scope'])}</p>"
+                    )
+                    for field, label in (
+                        ("difference", "Difference"),
+                        ("importance", "Why it matters"),
+                        ("limits", "Search limits"),
+                    ):
+                        lines.append(f"<p><b>{label}</b> {escape(note[field])}</p>")
+                    lines.append(
+                        f"<p><b>Independent check</b> {self.cite(key + ':' + note['replication'])} "
+                        f"{escape(note['method'])} {escape(note['finding'])} {escape(note['comparison'])}</p>"
+                    )
                 lines.append(f"<p><b>Still open</b> {escape(r['remaining'])}</p>")
             items.append(
                 "<article><div></div><div>" + "".join(lines) + "</div></article>"

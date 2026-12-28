@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 
 from . import evidence, model, release
-from .model import check, dump, fields
+from .model import check, dump, fields, text
 
 OUTCOMES = ("survives", "narrower", "fails", "known", "unresolved")
 
@@ -63,21 +63,27 @@ def packet(root, row, study, unit, out):
     )
 
 
-def examined(study, r):
-    """IDs covered by a surviving challenge, with a specific new test and source."""
+def examined(study, r, *, source=None, test=None):
+    """Return challenged claims, optionally restricted to one prior source and test."""
     note = r.get("challenge")
     if not note or note["outcome"] != "survives":
         return set()
     ids = set(note["evidence"])
-    sources = {s["id"] for s in study["sources"] if s["id"] in ids}
+    sources = {
+        s["id"]
+        for s in study["sources"]
+        if s["id"] in ids and (source is None or s["id"] == source)
+    }
     if not sources:
         return set()
     tests = {
         t["id"]
         for t in study["tests"]
         if t["id"] in ids
+        and (test is None or t["id"] == test)
         and t["id"] not in r["inputs"]
         and t["status"] in ("supported", "observed", "contradicted")
+        and text(t.get("result"))
     }
     return {
         c["id"]
@@ -91,6 +97,16 @@ def examined(study, r):
     }
 
 
+def check_submission(note, path, r, label):
+    check(
+        type(note.get("unit")) is int
+        and note["unit"] == r["unit"]
+        and note["path"] == path
+        and note["digest"] == r["after"],
+        f"{label} is for a different path, unit or submission",
+    )
+
+
 def validate(note, path, r, study, rounds, verdict):
     fields(
         note,
@@ -98,19 +114,14 @@ def validate(note, path, r, study, rounds, verdict):
         "evidence",
         "unit",
     )
-    check(
-        type(note.get("unit")) is int
-        and note["unit"] == r["unit"]
-        and note["path"] == path
-        and note["digest"] == r["after"],
-        "Challenge is for a different path, unit or submission",
-    )
+    check_submission(note, path, r, "Challenge")
     check(note["outcome"] in OUTCOMES, "Choose one of " + ", ".join(OUTCOMES))
     check(
         note["reviewer"].strip().casefold()
         not in {prev["worker"].strip().casefold() for prev in rounds},
         "Ask a separate reviewer or record a self-review with --by and --review",
     )
+    check(all(map(text, note["evidence"])), "Expected evidence IDs")
     ids = set(note["evidence"])
     check(
         ids and len(ids) == len(note["evidence"]) and ids <= set(r["evidence"]),

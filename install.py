@@ -19,17 +19,21 @@ def fingerprint(folder):
     }
 
 
-def install(project, host):
-    if sys.version_info < (3, 11) or sys.platform == "win32":
-        raise SystemExit("Use Python 3.11+ on Linux, macOS or WSL.")
+def destination(project, host):
     target = project.resolve()
     for part in (".agents" if host == "codex" else ".claude", "skills"):
         target /= part
-        if target.is_symlink():
-            raise SystemExit(f"Refusing a symbolic link at {target}")
-        target.mkdir(exist_ok=True, parents=True)
-    skill = target / "pet-theory"
-    with tempfile.TemporaryDirectory(dir=target) as tmp:
+        if target.is_symlink() or (target.exists() and not target.is_dir()):
+            raise SystemExit(f"Refusing an unsafe install path at {target}")
+    return target / "pet-theory"
+
+
+def install(project, hosts, *, quiet=True):
+    if sys.version_info < (3, 11) or sys.platform == "win32":
+        raise SystemExit("Use Python 3.11+ on Linux, macOS or WSL.")
+    project.mkdir(exist_ok=True, parents=True)
+    destinations = [destination(project, host) for host in hosts]
+    with tempfile.TemporaryDirectory(dir=project) as tmp:
         stage = Path(tmp) / "pet-theory"
         shutil.copytree(
             ROOT / "skills/pet-theory",
@@ -53,23 +57,64 @@ def install(project, host):
         subprocess.run(
             [sys.executable, "-I", "-B", str(stage / "scripts/pet.py"), "doctor"],
             check=True,
+            stdout=subprocess.DEVNULL if quiet else None,
         )
-        if skill.is_symlink() or (
-            skill.exists() and fingerprint(skill) != fingerprint(stage)
-        ):
-            raise SystemExit(
-                f"Existing skill differs. Move {skill} aside before upgrading."
-            )
-        if not skill.exists():
-            stage.rename(skill)
-    print(
-        f"Ready at {skill}. Open SKILL.md or start a fresh agent session in {project}."
-    )
+        expected = fingerprint(stage)
+        for skill in destinations:
+            if skill.is_symlink() or (
+                skill.exists()
+                and (
+                    not skill.is_dir()
+                    or any(f.is_symlink() for f in skill.rglob("*"))
+                    or fingerprint(skill) != expected
+                )
+            ):
+                raise SystemExit(
+                    f"Existing skill differs. Move {skill} aside before upgrading."
+                )
+        for i, skill in enumerate(destinations):
+            if not skill.exists():
+                skill.parent.mkdir(exist_ok=True, parents=True)
+                copy = Path(tmp) / str(i)
+                shutil.copytree(stage, copy)
+                copy.rename(skill)
+    if not quiet:
+        print(
+            f"Ready at {destinations[0]}. Open SKILL.md or start a fresh agent session in {project}."
+        )
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT))
+    from pet_theory import setup
+
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--host", choices=["codex", "claude"], required=True)
-    cli.add_argument("--project", type=Path, required=True)
+    cli.add_argument(
+        "--host",
+        choices=["codex", "claude"],
+        help="install the skill only, without starting setup",
+    )
+    cli.add_argument("--project", type=Path, default=Path.cwd())
+    setup.arguments(cli)
     args = cli.parse_args()
-    install(args.project, args.host)
+    if args.host and (
+        args.config
+        or args.show
+        or args.template
+        or args.start is not None
+        or args.confirm
+    ):
+        cli.error("--host installs only. For setup choose the host inside the form.")
+    if not (args.show or args.template) and args.project.resolve() == ROOT:
+        cli.error(
+            "Choose a research project outside the Pet Theory source checkout with --project"
+        )
+    try:
+        if args.host:
+            install(args.project, [args.host], quiet=False)
+        else:
+            setup.command(args, args.project, install)
+    except (KeyboardInterrupt, EOFError):
+        sys.exit("Setup cancelled.")
+    except (ValueError, TypeError, KeyError, OSError, RuntimeError) as exc:
+        cli.error(str(exc))

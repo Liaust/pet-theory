@@ -119,6 +119,7 @@ class ProgrammePack(unittest.TestCase):
                     set(z.namelist()),
                     {
                         "README.md",
+                        "pack.json",
                         "programme.json",
                         "SHA256SUMS",
                         "index.html",

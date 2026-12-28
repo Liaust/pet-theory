@@ -1,5 +1,7 @@
 # Finding and reading papers
 
+When a relevant passage is inaccessible, consult the [institutional access procedure](institutional-access.md) if a reminder or library route was selected. A reminder permits asking only.
+
 Start in a [programme](programme.md). Run `pt onboard lab` to see current choices. With the person's permission, edit a copy of the complete `template` object and save it with `pt onboard lab choices.json`. The host controls actual access. Check the selected account or library with one permitted read before promising coverage.
 
 | Choice | What it permits |

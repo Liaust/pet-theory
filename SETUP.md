@@ -1,8 +1,25 @@
 # Set up Pet Theory
 
-Install once in [Codex CLI](#codex-cli) or [Claude Code](#claude-code). For a portable copy in a single folder, use the [project installer](#install-in-one-project). Choose one method per host to avoid duplicate skills.
+Choose [terminal setup](#terminal-setup) in one research folder or install the plugin once in [Codex CLI](#codex-cli) or [Claude Code](#claude-code). Both routes use the same skill. Choose one method per host to avoid duplicate skills.
 
 You'll need Python 3.11 or later on Linux, macOS or WSL. The plugin commands also need Git and a host that allows third-party marketplaces. Pet Theory uses your agent's model and tools. It requires no separate API key or background service.
+
+## Terminal setup
+
+In an empty research folder with Node, npm and Git, run the GitHub package directly. This runs code from the repository. You can also review a checkout first.
+
+```sh
+npx github:Liaust/pet-theory
+```
+
+For a Python-only installation from a reviewed checkout, run `python3 -IB /path/to/pet-theory/install.py --project .` from your research folder. Both installers offer the same choices. An existing plugin can open the same wizard by running its installed `scripts/pet.py setup .` in your terminal, skipping host installation.
+
+1. Pick Codex, Claude Code or both. Give a broad interest, a precise question or leave it blank. Choose to explore, test a hunch, answer a question or pursue **Forced Novelty**.
+2. Select a row to edit on the review screen. Numbers work everywhere. Use `b` to go back in a menu, `q` to quit and `y` to save at review. In text fields use `:b` or `:q`. The defaults grant no search, downloads, institutional access, code, delegation or background work. Six assignments is a ceiling. The agent asks before each one by default.
+3. Use **Sources** to set a private PDF allowance or ask for an institutional reminder. **Reading** covers optional claim mapping and a LaTeX preprint. Review the token estimate before deeper mapping. **Work** sets the budget and autonomy. **Reasoning** sets model and effort requests by role, subject to your host. **Lab habits** can send a favorite theory to Reviewer 2 or invite a detour down a rabbit hole. [See the tradeoffs](skills/pet-theory/references/onboarding.md).
+4. Open this same folder in your agent. Select `$pet-theory` in Codex or `/pet-theory` in Claude Code. Try “Pick up my lab. What would you test first?” To revise the plan, try “Switch to Forced Novelty, ask me about university access when needed and prepare a preprint if warranted.”
+
+No topic yet? Your choices are suggestions until you confirm them with a topic. `.pet-theory/setup.json` holds the pending form or a pointer to your lab. The approved profile lives at `lab/private/onboarding.json` by default. Keep the whole project private and share only a reviewed export. A fork needs new permissions. To resume, open the same folder and invoke the skill. Repeating setup shows existing state. For upgrades see [project installation](#install-in-one-project).
 
 ## Codex CLI
 
@@ -56,6 +73,8 @@ python3 -I install.py --host claude --project /absolute/path/to/project
 This installs the same skill and runtime without the examples. You can move the project or remove the checkout. Running the installer again checks an identical copy. To upgrade, move the previous skill folder outside the skills directory first. To uninstall, remove only that skill folder.
 
 ## Check the installation
+
+For a LaTeX PDF use pdflatex with Latin Modern, amsmath, amssymb, color, geometry and hyperref. Microtype is optional. The ordinary PDF reader still requires a browser. Without a local TeX installation the preprint preference delivers editable sources. The explicit `--latex` flag requires the compiler unless used with `--no-pdf`. The `--tex-only` flag suppresses TeX compilation even when installed.
 
 Ask your agent to run the Pet Theory tool check. It uses `scripts/pet.py` relative to the installed `SKILL.md` and reports the Pet Theory version, Python and optional tools. Chromium or Google Chrome enables PDF export. Poppler's `pdftotext` enables private page retrieval. Without them, the HTML reader and ordinary evidence records still work.
 

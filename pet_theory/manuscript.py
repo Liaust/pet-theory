@@ -2,7 +2,7 @@
 
 import re
 
-from . import challenge, evidence, model, reader
+from . import challenge, evidence, model, novelty, programme, reader, typeset
 from .model import check, digest, fields, read
 
 VERSION = "manuscript-1"
@@ -17,6 +17,7 @@ def prepare(root, p, studies, file=None):
         view = assemble(root, p, studies, doc)
         return dict(
             title=doc["paper"]["title"],
+            formal=view["formal"],
             paths=list(view["reviews"]),
             records={k: [item["id"] for item in view[k]] for k in model.GROUPS},
         )
@@ -24,6 +25,7 @@ def prepare(root, p, studies, file=None):
         template=dict(
             version=VERSION,
             programme_sha256=digest(root / "programme.json"),
+            formal=[],
             paper=dict(
                 title="",
                 authors=[""],
@@ -33,7 +35,16 @@ def prepare(root, p, studies, file=None):
                 questions=[""],
             ),
         ),
-        guidance="Write only the template. Cite [path:ID] in prose. Include a reviewed claim with a linked trial and cite prior work. Read the underlying records and objections first.",
+        guidance="Read references/scientific-writing.md and the underlying records and objections. Write only the template. Cite [path:ID] for reviewed claims, their tests and prior work. Leave formal empty unless mapping existing Lean declarations.",
+        discovery_required=p.get("discovery", False),
+        candidates={
+            key: dict(
+                nearest=key.split(":")[0] + ":" + note["nearest"],
+                difference=note["difference"],
+                limits=note["limits"],
+            )
+            for key, note in sorted(programme.discoveries(p).items())
+        },
         closing_note=p["next"],
         paths=[
             dict(
@@ -58,7 +69,9 @@ def _cited(paper):
         *paper["questions"],
     ]
     for paragraph in prose:
-        for group in re.findall(r"\[([^\[\]\n]+)\]", paragraph):
+        # A subscript like x[i] has no bearing on the evidence index.
+        paragraph = re.sub(r"\\\(.*?\\\)|\\\[.*?\\\]", " ", paragraph, flags=re.S)
+        for group in re.findall(r"(?<!\\)\[([^\[\]\n]+)\]", paragraph):
             # Leave numerical intervals and mathematical expressions alone.
             if ":" not in group and not re.fullmatch(
                 r"[A-Za-z][\w-]*(?:,\s*[A-Za-z][\w-]*)*", group
@@ -73,9 +86,36 @@ def _cited(paper):
                 yield key
 
 
+def _formal(rows, cited, index):
+    """Check claim and file references. Never interpret or run the supplied Lean."""
+    check(isinstance(rows, list), "Expected a list of formalization mappings")
+    seen = set()
+    for row in rows:
+        fields(row, "claim artifact declaration coverage limits")
+        key, artifact, name = row["claim"], row["artifact"], row["declaration"]
+        check(key in cited and index[key][1] == "claims", "Map a directly cited claim")
+        check(
+            artifact in index
+            and index[artifact][:2] == (index[key][0], "artifacts")
+            and index[artifact][2]["path"].endswith(".lean"),
+            "Map a pinned .lean file from the claim's path",
+        )
+        check(
+            re.fullmatch(r"[^\W\d][\w']*(?:\.[^\W\d][\w']*)*", name),
+            "Give a Lean declaration name",
+        )
+        check(
+            row["coverage"] in ("partial", "full"),
+            "Use partial or full coverage for this claim",
+        )
+        check((key, name) not in seen, "Duplicate formalization mapping")
+        seen.add((key, name))
+    return rows
+
+
 def assemble(root, p, studies, doc):
     """Resolve citations and their evidence without merging path-local namespaces."""
-    fields(doc, "version programme_sha256", optional="paper")
+    fields(doc, "version programme_sha256", optional="paper formal")
     check(
         doc["version"] == VERSION
         and doc["programme_sha256"] == digest(root / "programme.json"),
@@ -83,6 +123,7 @@ def assemble(root, p, studies, doc):
     )
     paper = doc["paper"]
     model.paper_fields(paper)
+    typeset.validate_math(paper)
     index = {
         f"{path}:{item['id']}": (path, kind, item)
         for path, study in studies.items()
@@ -118,7 +159,12 @@ def assemble(root, p, studies, doc):
             if (
                 item["status"] == "provisional"
                 and row["status"] == "candidate"
-                and item["id"] in challenge.examined(studies[path], latest)
+                and item["id"]
+                in (
+                    novelty.claims(latest["novelty_check"])
+                    if "novelty_check" in latest
+                    else challenge.examined(studies[path], latest)
+                )
             ):
                 # The lead's notebook remains provisional. The coordinator's
                 # later decision is visible alongside that original assessment.
@@ -148,6 +194,19 @@ def assemble(root, p, studies, doc):
 
     for key in cited:
         resolve(key)
+    formal = _formal(doc.get("formal", []), cited, index)
+    for mapping in formal:
+        resolve(mapping["artifact"])
+    if p.get("discovery"):
+        main = set(_cited(dict(paper, limitations=[], questions=[])))
+        check(
+            p["status"] == "complete"
+            and any(
+                key in main and f"{index[key][0]}:{note['nearest']}" in main
+                for key, note in programme.discoveries(p).items()
+            ),
+            "Forced Novelty needs a completed programme. Cite the surviving claim and its nearest work in the main text, or export a report without --paper.",
+        )
     check(
         tested,
         "Cite a reviewed claim and its linked completed test from the same submission",
@@ -163,12 +222,12 @@ def assemble(root, p, studies, doc):
         paper=paper,
         history=p["history"],
         reviews=reviews,
+        formal=formal,
         **records,
     )
 
 
-def render(out, p, studies, doc, pdf):
-    view = assemble(out, p, studies, doc)
+def render(out, view, doc, pdf):
     (out / "paper.json").write_text(model.dump(doc), encoding="utf-8")
     page = out / "paper.html"
     page.write_text(reader._Reader(view).document(pdf), encoding="utf-8")

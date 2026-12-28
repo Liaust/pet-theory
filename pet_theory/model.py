@@ -63,6 +63,22 @@ def artifact_path(root, name):
 
 
 GROUPS = ("sources", "tests", "claims", "artifacts")
+
+
+def neighborhood(study, key):
+    records = [row for group in GROUPS for row in study[group]]
+    picked = next((r for r in records if r["id"] == key), None)
+    check(picked, f"Unknown ID {key}")
+    refs = set(picked.get("evidence", []))
+    return dict(
+        record=picked,
+        neighbors=[
+            r for r in records if r["id"] in refs or key in r.get("evidence", [])
+        ],
+        links=[link for link in study["links"] if key in (link["from"], link["to"])],
+    )
+
+
 STATES = {
     "planned",
     "running",

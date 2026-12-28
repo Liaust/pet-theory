@@ -7,9 +7,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
-from pet_theory import release
+from pet_theory import release, program_pack, typeset
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -62,6 +63,11 @@ class Manuscript(unittest.TestCase):
             prefix = ["--unit", unit]
             (self.work / folder / "files/count.py").write_text(f"print({unit})\n")
             self.run_pt(*prefix, "asset", folder, "F", "count.py", "Print " + unit)
+            if path == "A":
+                (self.work / folder / "files/Example.lean").write_text(
+                    "theorem Example.small : (1 : Nat) = 1 := rfl\n"
+                )
+                self.run_pt(*prefix, "asset", folder, "A1", "Example.lean", "Toy lemma")
 
             def add(group, item):
                 self.run_pt(
@@ -139,6 +145,103 @@ class Manuscript(unittest.TestCase):
             limitations=["Two cases."],
             questions=["More?"],
         )
+
+    def test_preprint_and_formal_links(self):
+        self.draft["formal"] = [
+            dict(
+                claim="A:C1",
+                artifact="A:A1",
+                declaration="Example.small",
+                coverage="partial",
+                limits="Toy lemma <only>",
+            )
+        ]
+        self.draft["paper"]["sections"][0]["body"] += (
+            r" Let \(x[i] = 1\)." + "\n\n" + r"\[x[i] = \frac{1}{1}\]"
+        )
+        self.run_pt(
+            "export",
+            "lab",
+            "out",
+            "--paper",
+            self.write("doc.json", self.draft),
+            "--latex",
+            "--no-pdf",
+        )
+        target = self.work / "out"
+        self.run_pt("verify", "out")
+        info = json.loads((target / "pack.json").read_text())
+        self.assertIn("preprint/references.bib", info["outputs"])
+        self.assertNotIn("preprint/paper.pdf", info["outputs"])
+        self.assertEqual(info["questions"], ["More?"])
+        page = (target / "paper.html").read_text()
+        self.assertIn("Toy lemma &lt;only&gt;", page)
+        self.assertIn('href="paths/A/files/Example.lean"', page)
+        tex = target / "preprint/paper.tex"
+        self.assertIn("Example.small", tex.read_text())
+        record = json.loads(self.run_pt("show", "out", "A:C1"))
+        self.assertEqual(record["record"]["text"], "Number 1")
+        self.assertEqual(record["reviewed_in"], [1])
+        self.assertEqual(record, json.loads(self.run_pt("show", "lab", "A:C1")))
+        self.assertEqual(
+            json.loads(self.run_pt("show", "out", "B:C1"))["record"]["text"], "Number 2"
+        )
+        self.run_pt("show", "out", "missing:C1", ok=False)
+        with (
+            patch.object(typeset, "SOURCE_REVISION", 2),
+            patch.object(
+                typeset,
+                "sources",
+                side_effect=AssertionError("Must not re-typeset prior editions"),
+            ),
+        ):
+            program_pack.verify(target)
+
+        def rehash():
+            paths = sorted(
+                p for p in target.rglob("*") if p.is_file() and p.name != "SHA256SUMS"
+            )
+            (target / "SHA256SUMS").write_text(release.sums(target, paths))
+
+        idx = target / "pack.json"
+        original = idx.read_bytes()
+        idx.write_text(json.dumps(dict(info, questions=["Unverified"])))
+        rehash()
+        self.assertIn("index differs", self.run_pt("verify", "out", ok=False))
+        idx.write_bytes(original)
+        tex.write_text(r"\input{other}")
+        rehash()
+        self.assertIn("source differs", self.run_pt("verify", "out", ok=False))
+        self.assertIn("source differs", self.run_pt("show", "out", "A:C1", ok=False))
+        self.run_pt("fork", "out", "child", "Three?", "--limit", "1", ok=False)
+        self.assertFalse((self.work / "child").exists())
+
+    def test_bad_preprint_request_and_mappings(self):
+        self.run_pt("export", "lab", "out", "--latex", "--no-pdf", ok=False)
+        row = dict(
+            claim="A:C1",
+            artifact="A:A1",
+            declaration="Example.small",
+            coverage="partial",
+            limits="Only a toy lemma",
+        )
+        for field, value in (
+            ("claim", "B:C1"),
+            ("claim", "A:C2"),
+            ("claim", "A:T1"),
+            ("artifact", "A:F"),
+            ("coverage", "checked"),
+            ("declaration", "a b"),
+            ("limits", ""),
+        ):
+            self.draft["formal"] = [dict(row, **{field: value})]
+            self.run_pt(
+                "manuscript",
+                "lab",
+                "--check",
+                self.write("doc.json", self.draft),
+                ok=False,
+            )
 
     def test_roundtrip(self):
         frozen = {f: f.read_bytes() for f in (self.work / "lab").rglob("*.json")}

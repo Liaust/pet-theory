@@ -1,5 +1,7 @@
 # Which question is worth the next test?
 
+Check `pt weigh lab --turn` for the chosen objective and habits. For [Forced Novelty](novelty.md), record a rival, a discriminating test and a stopping condition before every assignment. A known result should redirect the search while meaningful alternatives and approved resources remain. An ordinary challenge alone cannot promote a discovery.
+
 The mission is the person's interest. The working question can change. Follow the strongest opportunity within that mission and the approved scope. One work unit should change a decision or leave a precise account of why it could not. The coordinator owns this loop. Use `pt resume lab` for operational recovery and `pt weigh lab` for scientific context.
 
 ## Find the disagreement

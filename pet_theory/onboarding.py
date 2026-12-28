@@ -32,8 +32,29 @@ TEMPLATE = dict(
     max_turns=0,
     preset="balanced",
     roles={},
+    objective="explore",
+    options=[],
+    output="reader",
+    institution_hint=False,
 )
+PREFERENCES = {"objective", "options", "output", "institution_hint"}
+OBJECTIVES = {
+    "explore": "Map the field, competing explanations and promising openings.",
+    "test": "Try to falsify the person's theory. Preserve its strongest counterexample.",
+    "answer": "Resolve the question within stated assumptions. Established answers count.",
+    "discover": "Forced Novelty. Pursue a material difference from prior work. Pivot past known results. Use references/novelty.md before promotion. Report or pause if the standard is unmet.",
+}
+OPTIONS = {
+    "kill-darlings": "Before advancing the favorite, test the failure case most likely to overturn it.",
+    "rabbit-holes": "Pursue a promising related surprise within scope. Record its origin and a return condition.",
+    "outsider": "Try one adjacent field's vocabulary or method and check that its assumptions transfer.",
+    "parallel": "When delegation is approved, give independent leads the same question without each other's answer. Otherwise record that independence was unavailable.",
+    "reviewer-2": "Seek an additional hostile review targeting the strongest remaining objection and record its outcome or the missing check.",
+    "trust-nothing": "Reconstruct pivotal calculations from original inputs with a different method. Label any checks still missing.",
+}
 QUESTIONS = [
+    "Explore, test a hunch, answer a question or pursue an original contribution under Forced Novelty?",
+    "Should I ask about institutional access when it matters? This reminder grants no browser access.",
     "May I search public sources and read the selected Zotero library? Choose each separately.",
     "May I keep private PDF copies, including local attachments? How many in this programme?",
     "For institutional papers, should I skip them, hand you the citation, or use a browser you select?",
@@ -41,6 +62,7 @@ QUESTIONS = [
     "Keep essential evidence links only, or map focused claims or comprehensive arguments? How many papers?",
     "Ask before each unit, work this session, or allow bounded foreground continuation? How many turns per launch?",
     "I recommend balanced. Prefer economical, frontier or custom role settings? What resource limits apply in the host?",
+    "Any optional research preferences? Should I prepare a LaTeX preprint when a paper is warranted?",
 ]
 DUTIES = {
     "coordinator": "Choose decisive tests, allocate units and integrate checked evidence. Only one coordinator may direct the programme.",
@@ -67,6 +89,11 @@ MODELS = {
 def register(cmd):
     form = cmd("onboard", "inspect the programme or save the person's complete choices")
     form.add_argument("file", type=Path, nargs="?", help="reviewed JSON choices")
+    form.add_argument(
+        "--patch",
+        action="store_true",
+        help="replace only the supplied top-level settings of an existing profile",
+    )
     team = cmd("team", "show requested roles, limits and host checks")
     team.add_argument(
         "--write", choices=MODELS, help="create new role files inside this programme"
@@ -74,17 +101,28 @@ def register(cmd):
 
 
 def validate(profile):
+    # Legacy profiles predate preferences. Never infer new permissions on upgrade.
+    if isinstance(profile, dict) and profile.keys() == TEMPLATE.keys() - PREFERENCES:
+        profile = {**TEMPLATE, **profile}
     check(
         isinstance(profile, dict) and profile.keys() == TEMPLATE.keys(),
         "Use the complete onboard template with no additional fields",
     )
-    for key in PERMISSIONS:
+    for key in (*PERMISSIONS, "institution_hint"):
         check(type(profile[key]) is bool, f"Use true or false for {key}")
+    check(
+        isinstance(profile["options"], list)
+        and all(isinstance(k, str) and k in OPTIONS for k in profile["options"])
+        and len(set(profile["options"])) == len(profile["options"]),
+        "Use distinct supported research options",
+    )
     for key, options in (
         ("browser", ("none", "handoff", "selected")),
         ("mapping", ("essential", "focused", "comprehensive")),
         ("autonomy", ("ask", "session", "bounded")),
         ("preset", tuple(PRESETS)),
+        ("objective", tuple(OBJECTIVES)),
+        ("output", ("reader", "preprint")),
     ):
         check(profile[key] in options, f"Choose {key} from {', '.join(options)}")
     check(
@@ -152,6 +190,33 @@ def load(root):
         "Expected choices recorded for this programme",
     )
     return validate(data["choices"])
+
+
+def instructions(profile):
+    """Keep these directions in the private working session, never in a fork."""
+    if not profile:
+        return []
+    messages = [OBJECTIVES[profile["objective"]]]
+    messages.extend(OPTIONS[name] for name in profile["options"])
+    if profile["institution"] or profile["institution_hint"]:
+        messages.append(
+            "Consult references/institutional-access.md for relevant inaccessible work. "
+            + (
+                f"Approved route: {profile['browser']}."
+                if profile["institution"]
+                else "Ask about access only. No institutional access granted."
+            )
+        )
+    if profile["output"] == "preprint":
+        messages.append(
+            "Use references/scientific-writing.md to prepare a human-readable LaTeX preprint when warranted."
+        )
+    return messages
+
+
+def store(root, programme_id, choices):
+    data = dict(programme=programme_id, choices=validate(choices))
+    atomic(root / "private/onboarding.json", dump(data))
 
 
 def requested(profile):
@@ -266,17 +331,24 @@ def command(args, root):
         current=current,
     )
     if args.action == "onboard":
+        check(
+            not args.patch or (args.file and current),
+            "A patch needs an existing profile and a reviewed JSON file",
+        )
         if args.file is not None:
             check(
                 not args.file.is_symlink() and args.file.is_file(),
                 "Supply a reviewed regular JSON file",
             )
-            choices = validate(read(args.file))
-            data = dict(programme=programme["id"], choices=choices)
-            atomic(root / "private/onboarding.json", dump(data))
+            changes = read(args.file)
+            check(isinstance(changes, dict) and changes, "Supply nonempty choices")
+            choices = validate({**current, **changes} if args.patch else changes)
+            store(root, programme["id"], choices)
             result.update(configured=True, current=load(root))
         result.update(
             questions=QUESTIONS,
+            objectives=OBJECTIVES,
+            options=OPTIONS,
             template=TEMPLATE,
             suggested=dict(
                 TEMPLATE, search=True, downloads=True, max_pdfs=3, autonomy="session"
@@ -317,6 +389,7 @@ def command(args, root):
         if args.write:
             check(profile["delegate"], "Record delegation permission first")
             result["created"] = write_roles(root, args.write, roles)
+    result["instructions"] = instructions(result["current"])
     result["allowance"] = (
         allowance(root, result["current"]) if result["current"] else None
     )

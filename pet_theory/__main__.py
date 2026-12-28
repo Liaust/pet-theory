@@ -8,7 +8,7 @@ import shutil
 import sys
 
 from . import __version__, release, programme, driver, onboarding, shelf
-from .model import GROUPS, check, digest, dump, read, text, validate
+from .model import check, digest, dump, read, text, validate, neighborhood
 from .workspace import artifact, atomic, find, next_step, progress, run, save, start
 
 
@@ -77,29 +77,7 @@ def work(args, root, lock_fd):
         )
         return
     if action == "show":
-        picked = next((r for g in GROUPS for r in p[g] if r["id"] == args.id), None)
-        check(picked, f"Unknown ID {args.id}")
-        refs = set(picked.get("evidence", []))
-        linked = [
-            r
-            for g in GROUPS
-            for r in p[g]
-            if r["id"] in refs or args.id in r.get("evidence", [])
-        ]
-        print(
-            dump(
-                dict(
-                    record=picked,
-                    neighbors=linked,
-                    links=[
-                        link
-                        for link in p["links"]
-                        if args.id in (link["from"], link["to"])
-                    ],
-                )
-            ),
-            end="",
-        )
+        print(dump(neighborhood(p, args.id)), end="")
         return
     if action == "add":
         data = read(args.json)
@@ -221,11 +199,14 @@ def main(argv=None):
             )
         return parser
 
+    from . import setup
+
     sub.add_parser("doctor", help="check the local runtime")
+    setup.arguments(cmd("setup", "configure a new programme in this project"))
     cmd("init", "start in an empty directory", "question")
     cmd("resume", "show next action, tests and open work")
     cmd("checkpoint", "save one specific next action", "text")
-    cmd("show", "follow an evidence ID", "id")
+    cmd("show", "follow an evidence ID or a programme citation like B:C1", "id")
     rec = cmd("add", "append JSON records or set the paper")
     rec.add_argument("kind", choices=["sources", "tests", "claims", "links", "paper"])
     rec.add_argument("json", type=Path)
@@ -268,6 +249,17 @@ def main(argv=None):
     sub.choices["export"].add_argument(
         "--paper", type=Path, help="programme manuscript pinned to this revision"
     )
+    editions = sub.choices["export"].add_mutually_exclusive_group()
+    editions.add_argument(
+        "--latex",
+        action="store_true",
+        help="also build a preprint with pdflatex (sources only with --no-pdf)",
+    )
+    editions.add_argument(
+        "--tex-only",
+        action="store_true",
+        help="include preprint sources without running pdflatex",
+    )
     cmd(
         "manuscript", "prepare a paper from settled paths or check a draft"
     ).add_argument("--check", type=Path, metavar="FILE")
@@ -301,12 +293,16 @@ def main(argv=None):
                     python=sys.version.split()[0],
                     chromium=chrome,
                     pdftotext=shutil.which("pdftotext"),
+                    pdflatex=shutil.which("pdflatex"),
                     workspace_supported=os.name == "posix",
                 )
             )
         )
         return
     root = args.workspace
+    if args.action == "setup":
+        check(args.unit is None, "Only the coordinator can set up a project")
+        return setup.command(args, root)
     if args.action in ("drive", "halt", "reconcile"):
         check(args.unit is None, "A worker unit cannot manage the host")
         return driver.command(args, root)
@@ -324,6 +320,10 @@ def main(argv=None):
         "Export the programme to include the library",
     )
     check(not getattr(args, "paper", None), "Use add paper for a standalone study")
+    check(
+        not (getattr(args, "latex", False) or getattr(args, "tex_only", False)),
+        "Preprints require a programme manuscript",
+    )
     if args.action == "init":
         p = start(root, args.question)
         save(root, p, "Opened", args.question)
@@ -351,6 +351,12 @@ def main(argv=None):
 def entry():
     try:
         return main()
+    except (KeyboardInterrupt, EOFError):
+        print(
+            "Setup cancelled." if "setup" in sys.argv else "Interrupted.",
+            file=sys.stderr,
+        )
+        return 130
     except (ValueError, KeyError, TypeError, OSError, RuntimeError) as exc:
         print(f"pet-theory: {exc}", file=sys.stderr)
         return 2

@@ -7,7 +7,7 @@ import re
 import tempfile
 import uuid
 
-from . import model, library, onboarding, shelf, directions, challenge
+from . import model, library, onboarding, shelf, directions, challenge, novelty
 from .model import check, digest, dump, fields, read, text
 from .workspace import atomic, find, save as save_study, start
 
@@ -72,13 +72,26 @@ def path_ids(p):
         yield key
 
 
+def discoveries(p):
+    """Return only current, examined claims from this programme, never a parent's."""
+    return {
+        f"{row['id']}:{key}": r["novelty_check"]
+        for row in p["paths"]
+        if row["status"] == "candidate"
+        for r in row["rounds"][-1:]
+        if r.get("discovery") == p["id"]
+        for key in novelty.claims(r.get("novelty_check"))
+    }
+
+
 def validate(p, studies):
     fields(
         p,
         "id version interest status next",
         "paths history",
-        "used limit parent guided",
+        "used limit parent guided discovery",
     )
+    check(type(p.get("discovery", False)) is bool, "Invalid discovery flag")
     check(type(p.get("guided", False)) is bool, "Invalid onboarding mode")
     check(
         p["version"] == VERSION and re.fullmatch("[a-f0-9]{32}", p["id"]),
@@ -153,8 +166,25 @@ def validate(p, studies):
                 r,
                 "worker start before state",
                 "inputs",
-                "unit after evidence coverage remaining next novelty by review proposal design learned_from challenge",
+                "unit after evidence coverage remaining next novelty by review proposal design learned_from challenge discovery novelty_check",
             )
+            if "discovery" in r:
+                check(
+                    isinstance(r["discovery"], str)
+                    and re.fullmatch("[a-f0-9]{32}", r["discovery"])
+                    and "design" in r,
+                    "Missing discovery design or programme",
+                )
+                if r["state"] == "candidate":
+                    check("novelty_check" in r, "Missing independent novelty check")
+            if "novelty_check" in r:
+                check(
+                    r["state"] == "candidate" and "discovery" in r,
+                    "Unexpected novelty assessment",
+                )
+                novelty.validate(
+                    r["novelty_check"], key, r, study, row["rounds"][: ix + 1]
+                )
             if "challenge" in r:
                 check(r["state"] in DECISIONS, "Unsettled challenge")
                 note = r["challenge"]
@@ -244,6 +274,11 @@ def validate(p, studies):
                     "Expected an earlier reviewed unit from another path",
                 )
     if p["status"] == "complete":
+        if p.get("discovery"):
+            check(
+                discoveries(p),
+                "A discovery needs a current, independently challenged contribution",
+            )
         check(
             any(r["status"] == "candidate" for r in p["paths"]), "No reviewed candidate"
         )
@@ -343,6 +378,7 @@ def new(root, interest, limit, *, guided=True):
 def revive(p, question, limit, parent_sha256):
     check(number(limit) and text(question), "State the interest and additional units")
     p = deepcopy(p)
+    p.pop("discovery", None)
     p.update(
         parent=dict(id=p["id"], interest=p["interest"], sha256=parent_sha256),
         guided=True,
@@ -693,6 +729,10 @@ def register(cmd):
     judge.add_argument("--by")
     judge.add_argument("--review")
     judge.add_argument("--challenge", help="completed review.json for this submission")
+    judge.add_argument(
+        "--novelty-check",
+        help="independent prior-art and replication review for a candidate",
+    )
     cmd(
         "interrupt",
         "close an abandoned assignment after reconciliation",
@@ -717,6 +757,7 @@ def register(cmd):
 
 def change(args, root, p, studies):
     a = args.action
+    discovery = (onboarding.load(root) or {}).get("objective") == "discover"
     if a == "restart":
         check(
             p["status"] in ("paused", "stopped", "complete"),
@@ -726,16 +767,24 @@ def change(args, root, p, studies):
             args.extra >= 0 and p["limit"] + args.extra > p["used"],
             "Obtain more units first",
         )
+        p.pop("discovery", None)
         p.update(status="active", limit=p["limit"] + args.extra)
         event(p, "Restart", args.reason + f" · {args.extra} additional units")
         return
     check(p["status"] == "active", "Programme is closed or paused")
     if a in ("pause", "stop", "finish"):
+        if discovery:
+            p["discovery"] = True
         check(
             all(r["status"] not in BUSY for r in p["paths"]),
             "Reconcile all outstanding assignments and reviews before closing",
         )
         if a == "finish":
+            if discovery:
+                check(
+                    discoveries(p),
+                    "Forced Novelty needs a new, challenged contribution with a novelty check. Use stop for a bounded report.",
+                )
             check(
                 any(r["status"] == "candidate" for r in p["paths"]),
                 "A paper is optional. Use stop for a field report without a candidate.",
@@ -772,6 +821,12 @@ def change(args, root, p, studies):
             )
             source = peer["rounds"][-1]["unit"]
         take(p, row, study, args.worker, directions.design(args))
+        if discovery:
+            check(
+                "design" in row["rounds"][-1],
+                "Forced Novelty needs --rival, --test and --stop-if before taking a unit",
+            )
+            row["rounds"][-1]["discovery"] = p["id"]
         if source is not None:
             row["rounds"][-1]["learned_from"] = source
     elif a == "rank":
@@ -802,6 +857,16 @@ def change(args, root, p, studies):
             )
         elif a == "decide":
             current = row["rounds"][-1]
+            check(
+                not args.novelty_check
+                or (args.challenge and args.verdict == "candidate"),
+                "Use --novelty-check with a candidate and --challenge",
+            )
+            if args.verdict == "candidate" and (discovery or "discovery" in current):
+                check(
+                    args.challenge and args.novelty_check,
+                    "Forced Novelty requires --challenge and --novelty-check. Record a limited decision if unavailable.",
+                )
             if args.challenge is not None:
                 from . import evidence
 
@@ -816,6 +881,15 @@ def change(args, root, p, studies):
                 )
                 evidence.protect_excerpts(root, note)
                 current["challenge"] = note
+                if args.novelty_check:
+                    check(
+                        "design" in current,
+                        "Test a design before submitting a discovery",
+                    )
+                    extra = read(args.novelty_check)
+                    novelty.validate(extra, row["id"], current, study, row["rounds"])
+                    evidence.protect_excerpts(root, extra)
+                    current.update(novelty_check=extra, discovery=p["id"])
                 decide(
                     row,
                     study,
@@ -853,6 +927,19 @@ def change(args, root, p, studies):
     event(p, row["id"] + " · " + a, row["history"][-1]["detail"])
 
 
+def show(p, studies, key):
+    path, separator, local = key.partition(":")
+    row = find(p["paths"], path)
+    if not separator:
+        return row
+    return dict(
+        path=path,
+        status=row["status"],
+        reviewed_in=[r["unit"] for r in row["rounds"] if local in r["evidence"]],
+        **model.neighborhood(studies[path], local),
+    )
+
+
 def command(args, root, locked):
     a = args.action
     if args.unit is not None and (
@@ -865,6 +952,11 @@ def command(args, root, locked):
     if a == "discover":
         new(root, args.interest, args.limit, guided=args.guided)
         print(root / "status.html")
+        return
+    if a == "show" and (root / "SHA256SUMS").exists():
+        from . import program_pack
+
+        print(dump(program_pack.show(root, args.id)), end="")
         return
     if a in ("verify", "fork", "bundle"):
         from . import program_pack
@@ -913,6 +1005,14 @@ def command(args, root, locked):
                 result.update(permissions=profile, driver=host, used=p["used"])
                 if profile:
                     result["allowance"] = allowance(root, profile)
+            if profile and (
+                profile["objective"] != "explore"
+                or profile["options"]
+                or profile["institution_hint"]
+                or profile["institution"]
+                or profile["output"] != "reader"
+            ):
+                result["instructions"] = onboarding.instructions(profile)
             print(dump(result), end="")
             return
 
@@ -989,14 +1089,18 @@ def command(args, root, locked):
             print(dump(result), end="")
         elif a == "challenge":
             row = find(p["paths"], args.id)
-            print(
-                dump(
-                    challenge.packet(root, row, studies[row["id"]], args.unit, args.out)
-                ),
-                end="",
-            )
+            study = studies[row["id"]]
+            packet = challenge.packet(root, row, study, args.unit, args.out)
+            if (profile or {}).get("objective") == "discover" or "discovery" in row[
+                "rounds"
+            ][-1]:
+                atomic(args.out / "novelty.json", dump(novelty.template(row, study)))
+                packet["novelty"] = (
+                    "Use references/novelty.md. Separate the skeptic, historian and replicator. Return novelty.json only if the result survives."
+                )
+            print(dump(packet), end="")
         elif a == "show":
-            print(dump(find(p["paths"], args.id)), end="")
+            print(dump(show(p, studies, args.id)), end="")
         elif a == "manuscript":
             from . import manuscript
 
@@ -1005,14 +1109,30 @@ def command(args, root, locked):
             from . import program_pack
 
             check(p["status"] != "active", "Pause, finish or stop before export")
+            check(
+                args.paper or not (args.latex or args.tex_only),
+                "Use --paper to include a preprint",
+            )
+            preferred = args.paper and (profile or {}).get("output") == "preprint"
             program_pack.export(
                 root,
                 args.out,
                 not args.no_pdf,
                 include_library=args.include_library,
                 paper=args.paper,
+                preprint=args.latex or args.tex_only or preferred,
+                compile_tex=not args.tex_only
+                and (args.latex or (preferred and program_pack.has_tex())),
             )
             print(args.out / "index.html")
+            edition = args.out / "preprint"
+            if edition.is_dir():
+                if (edition / "paper.pdf").is_file():
+                    print(edition / "paper.pdf")
+                else:
+                    print("Preprint sources only:", edition / "paper.tex")
+                    if not args.tex_only and not args.no_pdf:
+                        print("Install pdflatex for the preprint PDF.")
         else:
             check(a in ACTIONS, "Use an individual path directory for a study command")
             from contextlib import nullcontext
@@ -1046,6 +1166,7 @@ def command(args, root, locked):
                             remaining=row["remaining"],
                             previous_review=row["review"],
                             prior_evidence=row["evidence"],
+                            instructions=onboarding.instructions(profile),
                             related_review=directions.related_review(
                                 p, row["rounds"][-1]
                             ),

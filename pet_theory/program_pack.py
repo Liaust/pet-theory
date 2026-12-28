@@ -7,7 +7,7 @@ import tempfile
 from textwrap import indent
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from . import programme, reader, release, workspace, library, atlas, manuscript
+from . import programme, reader, release, workspace, library, atlas, manuscript, typeset
 from .model import check, digest, text, validate, read, dump
 
 
@@ -52,6 +52,63 @@ def _checksums(root, files):
     return release.sums(root, sorted(files - {root / "SHA256SUMS"})).encode()
 
 
+def has_tex():
+    return bool(shutil.which("pdflatex"))
+
+
+def _entry(root, p, *, revision=None):
+    """Keep the first read small. Decisions, evidence and receipts stay in place."""
+    outputs = (
+        "index.html",
+        "report.pdf",
+        "paper.json",
+        "paper.html",
+        "paper.pdf",
+        "preprint/paper.tex",
+        "preprint/references.bib",
+        "preprint/paper.pdf",
+        "library.json",
+        "library.html",
+    )
+    edition = {}
+    if (root / "preprint").is_dir():
+        edition["preprint"] = dict(
+            revision=typeset.SOURCE_REVISION if revision is None else revision,
+            manuscript_sha256=digest(root / "paper.json"),
+            sources={
+                name: digest(root / "preprint" / name)
+                for name in ("paper.tex", "references.bib")
+            },
+        )
+    return dict(
+        format="pet-theory-pack-1",
+        id=p["id"],
+        interest=p["interest"],
+        status=p["status"],
+        next=p["next"],
+        programme="programme.json",
+        programme_sha256=digest(root / "programme.json"),
+        paths=[
+            dict(
+                id=row["id"],
+                question=row["question"],
+                status=row["status"],
+                remaining=row["remaining"],
+                next=row["next"],
+                units=len(row["rounds"]),
+                study=f"paths/{row['id']}/research.json",
+            )
+            for row in p["paths"]
+        ],
+        discovery_claims=sorted(programme.discoveries(p)),
+        questions=read(root / "paper.json")["paper"]["questions"]
+        if (root / "paper.json").is_file()
+        else [],
+        outputs=[name for name in outputs if (root / name).is_file()],
+        **edition,
+    )
+
+
 def _verified(root):
     files = _files(root)
     check(root / "SHA256SUMS" in files, "Missing SHA256SUMS")
@@ -68,11 +125,49 @@ def _verified(root):
         library.validate(read(root / "library.json"), public=True)
         expected.update({root / "library.json", root / "library.html"})
     reports = [root / "report.pdf"] if root / "report.pdf" in files else []
+    revision = None
     if root / "paper.json" in files:
-        manuscript.assemble(root, p, studies, read(root / "paper.json"))
+        view = manuscript.assemble(root, p, studies, read(root / "paper.json"))
         expected.update({root / "paper.json", root / "paper.html"})
         if reports:
             reports.append(root / "paper.pdf")
+        folder = root / "preprint"
+        if folder.is_dir():
+            check(root / "pack.json" in files, "Missing preprint index")
+            entry = read(root / "pack.json")
+            check(
+                isinstance(entry, dict) and isinstance(entry.get("preprint"), dict),
+                "Missing preprint provenance",
+            )
+            info = entry["preprint"]
+            revision = info.get("revision")
+            check(
+                type(revision) is int and 1 <= revision <= typeset.SOURCE_REVISION,
+                "Unsupported preprint source revision",
+            )
+            # Check old editions against their recorded digests. A typography
+            # change should never prevent the next researcher from forking.
+            sources = (
+                typeset.sources(view) if revision == typeset.SOURCE_REVISION else None
+            )
+            check(isinstance(info.get("sources"), dict), "Missing source digests")
+            for name in ("paper.tex", "references.bib"):
+                path = folder / name
+                check(
+                    path in files
+                    and digest(path) == info["sources"].get(name)
+                    and (
+                        sources is None or path.read_bytes() == sources[name].encode()
+                    ),
+                    "Preprint source differs from the manuscript",
+                )
+                expected.add(path)
+            if folder / "paper.pdf" in files:
+                check(reports, "Unexpected preprint PDF")
+                reports.append(folder / "paper.pdf")
+    # Earlier dossiers did not contain an agent index.
+    if root / "pack.json" in files or (root / "preprint").is_dir():
+        expected.add(root / "pack.json")
     expected.update(reports)
     for key, study in studies.items():
         base = root / "paths" / key
@@ -105,6 +200,12 @@ def _verified(root):
     for report in reports:
         with report.open("rb") as f:
             check(f.read(5) == b"%PDF-", f"Invalid PDF: {report.name}")
+    if root / "pack.json" in expected:
+        check(
+            (root / "pack.json").read_bytes()
+            == dump(_entry(root, p, revision=revision)).encode(),
+            "Agent index differs from the programme",
+        )
     return p, studies, sorted(files)
 
 
@@ -118,7 +219,14 @@ def receipts(root):
     return release.inventory(p["id"], studies)
 
 
-def _guide(p, studies, pdf, bibliography=None, has_paper=False):
+def show(root, key):
+    p, studies, _ = _verified(root)
+    return programme.show(p, studies, key)
+
+
+def _guide(
+    p, studies, pdf, bibliography=None, has_paper=False, preprint=False, compiled=False
+):
     shelf = ""
     if bibliography:
         mapped = len(bibliography["claims"])
@@ -141,10 +249,17 @@ No permissions or account access travel with this folder.
         report += "\n\n[Read the paper](paper.html) · [Manuscript](paper.json)"
         if pdf:
             report += " · [Paper PDF](paper.pdf)"
+    if preprint:
+        report += "\n\n"
+        if compiled:
+            report += "[Preprint PDF](preprint/paper.pdf) · "
+        report += (
+            "[LaTeX source](preprint/paper.tex) · [BibTeX](preprint/references.bib)"
+        )
     lines = [
         f"""# Pet Theory programme
 
-[Open the dossier](index.html) · [Programme record](programme.json){report}
+[Agent index](pack.json) · [Open the dossier](index.html) · [Programme record](programme.json){report}
 
 {indent(p["interest"], "    ")}
 {shelf}
@@ -217,7 +332,16 @@ def _destination(source, out, *, empty=False):
     return out
 
 
-def export(root, out, pdf, *, include_library=False, paper=None):
+def export(
+    root,
+    out,
+    pdf,
+    *,
+    include_library=False,
+    paper=None,
+    preprint=False,
+    compile_tex=False,
+):
     from . import frontier, evidence
 
     p, studies = _snapshot(root)
@@ -225,12 +349,22 @@ def export(root, out, pdf, *, include_library=False, paper=None):
     doc = read(paper) if paper is not None else None
     if paper is not None:
         evidence.protect_excerpts(root, doc)
-        manuscript.assemble(root, p, studies, doc)
+        view = manuscript.assemble(root, p, studies, doc)
+    check(not preprint or doc is not None, "A preprint requires a manuscript")
+    compiled = bool(preprint and pdf and compile_tex)
     out = _destination(root, out)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         stage = Path(tmp) / "dossier"
         stage.mkdir()
         shutil.copyfile(root / "programme.json", stage / "programme.json")
+        if preprint:
+            folder = stage / "preprint"
+            folder.mkdir()
+            generated = typeset.sources(view)
+            for name, source in generated.items():
+                (folder / name).write_bytes(source.encode())
+            if compiled:
+                typeset.compile_pdf(folder, generated)
         for key, study in studies.items():
             source, base = root / "paths" / key, stage / "paths" / key
             base.mkdir(parents=True)
@@ -267,18 +401,28 @@ def export(root, out, pdf, *, include_library=False, paper=None):
                 has_library=include_library,
                 pdf=pdf,
                 has_paper=doc is not None,
+                preprint=compiled,
             ),
             encoding="utf-8",
         )
         (stage / "README.md").write_text(
-            _guide(p, studies, pdf, data if include_library else None, doc is not None),
+            _guide(
+                p,
+                studies,
+                pdf,
+                data if include_library else None,
+                doc is not None,
+                preprint,
+                compiled,
+            ),
             encoding="utf-8",
         )
         if pdf:
             reader._pdf(index)
             (stage / "paper.pdf").rename(stage / "report.pdf")
         if doc is not None:
-            manuscript.render(stage, p, studies, doc, pdf)
+            manuscript.render(stage, view, doc, pdf)
+        (stage / "pack.json").write_bytes(dump(_entry(stage, p)).encode())
         (stage / "SHA256SUMS").write_bytes(_checksums(stage, _files(stage)))
         verify(stage)
         stage.rename(out)

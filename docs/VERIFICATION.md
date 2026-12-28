@@ -1,6 +1,14 @@
 # What has been verified
 
-The current development version is 0.5.0a1. The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
+The current development version is 0.6.0a1. The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
+
+## Setup, discovery review and preprints
+
+The terminal checks cover real Linux terminals, fast input, interruption, cancellation before writes and plain numbered input. A project installed from the npm archive opened in both host layouts. Tests exercise delayed topics, reduced permissions, revised profiles, conflicting installations, local file protection and fresh fork permissions. The institutional reminder grants no library session. No live institutional sign-in was attempted.
+
+Synthetic investigations exercise both a surviving candidate and a known result with no discovery. Tests require the design, independent challenge, bounded history search and replication record, then check the surviving claim and its nearest citation in the main text. These checks cannot authenticate reviewers, establish priority or judge the quality of a search.
+
+The election exercise below was re-exported with its existing research unchanged. Its seven-page preprint compiled with TeX Live. The evidence edition and tracker remain separate. The agent index pins the programme, the manuscript and any preprint sources. Verification checks the recorded digests and regenerates current-edition source text in memory. It never runs imported TeX, Lean or research code. PDF checks cover checksums and file signatures. Human inspection of the pages and evidence remains necessary.
 
 ## Can a new investigator take the next step?
 
