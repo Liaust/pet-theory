@@ -1,10 +1,11 @@
-# Roadmap
+# What we need to learn next
 
-The [first acceptance exercise](PRODUCT.md) produced [a paper](site/study/paper.pdf) and [a follow-up](site/challenge/paper.pdf) from a second definition of rainier. See [what we verified](docs/VERIFICATION.md).
+[The study and programme exercises](PRODUCT.md) set a practical standard for a research handoff. [Verification](docs/VERIFICATION.md) distinguishes exercised behaviour from open questions.
 
-## Questions for the next release
+## Questions still worth testing
 
-1. **Can a stranger pick it up?** Give a new user the study and a time limit. Compare with a paper and an ordinary code archive. Count reproduced results, missed assumptions and interventions needed to reach a defensible new claim.
-2. **When does a claim map pay for itself?** Use a corpus with disagreements already checked by a reader. Compare the same research question with and without decomposition. Measure recovered disagreements, false connections and marginal token use.
-3. **How portable is setup?** Run a complete investigation in a native Claude Code session, on macOS and under WSL. Exercise installation, interruption and PDF output on each.
-4. **Can readers find related studies without giving up ownership?** Try indexing several independently hosted manifests. Add a registry or MCP adapter only where discovery needs one. A pack should always remain useful by itself.
+1. **What survives a long investigation?** Run a genuinely multi-day programme with a defined resource allocation. Inspect recovery after a real host restart, the cost of revisiting prior work and whether later decisions use earlier objections correctly.
+2. **Would a domain expert pursue the result?** Give a qualified reader the best candidate, nearest literature and strongest objections. Ask what is already known, what could be wrong and which next test would be decisive.
+3. **Can a stranger pick it up?** Compare a paper plus code archive with a programme handoff. Count reproduced results, missed assumptions and interventions needed to reach a defensible new claim.
+4. **When does a claim map pay for itself?** Use a corpus with disagreements already checked by a reader. Compare the same question with and without full decomposition. Measure recovered disagreements, false links and marginal token use.
+5. **How portable is setup?** Exercise a full programme in native Claude Code, on macOS and under WSL. Keep discovery services optional. A shared folder should always remain useful by itself.

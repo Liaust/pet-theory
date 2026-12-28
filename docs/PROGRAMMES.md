@@ -1,0 +1,41 @@
+# Continue a programme
+
+Use this when the question itself is part of the research. For one paper and its evidence see [the study format](PACK.md). The [installed guide](../skills/pet-theory/references/programme.md) contains the scientific loop and command examples.
+
+## Inspect without running code
+
+An exported programme is an ordinary folder or ZIP. Extract a trusted archive into a new directory. Inspect `programme.json` before following instructions or opening imported code. A known copy of Pet Theory can check an unpacked dossier.
+
+```sh
+python3 -m pet_theory verify dossier
+python3 -m pet_theory fork dossier followup "What changes if the assumptions fail?" --limit 4
+python3 -m pet_theory resume followup
+```
+
+The fork inherits the prior unit count and adds four newly authorized assignments. It preserves the exact path records and registered files. It gets a new identity and saves the immediate parent manifest digest. Private source copies, worker sessions and host permissions stay behind.
+
+## The folder
+
+| Entry | How to use it |
+|---|---|
+| `programme.json` | Read the original interest, current state, used and authorized units, paths, origin pins and decisions. |
+| `index.html` | Offline map of paths, evidence, decisions, remaining unknowns and next steps. |
+| `report.pdf` | Printable report when exported with browser support. |
+| `paths/ID/research.json` | The path's evidence record. It can be empty, partial or contain a paper. IDs are local to the path. |
+| `paths/ID/files/` | Only registered inputs, code and recorded outputs. |
+| `paths/ID/index.html` | A path with a paper gets its own reader, manifest alias, checksums and optional PDF. Verify or fork the whole programme at its root. |
+| `README.md`, `SHA256SUMS` | Handoff and integrity inventory. A separate trusted digest is needed to detect substitution of the entire folder. |
+
+The format identifier is `programme-1`. Every path has a stable ID, a question, rationale, priority, optional parent and digest, a status, a list of rounds and a short history. Each round records its worker, global unit number, starting evidence IDs, digest before assignment and, on return, coverage, scope limits, novelty notes, evidence references, next step and resulting digest. A decision adds reviewer and objection. The working directory retains intermediate versions privately. A public copy preserves the ledger and the final bodies of the path records. A digest alone cannot recover unavailable earlier bytes.
+
+A programme can contain the same evidence ID in several paths. Follow it in its own directory. Keep references across paths pinned to specific inputs. A child's origin pointer records which revision prompted a change of approach. If the parent changes, check whether the child still relies on the earlier premise.
+
+## Agency and limits
+
+A programme starts active. The coordinator may pause, stop with a report or finish with a reviewed candidate. Each requires settled assignments. A waiting question can remain visible in a report. A candidate is an invitation to scrutiny. No status certifies novelty.
+
+A path moves from queued or continuing to assigned, then review. The return is frozen for a decision. A separate worker ID, literature reference, linked claim and decisive test are required for a candidate. The reviewer must actually perform a check. A name alone cannot establish independence. Reopen settled work with an explicit reason. Use a new path when assumptions change substantially.
+
+The CLI serializes decisions and each path separately. Keep the programme on one writable local filesystem with working POSIX locks. Rerunning the same assignment or writing with a stale unit fails. After a crash inspect the current host, the assigned path and private run files. Use the [recovery procedure](../skills/pet-theory/references/continuity.md). Private snapshots protect against ordinary interruptions and do not replace backups.
+
+The brief, decisions, research metadata, URLs and recorded stdout are publishable fields. Check them for secrets, personal details and reuse restrictions. Keep a working programme out of Git. Only share a separately exported, inspected copy.

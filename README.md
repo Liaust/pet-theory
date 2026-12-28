@@ -2,21 +2,31 @@
 
 # Pet Theory
 
-**Everyone has one. Let’s test yours.**
+**Science belongs to everyone. Including you.**
 
-Turn a question into a paper another person can challenge. Your agent reads sources, writes a test and draws a qualified conclusion. Pet Theory records the evidence, builds an offline reader and packages the work for the next researcher.
+“I like the night sky” is a complete brief. Pet Theory helps your AI agent find an open question, pursue competing ideas, look for earlier work and try to break its own results. A person without a research agenda can take part in the search for an original contribution.
 
-[Set up your agent](SETUP.md) · [Read a real paper](site/study/paper.pdf) · [Download the complete study](https://raw.githubusercontent.com/Liaust/pet-theory/main/site/study.zip) · [How the format works](docs/PACK.md)
+Follow the investigation in a local path map. Take home the evidence, code, tests, objections and the next question. Some investigations earn a paper. Others end with a useful account of what failed and what remains open.
+
+[Set up your agent](SETUP.md) · [Explore a field](docs/PROGRAMMES.md) · [Read a paper](site/study/paper.pdf) · [Take the study](https://raw.githubusercontent.com/Liaust/pet-theory/main/site/study.zip)
 
 ## Give this to your agent
 
-> Set up Pet Theory in this project from https://github.com/Liaust/pet-theory using SETUP.md. Ask me what to investigate.
+> Set up Pet Theory in this project from https://github.com/Liaust/pet-theory using SETUP.md. I love the night sky. I don't have a research question yet. Start an open-ended programme. Find several possibilities, check prior work and test the strongest ideas. Show me what you tried even if nothing holds up.
 
 Start in an empty project on Linux, macOS or WSL with Python 3.11+. The project-local installer works without pip. Chromium or Google Chrome prints the PDF. For an HTML-only handoff, export with `--no-pdf`.
 
 From a reviewed clone, run `python3 -I install.py --host codex --project /path/to/your/project`. Open the project in Codex and ask `$pet-theory` a question. The same installer supports `--host claude` for Claude Code. The [field guide](skills/pet-theory/references/field-guide.md) also works directly from the checkout.
 
-Your agent supplies research tools, model access and judgment. The local recorder needs no hosted service. It never schedules a background investigation. Review generated code before running it.
+Your agent supplies research tools, model access and judgment. Pet Theory installs no background service. Review generated code before running it.
+
+## How long can it work?
+
+Choose an allocation and let the coordinator move from experiment to review to the next direction. Independent path leads can work concurrently where the host permits. The programme survives context changes as files. Reopen it with your agent or use the optional [foreground driver](skills/pet-theory/references/continuity.md) for a bounded sequence of fresh agent processes.
+
+A work unit counts one assignment. Host limits govern tokens, costs, runtime and access. A useful negative result is welcome. No amount of computation guarantees an original discovery.
+
+[Programme procedure](skills/pet-theory/references/programme.md) · [Research packs](docs/PACK.md) · [What we verified](docs/VERIFICATION.md)
 
 ## Prove us wrong
 

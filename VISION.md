@@ -1,17 +1,26 @@
-# The PDF is a screenshot of the work
+# Science belongs to everyone. Including you.
 
-It should be as easy to challenge a result as it is to cite one.
+You can spend a lifetime reading other people's discoveries without ever being invited to make one.
 
-A paper is a wonderful way to tell a story. A reader trying to change a single assumption still needs to know which data went into the figure, which definition the author chose and which experiment failed. That reader deserves a better starting point.
+Where would you start? Which questions are open? How would you know if an answer had already appeared under another name? Who would try to prove you wrong?
 
-Pet Theory helps an agent investigate a question and publish a portable research pack. Readers can use ordinary files to inspect a claim, check its limits and start another investigation. Keep the original result intact. Credit the people and releases you build on.
+We want someone who says “I like the night sky” to have a credible way into that work.
 
-## Promises
+## What Reviewer 2 asks
 
-- A negative result is a result. An interrupted calculation is an interruption.
-- Anyone can ask a question. Evidence decides how much the answer supports.
-- Do the science first. Build the timeline and the cover from records useful for resuming the work.
-- Ask before expensive work. Keep private research private until its owner chooses what to share.
-- Leave a way out. No account, registry, hosted service or proprietary reader should stand between a researcher and their files.
+~~Where did you go to school?~~
 
-Reviewer 2 is the dog who fetches the paper you hoped didn't exist. Point the skepticism at our own work first.
+- Who tried this before?
+- What else could explain it?
+- What evidence would change your mind?
+- Could someone else check the work?
+
+Reviewer 2 is the dog who fetches the paper you hoped didn't exist. He starts with our own work. If the strongest objection wins, keep it.
+
+## What we owe the next researcher
+
+The person who comes after you deserves more than a PDF. Give them the result, the decisions that mattered, the tests that failed, the assumptions that survived and the question you still can't answer. Hand over the code and data you can share. Where access is restricted, give precise locators and explain the gap.
+
+A research pack belongs to its researcher. It should work in a folder, a Git repository or an archive, with no account, registry or mandatory service. It should let another agent continue without reading a private conversation.
+
+An original contribution is a possibility. Honest evidence is a requirement.
