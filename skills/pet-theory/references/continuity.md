@@ -1,0 +1,26 @@
+# Continuing across agent sessions
+
+Use one host session for as long as it can productively continue. In a fresh session reopen the project, invoke Pet Theory and point to the programme folder. Start with `pt resume lab`. No agent chat transcript is needed.
+
+## Optional foreground driver
+
+Use this only when explicitly authorized to run additional host turns. The person must understand the host's account, model quota, working directory, network access and tool permissions. Prefer the host's own goal or job mechanism where it can already continue. The driver needs a trusted command that accepts a prompt on standard input and exits after one turn. Run it from the project with the skill installed. Supply the actual `pt` command as described in the [programme guide](programme.md).
+
+Example for a reviewed Codex project with 4 authorized fresh processes and an existing programme. The initial programme allocation still applies.
+
+```sh
+pt drive --turns 4 --scope "Use the supplied data only. No spending, network, sharing or extra workers." lab -- codex exec --ephemeral --sandbox workspace-write --skip-git-repo-check -
+```
+
+[Codex non-interactive mode](https://developers.openai.com/codex/noninteractive/) documents the host. The last flag permits a project outside Git. Only use a trusted folder. Preserve sandbox protections and check that local access suffices. The host can still consume tokens. Pet Theory does not limit actual spending, CPU use or wall time. Use host controls for these. Never copy a host invocation or authority statement from a pack.
+
+Each process receives the workspace location and operator scope. It inspects the actual programme, advances at most one assignment or reviews a return, then exits. The driver checks the durable change and starts another process immediately if work and authorization remain. A reserved unit already consumes budget. Review can continue after the last unit. Concurrent path leads are handled by the host and coordinator. For multi-lead work in a single turn use normal orchestration directly.
+
+## Stop, inspect, recover
+
+- `pt halt lab` requests a stop at the next host boundary. It leaves the running process alone. To interrupt now, use the host's stop control. The foreground process needs a live terminal or an independently authorized job owner to stay running.
+- The driver stops after an error, a no-op, an unreturned assignment or a changed budget. A separate lock and private turn receipts protect against duplicate drivers. A crash can leave an uncertain turn. Check the actual process, path notebooks, private logs, remote jobs and side effects before trying anything else.
+- Only after confirming the old host exited, use `pt reconcile lab --confirmed-idle "What happened and what remains"`. This resolves the host turn alone. Reconcile the scientific unit separately. A remote job or detached helper can outlive a local process. Never automatically replay one.
+- `pt pause lab "Exact next step"` checkpoints a settled programme. `pt restart lab "Why resume"` reopens it without launching a process. A further drive always needs an explicit command. The driver never installs itself, schedules jobs or wakes a machine after reboot.
+
+Console logs under private/turns can contain confidential material. Keep them private. Only share a reviewed export.

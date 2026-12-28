@@ -1,4 +1,4 @@
 interface:
   display_name: "Pet Theory"
-  short_description: "Test a hunch and hand over a reproducible study"
-  default_prompt: "Use $pet-theory to investigate my question and give me a research pack I can challenge."
+  short_description: "Find a research question and pursue original work"
+  default_prompt: "Use $pet-theory to explore my field of interest, test competing ideas and hand over a continuable research pack."
