@@ -1,0 +1,262 @@
+"""Small command surface for the agent, with no background services."""
+
+import argparse
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import shutil
+import sys
+
+from . import __version__, release
+from .model import GROUPS, check, digest, dump, read, validate
+from .workspace import artifact, atomic, find, next_step, progress, run, save, start
+
+
+@contextmanager
+def locked(root):
+    # A single coordinator serializes writes. OS locks are released after a crash.
+    import fcntl
+
+    check((root / "private").is_dir(), "No workspace at this path")
+    with (root / "private/lock").open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
+def add(p, kind, value):
+    if kind == "paper":
+        p[kind] = value
+        return
+    for row in value if isinstance(value, list) else [value]:
+        if row in p[kind]:
+            continue
+        if kind == "tests":
+            check(
+                row.get("status") in ("planned", "observed", "inconclusive", "failed"),
+                "New tests must be planned or explicitly imported as observed, inconclusive or failed",
+            )
+            check("receipt" not in row, "Receipts come from run")
+        p[kind].append(row)
+
+
+def work(args, root):
+    p = validate(read(root / "research.json"), root)
+    action = args.action
+    if action == "resume":
+        atomic(root / "status.html", progress(p))
+        print(
+            dump(
+                dict(
+                    question=p["question"],
+                    next=next_step(p),
+                    last=p["history"][-4:],
+                    tests={t["id"]: t["status"] for t in p["tests"]},
+                    claims={c["id"]: c["text"] for c in p["claims"]},
+                )
+            ),
+            end="",
+        )
+        return
+    if action == "show":
+        picked = next((r for g in GROUPS for r in p[g] if r["id"] == args.id), None)
+        check(picked, f"Unknown ID {args.id}")
+        refs = set(picked.get("evidence", []))
+        linked = [
+            r
+            for g in GROUPS
+            for r in p[g]
+            if r["id"] in refs or args.id in r.get("evidence", [])
+        ]
+        print(
+            dump(
+                dict(
+                    record=picked,
+                    neighbors=linked,
+                    links=[
+                        link
+                        for link in p["links"]
+                        if args.id in (link["from"], link["to"])
+                    ],
+                )
+            ),
+            end="",
+        )
+        return
+    if action == "add":
+        data = read(args.json)
+        before = dump(p)
+        add(p, args.kind, data)
+        if dump(p) == before:
+            return
+        detail = args.kind
+        if args.kind != "paper":
+            detail += " " + ", ".join(
+                r.get("id", r.get("relation", ""))
+                for r in (data if isinstance(data, list) else [data])
+            )
+    elif action == "asset":
+        row = artifact(root, args.id, args.path, args.description)
+        if row in p["artifacts"]:
+            return
+        p["artifacts"].append(row)
+        detail = row["id"] + " / " + row["path"]
+    elif action == "pin":
+        s = find(p["sources"], args.id)
+        h = digest(args.file)
+        check(s.get("sha256", h) == h, "Source revision changed. Register a new ID.")
+        path = root / "private/sources" / args.id
+        if path.exists():
+            check(digest(path) == h, "Different private copy already exists")
+            if s.get("sha256") == h:
+                return
+        else:
+            shutil.copyfile(args.file, path)
+        s["sha256"] = h
+        detail = s["id"]
+    elif action == "checkpoint":
+        action, detail = "Next", args.text
+    elif action == "omit":
+        if args.text in p["omissions"]:
+            return
+        p["omissions"].append(args.text)
+        detail = args.text
+    elif action == "rights":
+        p["rights"] = args.text
+        detail = args.text
+    elif action == "run":
+        return run(root, p, args.id, args.argv, args.timeout)
+    elif action == "conclude":
+        t = find(p["tests"], args.id)
+        if t.get("result") == args.result and t["status"] == args.status:
+            return
+        if t["status"] == "running":
+            check(
+                args.status == "interrupted",
+                "Resolve an uncertain attempt as interrupted first",
+            )
+        else:
+            check(
+                t["status"] == "ran" and args.status != "interrupted",
+                "Only a completed execution can receive a new interpretation",
+            )
+        t.update(status=args.status, result=args.result)
+        detail = args.id + " / " + args.status
+    elif action == "export":
+        release.export(root, p, args.out, not args.no_pdf)
+        print(args.out / "index.html")
+        return
+    else:
+        raise ValueError(f"Unknown action {action}")
+    if not p["history"] or (action, detail) != (
+        p["history"][-1]["event"],
+        p["history"][-1]["detail"],
+    ):
+        save(root, p, action, detail)
+    elif dump(p) != dump(read(root / "research.json")):
+        save(root, p, action, detail)
+
+
+def main(argv=None):
+    cli = argparse.ArgumentParser(
+        prog="pet-theory", description="Test a hunch. Hand over the evidence."
+    )
+    cli.add_argument("--version", action="version", version=__version__)
+    sub = cli.add_subparsers(dest="action", required=True)
+
+    def cmd(name, help, *names):
+        parser = sub.add_parser(name, help=help, description=help)
+        for key in ("workspace", *names):
+            parser.add_argument(
+                key, type=Path if key in {"workspace", "json", "file", "out"} else str
+            )
+        return parser
+
+    sub.add_parser("doctor", help="check the local runtime")
+    cmd("init", "start in an empty directory", "question")
+    cmd("resume", "show next action, tests and open work")
+    cmd("checkpoint", "save one specific next action", "text")
+    cmd("show", "follow an evidence ID", "id")
+    rec = cmd("add", "append JSON records or set the paper")
+    rec.add_argument("kind", choices=["sources", "tests", "claims", "links", "paper"])
+    rec.add_argument("json", type=Path)
+    cmd(
+        "asset",
+        "pin a publishable file relative to files/",
+        "id",
+        "path",
+        "description",
+    )
+    cmd("pin", "keep a source private and record its digest", "id", "file")
+    test = cmd("run", "run the exact reviewed test from files/", "id")
+    test.add_argument("--timeout", type=int, default=300)
+    test.add_argument("argv", nargs=argparse.REMAINDER)
+    done = cmd("conclude", "interpret an executed test", "id")
+    done.add_argument(
+        "status",
+        choices=[
+            "supported",
+            "contradicted",
+            "observed",
+            "inconclusive",
+            "interrupted",
+        ],
+    )
+    done.add_argument("result")
+    cmd("omit", "state a known omission", "text")
+    cmd("rights", "describe permitted reuse", "text")
+    cmd("export", "release a new snapshot", "out").add_argument(
+        "--no-pdf", action="store_true"
+    )
+    cmd("verify", "check an unpacked pack without executing its contents")
+    cmd("fork", "continue a pack into a new workspace", "out", "question")
+    args = cli.parse_args(argv)
+    if args.action == "doctor":
+        chrome = next(
+            (
+                shutil.which(name)
+                for name in (
+                    "chromium",
+                    "chromium-browser",
+                    "google-chrome",
+                    "google-chrome-stable",
+                )
+                if shutil.which(name)
+            ),
+            None,
+        )
+        print(
+            dump(
+                dict(
+                    version=__version__,
+                    python=sys.version.split()[0],
+                    chromium=chrome,
+                    pdftotext=shutil.which("pdftotext"),
+                    workspace_supported=os.name == "posix",
+                )
+            )
+        )
+        return
+    root = args.workspace
+    if args.action == "init":
+        p = start(root, args.question)
+        save(root, p, "Opened", args.question)
+        print(root / "status.html")
+    elif args.action == "verify":
+        print(f"Verified files and links for {release.verify(root)['id']}")
+    elif args.action == "fork":
+        release.fork(root, args.out, args.question)
+    else:
+        with locked(root):
+            return work(args, root)
+
+
+def entry():
+    try:
+        return main()
+    except (ValueError, KeyError, TypeError, OSError, RuntimeError) as exc:
+        print(f"pet-theory: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(entry())

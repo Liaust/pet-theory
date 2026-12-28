@@ -5,13 +5,32 @@ from pet_theory.model import validate
 
 class ModelTest(unittest.TestCase):
     def setUp(self):
-        self.p = dict(id="r1", version="1.0", question="When?", rights="Private",
-                      tests=[], claims=[], artifacts=[], history=[], links=[], omissions=[],
-                      sources=[dict(id="S1", title="Log", url="https://example.org",
-                                    locator="section 1", note="Example")])
+        self.p = dict(
+            id="r1",
+            version="1.0",
+            question="When?",
+            rights="Private",
+            tests=[],
+            claims=[],
+            artifacts=[],
+            history=[],
+            links=[],
+            omissions=[],
+            sources=[
+                dict(
+                    id="S1",
+                    title="Log",
+                    url="https://example.org",
+                    locator="section 1",
+                    note="Example",
+                )
+            ],
+        )
 
     def test_bad_evidence(self):
-        self.p["claims"].append(dict(id="C1",text="A",status="possible",limits="B",evidence=["absent"]))
+        self.p["claims"].append(
+            dict(id="C1", text="A", status="possible", limits="B", evidence=["absent"])
+        )
         with self.assertRaisesRegex(ValueError, "evidence"):
             validate(self.p, Path("."))
 
@@ -26,7 +45,13 @@ class ModelTest(unittest.TestCase):
             validate(self.p, Path("."))
 
     def test_no_unresolved_paper_references(self):
-        self.p["paper"] = dict(title="A", authors=["X"], abstract="See [S9]", questions=["Next?"],
-                               limitations=["Small"], sections=[dict(title="Intro",body="A")])
+        self.p["paper"] = dict(
+            title="A",
+            authors=["X"],
+            abstract="See [S9]",
+            questions=["Next?"],
+            limitations=["Small"],
+            sections=[dict(title="Intro", body="A")],
+        )
         with self.assertRaisesRegex(ValueError, "S9"):
             validate(self.p, Path("."))
