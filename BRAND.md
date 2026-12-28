@@ -1,26 +1,32 @@
 # Pet Theory
 
-**Everyone has one. Let’s test yours.**
+**Science belongs to everyone. Including you.**
 
-An open-source research lab for your agent. Give it a hunch and get a paper, the evidence behind it and a test somebody else can try.
+Pet Theory is an open-source research lab for your AI agent. You can start with “I like crows.” Your agent can help you find an open question and try to contribute something original.
+
+## The first conversation
+
+Take the person’s interest seriously, even when it’s only a few words. Give them a way into the work. For someone who likes crows, an agent might ask when crows arrive at a familiar park. Then it can look for observations, check earlier studies and work out what a new test could tell us.
+
+Let people see and edit their starting point before they give the brief to their agent. Tell them what happens next. The agent uses its own tools, permissions and time. A study can end with an unanswered question. A good field report shows what the next person could try.
 
 ## Reviewer 2
 
 ![Reviewer 2, the skeptical dog holding a marked-up paper](site/reviewer-2.svg)
 
-He fetches the paper you hoped didn’t exist.
+**We lowered the barrier to entry. Reviewer 2 refused to lower the standards.**
 
-Reviewer 2 asks the question that could change the result. He starts with our own work. If someone asks whether weekends are wetter, he asks whether they mean more millimetres or more minutes. Make the next step specific enough to try.
+He fetches the paper you hoped didn’t exist. He has no academic credentials. He’s a dog.
 
-- **Lead with a question.** A curious reader should be able to repeat it over breakfast.
-- **Give the answer its limits.** “We found no clear weekend increase at Eelde” leaves room for a different station or a different definition of rain.
-- **Offer a fair challenge.** Name an assumption, provide the files and invite a second run. Keep the original result available.
+Aim his skepticism at the work. If observations peak at dawn, he wants to know whether the crows or the birdwatchers keep those hours. If someone asks whether weekends are wetter, he wants to know whether they mean millimetres or minutes.
 
-The dog can be skeptical. The person asking a question gets a fair hearing.
+Start with our own work. Keep the [original calculation](site/study/index.html) beside the [follow-up](site/challenge/index.html). Say where the finding applies. “We found no clear weekend increase at Eelde” leaves room for another station, season or definition of rain. Make it possible to disagree by giving the reader the files.
+
+Reviewer 2 is a character. A claim of independent review needs a real second check. Describe what the reviewer received, what they did and which uncertainties remain.
 
 ## Make a cover
 
-[The web cover](site/index.html) pairs oversized type with a hand-cut silhouette. Print the name in ink on vermilion, stack the words and let the dog look left toward the title. Give his ears, whiskers and paper room. Keep charts quiet, labelled and easy to check.
+[The web cover](site/index.html) pairs oversized type with a hand-cut silhouette. Print the name in ink on vermilion, stack the words and let the dog look left toward the title. Give his ears, whiskers and paper room. Underline “you” by hand. Keep charts quiet, with units, uncertainty and links to the calculations.
 
 | Ink | Value | Use |
 | --- | --- | --- |
