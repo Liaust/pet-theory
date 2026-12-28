@@ -23,7 +23,23 @@ class Showcase(unittest.TestCase):
         for control in re.findall(r"<input\b[^>]*>", self.html):
             self.assertIn('type="radio"', control)
             self.assertIn('name="measure"', control)
-        self.assertNotIn("clipboard", (SITE / "site.js").read_text(encoding="utf-8"))
+
+    def test_only_the_literal_installer_can_be_copied(self):
+        # The public site never assembles a brief or reads a visitor's clipboard.
+        script = (SITE / "site.js").read_text(encoding="utf-8")
+        self.assertEqual(
+            re.findall(r'<code id="install-command">([^<]+)</code>', self.html),
+            ["npx github:Liaust/pet-theory"],
+        )
+        self.assertIn('copy.addEventListener("click"', script)
+        self.assertIn(
+            'const command = document.getElementById("install-command")', script
+        )
+        self.assertEqual(
+            re.findall(r"navigator\.clipboard\.(\w+)\(([^)]*)\)", script),
+            [("writeText", "command.textContent")],
+        )
+        self.assertNotRegex(script, r"clipboard.*read(?:Text)?\(")
 
     def test_public_examples_and_local_links(self):
         for pack in ("study", "challenge"):
