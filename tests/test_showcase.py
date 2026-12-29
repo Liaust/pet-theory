@@ -23,6 +23,8 @@ class Showcase(unittest.TestCase):
         self.assertIn(REPO, self.links)
         self.assertIn(f"{REPO}/blob/main/SETUP.md", self.links)
         for page, name in ((self.html, "bits"), (self.rain, "measure")):
+            self.assertIn("<code>$pet-theory</code>", page)
+            self.assertIn("<code>/pet-theory</code>", page)
             self.assertNotRegex(page, r"<(?:form|textarea|select)\b|data-copy")
             controls = re.findall(r"<input\b[^>]*>", page)
             self.assertEqual(len(controls), 2)
@@ -68,6 +70,20 @@ class Showcase(unittest.TestCase):
         for figure, cost in (("eight", 0.052316728676), ("sixteen", 0.049027516208)):
             panel = self.html.split(f'<figure id="{figure}"')[1].split("</figure>")[0]
             self.assertIn(f"{cost:.5f}", panel)
+
+    def test_paper_cover_and_bounds_without_external_images(self):
+        cover = re.search(
+            r'<a href="\./planar-bell\.pdf" class="pages">(.*?)</a>',
+            self.html,
+            re.S,
+        )[1]
+        text = " ".join(re.sub(r"<[^>]*>", "", cover).split())
+        self.assertIn("A dependence–sensitivity trade-off in planar Bell models", text)
+        self.assertIn("Leonardo Miranda", text)
+        self.assertEqual(
+            re.findall(r'<th scope="row">([\d.]+)</th><td>([^<]+)</td>', self.html),
+            [("0.32", "≤ 0.544182031197922"), ("0.2175", "≥ 0.556251795")],
+        )
 
     def test_local_links(self):
         for name, page in (("index.html", self.html), ("rain.html", self.rain)):

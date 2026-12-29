@@ -53,10 +53,8 @@ button:enabled { cursor: pointer }
 :focus-visible { outline: 3px dashed currentColor; outline-offset: 6px }
 ::selection { color: var(--paper); background: var(--ink) }
 .icons { position: absolute }
-a svg, .action svg { width: 1.2em; height: 1.2em }
+.action svg { width: 1.2em; height: 1.2em }
 .down { transform: rotate(90deg) }
-.up { transform: rotate(-90deg) }
-.out { transform: rotate(-45deg) }
 
 header, footer { background: var(--orange) }
 header { border-bottom: 3px solid }
@@ -104,9 +102,16 @@ h1::first-line { letter-spacing: -.018em }
   margin-top: .6em;
 }
 .hero .action { box-shadow: .2em .2em var(--paper) }
+.pitch {
+  margin-top: 1.15em;
+  max-width: 39ch;
+  font-size: clamp(16px,1.42vw,23px);
+  font-weight: 560;
+  line-height: 1.36;
+}
 .mascot {
   grid-column: 2;
-  grid-row: 1 / 4;
+  grid-row: 1 / 5;
   align-self: start;
   margin: 0 0 0 -4%;
   position: relative;
@@ -123,8 +128,8 @@ h1::first-line { letter-spacing: -.018em }
 .rays { width: 16%; position: absolute; top: 9%; left: 3% }
 .mascot figcaption {
   position: relative;
-  width: 51%;
-  margin: -1% 0 0 52%;
+  width: 60%;
+  margin: 0 0 0 42%;
   min-height: 4.8em;
   font-size: clamp(16px, 1.48vw, 24px);
   transform: rotate(-4deg);
@@ -136,7 +141,7 @@ h1::first-line { letter-spacing: -.018em }
   width: fit-content;
   padding: .25em .6em;
   margin-bottom: .35em;
-  font: 700 .76em/1.1 var(--mono);
+  font: 700 .89em/1.1 var(--mono);
   letter-spacing: .09em;
   text-transform: uppercase;
   background: var(--paper);
@@ -176,7 +181,7 @@ h1::first-line { letter-spacing: -.018em }
 
 .slogan span { position: relative; white-space: nowrap }
 .slogan svg { position: absolute; left: -5%; width: 110%; bottom: -.37em; color: var(--paper) }
-.hero .actions { margin-top: 2em }
+.hero .actions { margin-top: 1.25em }
 .hero .action:hover { box-shadow: .35em .35em var(--paper) }
 .hero .action:active { box-shadow: none }
 .split {
@@ -229,6 +234,7 @@ fieldset[hidden] + div .chart + .chart { margin-top: 3em }
 .chart p { margin-top: 1em; max-width: 38em }
 
 #start h2 { color: var(--orange) }
+#start p code { font: bold .92em var(--mono); white-space: nowrap; color: var(--orange) }
 #start .action { background: var(--orange); color: var(--ink); border-color: var(--orange) }
 #start .action:focus-visible { outline-color: var(--paper) }
 #start .installer {
@@ -249,7 +255,7 @@ fieldset[hidden] + div .chart + .chart { margin-top: 3em }
 footer { border-top: 3px solid }
 
 /* Keep the masthead clear of the dog if the condensed font fails to load. */
-.system-type h1 {
+.system-type .hero h1 {
   font-family: Arial, sans-serif;
   font-weight: 900;
   min-width: 0;
@@ -283,7 +289,9 @@ section { border-bottom: 2px solid }
 .folio { min-height: clamp(52px, 4.7vw, 76px) }
 .standards, #start { background: var(--ink); color: var(--paper); border-color: var(--orange) }
 .standards h2 { font-size: min(5.65vw, 91px); margin: 0 }
-.standards h2 span { color: var(--orange); display: block }
+.standards h2 > span { color: var(--orange); display: block }
+.byline { white-space: nowrap; display: block }
+.byline img { width: 1.05em; height: auto; transform: rotate(9deg); vertical-align: -.1em }
 .form {
   position: relative; background: var(--paper); color: var(--ink);
   padding: 6.8%; transform: rotate(3deg); margin: 0 3% 0 0;
@@ -322,34 +330,58 @@ section { border-bottom: 2px solid }
 .dark #study .action { background: var(--paper); color: var(--ink) }
 .dark #study .action:focus-visible { outline-color: var(--orange) }
 .print { display: grid; justify-items: center; gap: min(3.5vw, 54px) }
-.pages { position: relative; width: 73%; transform: rotate(5deg); transition: transform .23s; isolation: isolate; display: block }
-.pages::before, .pages::after, .pages img {
-  background: #fffdf4; content: ""; border: 2px solid var(--ink);
+.pages {
+  position: relative; width: 73%; transform: rotate(5deg); transition: transform .23s;
+  isolation: isolate; display: block; color: var(--ink); text-decoration: none; container-type: inline-size;
+}
+.pages::before, .pages::after, .cover {
+  background: #fffdf4; border: 2px solid var(--ink);
   box-shadow: .18em .19em var(--ink);
 }
-.pages::before, .pages::after { position: absolute; inset: 0; transform: rotate(-11deg); z-index: -1 }
+.pages::before, .pages::after { content: ""; position: absolute; inset: 0; transform: rotate(-11deg); z-index: -1 }
 .pages::after { transform: rotate(-5deg) }
-.pages img { width: 100%; height: auto; display: block; background: var(--paper) }
+.cover {
+  display: flex; flex-direction: column; aspect-ratio: 1 / 1.414;
+  padding: 7%; background: var(--paper); text-align: center;
+  font: 400 1rem/1.05 Georgia, "Times New Roman", serif;
+}
+.edition {
+  display: flex; justify-content: space-between; border-bottom: 2px solid; padding-bottom: .7em;
+  font: bold 3.75cqi/1.2 var(--mono); letter-spacing: .05em; text-transform: uppercase;
+}
+.cover cite { margin-top: .9em; font-size: 9.4cqi; font-style: normal; letter-spacing: -.05em }
+.orbits { display: block; width: 96%; height: auto; margin: auto; align-self: center }
+.author { font-size: 6.25cqi; letter-spacing: -.035em }
+.date { font-size: 4.2cqi; margin-top: .42em }
+.dark .pages:focus-visible { outline-color: var(--orange) }
 .pages:hover { transform: rotate(1deg) translateY(-.35em) }
-.print figcaption { font-size: clamp(14px,1.15vw,19px); line-height: 1.5; font-weight: 630; text-align: center; letter-spacing: -.024em; max-width: 35ch; text-wrap: balance }
-.print cite { font-style: normal }
+.print figcaption { font-size: clamp(14px,1.15vw,19px); line-height: 1.5; font-weight: 630; text-align: center; letter-spacing: -.024em; text-wrap: balance }
 summary { display: flex; align-items: center; gap: .8em; cursor: pointer; list-style: none; padding-block: .88em; font-weight: 710; letter-spacing: -.045em; line-height: 1.2; min-height: 44px }
 summary::-webkit-details-marker { display:none }
 summary::after { content: "+"; margin-left: auto; font: bold 1.25em/1 var(--mono) }
 details[open] summary::after { content: "−" }
 details { border-bottom: 2px solid }
 details p { padding-bottom: 1em }
-.theorem { margin-top: 1.7em; border-top: 2px solid }
-.theorem summary { font-size: clamp(16px,1.5vw,24px) }
-.theorem p, .steps p { font-size: clamp(16px,1.24vw,20px) }
-.theorem .formula { font: 600 clamp(17px,1.8vw,30px)/1.25 Georgia, serif; margin: 0; letter-spacing: 0 }
+.theorem, .metric { margin-top: 1.5em; border-top: 2px solid }
+.theorem summary, .metric summary { font-size: clamp(16px,1.5vw,24px) }
+.theorem p, .steps p, .metric p { font-size: clamp(16px,1.24vw,20px) }
+.bounds {
+  width: 100%; border-collapse: collapse; text-align: left; margin-bottom: 1.1em;
+  font: 540 clamp(14px,1.5vw,24px)/1.25 Inter, sans-serif;
+  letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+}
+.bounds th, .bounds td { padding: .6em 0; border-bottom: 1px solid }
+.bounds th { font-weight: 660 }
+.bounds thead { font-size: .86em }
+.bounds thead th { border-bottom: 2px solid }
+.bounds td { white-space: nowrap }
 .steps { border-top: 2px solid }
 .steps summary { font-size: clamp(19px,2.1vw,34px) }
 .steps summary span, .steps small { font: 700 .59em/1 var(--mono); letter-spacing: .01em }
 .steps small { text-transform: uppercase; font-size: max(.45em, 11px) }
 .steps .novelty summary span { color: var(--ink); background: var(--orange); font-size: .83em; padding: .08em .14em }
 .steps .novelty summary { gap: .52em }
-.steps summary:hover, .theorem summary:hover { text-decoration: underline; text-underline-offset: .15em }
+summary:hover { text-decoration: underline; text-underline-offset: .15em }
 #field .text-link { margin-top: 1.2em }
 .case { display: flex; align-items: center; gap: 5%; font-weight: 570; line-height: 1.3; font-size: clamp(16px,1.4vw,23px); letter-spacing: -.03em }
 .case + .case { margin-top: 1em }
@@ -357,7 +389,8 @@ details p { padding-bottom: 1em }
 .wheel { width: 43%; flex-shrink: 0 }
 .wheel use, .wheel circle { stroke: currentColor; stroke-width: 2.5 }
 .wheel text { font: 400 44px var(--display) }
-.experiment .fine { margin-top: 1.5em; border-top: 1px solid; padding-top: 1em; max-width: none; font-size: clamp(15px,1.2vw,19px) }
+.experiment .example { margin-bottom: 1.5em; font-size: clamp(16px,1.24vw,20px) }
+.experiment legend { line-height: 1.32 }
 .experiment fieldset { margin-bottom: 1.5em }
 .experiment .options label { font-size: clamp(14px, 1.28vw, 21px); padding-inline: .35em }
 #packs { background: var(--ink); color: var(--paper); border-bottom-color: var(--orange) }
@@ -399,7 +432,7 @@ details p { padding-bottom: 1em }
   .slogan { font-size: min(3vw, 48px) }
   .mascot { margin: 0 0 0 1% }
   .mascot figcaption { margin-top: -3% }
-  .hero .actions { margin-top: 1.65em }
+  .hero .actions { margin-top: 1.15em }
 }
 @media (max-width: 1100px) {
   .masthead p { max-width: 32ch }
@@ -433,28 +466,27 @@ details p { padding-bottom: 1em }
   .mascot { position: static; width: 100%; margin: 0 }
   .mascot .dog {
     position: absolute;
-    top: 4.5vw;
+    top: 5.2vw;
     width: 39vw;
     right: 1.5vw;
     transform: rotate(5deg);
   }
   .mascot .dog:enabled:active { transform: rotate(-4deg) }
-  .dog:enabled::after {
-    content: "Reviewer 2 ↻";
+  .mascot strong {
     position: absolute;
-    top: 2%;
-    right: -2%;
-    font: bold 2.8vw/1.1 var(--mono);
-    padding: .2em .42em;
-    background: var(--paper);
-    transform: rotate(-10deg);
+    top: 3vw;
+    right: 0;
+    font: bold 2.7vw/1.1 var(--mono);
+    padding: .28em .5em;
+    pointer-events: none;
+    transform: rotate(-6deg);
     text-transform: uppercase;
   }
-  .mascot figcaption { display: none; width: 100%; margin: 1em 0 0; min-height: 0; transform: none }
-
-  .mascot.engaged figcaption { display: block }
+  .mascot figcaption { position: static; width: 100%; margin: 0; min-height: 0; transform: none }
+  .mascot span { display: none }
+  .mascot.engaged span { display: block; margin-top: 1em }
   .pointer { display: none }
-  .dark .dog:enabled::after { color: var(--ink) }
+  .pitch { font-size: clamp(16px, 4.25vw, 23px); margin-top: 1.35em; max-width: 36ch }
   .split { display: block }
   .split > :last-child { margin-top: 2em }
   .standards h2, h2, .range h2, #study h2, .rain h1 { font-size: min(10.6vw,68px) }
@@ -482,9 +514,11 @@ details p { padding-bottom: 1em }
   .pack .action { padding: .7em; min-width: 11em }
 }
 @media (max-width: 380px) {
+  #start .installer { padding-left: .48em; gap: .25em }
+  .installer code { font-size: 12px }
+  .installer button { min-width: 4em; font-size: 14px; padding: .8em .4em }
   .masthead p { font-size: 10px }
   .hero .action { padding-inline: .75em; gap: .4em }
-  .hero .text-link svg { display: none }
   .actions, .hero .actions, .pack .actions {
     font-size: 14px; gap: 1em;
   }

@@ -29,21 +29,15 @@
   <script defer src="./site.js"></script>
 </head>
 <body class="rain">
-  <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="arrow" viewBox="0 0 24 24">
-      <path d="M2 12H21M12 3L21 12L12 21" fill="none" stroke="currentColor" stroke-width="2.6"/>
-    </symbol>
-  </svg>
-
   <header id="top">
     <div class="wrap">
       <div class="masthead">
         <p><img src="./favicon.svg" width="36" height="36" alt=""><a href="./">Pet Theory</a></p>
         <nav aria-label="Main">
-          <a href="./#study">Research <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a href="./#how">How it works <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a href="./#start">Install <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a href="https://github.com/Liaust/pet-theory">GitHub <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a href="./#uses">Examples</a>
+          <a href="./#how">How it works</a>
+          <a href="./#start">Install</a>
+          <a href="https://github.com/Liaust/pet-theory">GitHub</a>
           <button type="button" class="theme" hidden aria-label="Switch to dark mode">
             <svg viewBox="0 0 32 32" width="29" height="29" aria-hidden="true">
               <path class="moon" d="M27 21A13 13 0 0 1 11 4a13 13 0 1 0 16 17Z" fill="currentColor"/>
@@ -60,17 +54,17 @@
     <section id="study" aria-labelledby="study-title">
       <div class="wrap">
         <div class="folio">
-          <p>Field study № 01</p>
+          <p>Rainfall study</p>
           <p>Eelde, NL</p>
           <p>1991–2020</p>
         </div>
         <div class="split">
           <div>
             <h1 id="study-title">Does it rain more on weekends in Groningen?</h1>
-            <p>We compared Saturdays and Sundays with weekdays in the same 1,564 weeks. But what does “more” mean?</p>
+            <p>We checked 30 years of weather records at Groningen Airport Eelde. But what counts as “more” rain?</p>
             <p><strong>A downpour can pass in ten minutes. A drizzle can last the whole picnic.</strong></p>
-            <p>So we tried both definitions. Neither gave clear evidence of wetter weekends at this station.</p>
-            <p class="hint">The <a href="./study/index.html#record-S1">KNMI observations</a> at Groningen Airport Eelde count all precipitation, including snow. One gauge can’t settle what happens on your street. We resampled whole years 20,000 times to <a href="./study/index.html#record-T1">estimate uncertainty</a>.</p>
+            <p>Across 1,564 weeks, neither measure showed a clear increase on weekends.</p>
+            <p class="hint">The <a href="./study/index.html#record-S1">weather records</a> include snow. We compared weekend days with weekdays in the same week. We resampled whole years 20,000 times to <a href="./study/index.html#record-T1">estimate uncertainty</a>.</p>
           </div>
           <div class="comparison">
             <fieldset hidden>
@@ -106,25 +100,25 @@
         </div>
         <div class="packs split">
           <div>
-            <h2>Two public research packs</h2>
-            <p>A second agent received only the original pack. It reproduced the first result byte for byte, then used the same <a href="./study/files/daily.csv">daily data</a> to measure duration.</p>
+            <h2>Try the next test.</h2>
+            <p>A Research Pack saves the files behind a paper. We gave the first pack to another agent. It reproduced the rainfall totals, then used the same <a href="./study/files/daily.csv">data</a> to check minutes of rain.</p>
             <p class="hint">Each ZIP includes an offline reader, the paper, data, code and recorded results. Review the code before running it.</p>
           </div>
           <div>
             <div class="pack">
               <p class="label">Original · Millimetres</p>
               <div class="actions">
-                <a class="action" href="./study/index.html">Open study <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-                <a class="text-link" href="./study/paper.pdf" aria-label="Original paper (PDF)">PDF <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
-                <a class="text-link" href="./study.zip" download="pet-theory-eelde.zip" aria-label="Download original research pack (ZIP)">ZIP ↓</a>
+                <a class="action" href="./study/index.html">Open study</a>
+                <a class="text-link" href="./study/paper.pdf" aria-label="Original paper (PDF)">PDF</a>
+                <a class="text-link" href="./study.zip" download="pet-theory-eelde.zip" aria-label="Download original research pack (ZIP)">ZIP</a>
               </div>
             </div>
             <div class="pack">
               <p class="label">Follow-up · Minutes</p>
               <div class="actions">
-                <a class="action" href="./challenge/index.html">Open follow-up <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-                <a class="text-link" href="./challenge/paper.pdf" aria-label="Follow-up paper (PDF)">PDF <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
-                <a class="text-link" href="./challenge.zip" download="pet-theory-duration.zip" aria-label="Download follow-up research pack (ZIP)">ZIP ↓</a>
+                <a class="action" href="./challenge/index.html">Open follow-up</a>
+                <a class="text-link" href="./challenge/paper.pdf" aria-label="Follow-up paper (PDF)">PDF</a>
+                <a class="text-link" href="./challenge.zip" download="pet-theory-duration.zip" aria-label="Download follow-up research pack (ZIP)">ZIP</a>
               </div>
             </div>
           </div>
@@ -136,20 +130,20 @@
       <div class="wrap split">
         <div>
           <h2 id="start-title">Get Pet Theory.</h2>
-          <p>Run this in an empty folder. Choose Codex, Claude Code or both.</p>
+          <p>In a terminal, run this inside an empty folder. Choose Codex or Claude Code.</p>
           <div class="installer">
             <code id="install-command">npx github:Liaust/pet-theory</code>
             <button type="button" id="copy-command" hidden aria-live="polite">Copy</button>
           </div>
           <p class="requirements">Requires Node, npm, Git and Python 3.11+.</p>
           <div class="actions">
-            <a class="action" href="https://github.com/Liaust/pet-theory/blob/main/SETUP.md">Installation guide <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
-            <a class="text-link" href="https://github.com/Liaust/pet-theory">GitHub <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="text-link" href="https://github.com/Liaust/pet-theory/blob/main/SETUP.md">Installation guide</a>
           </div>
         </div>
         <div>
-          <h3>Then talk to your agent.</h3>
-          <p>Bring a hunch, a precise question or a pack to continue. Your project stays in your folder. You choose what to share.</p>
+          <h3>Open that folder in your agent.</h3>
+          <p>Choose <code>$pet-theory</code> in Codex or <code>/pet-theory</code> in Claude Code. Point it to the downloaded pack.</p>
+          <p>“Does the weekend pattern change in summer?”</p>
         </div>
       </div>
     </section>
@@ -157,9 +151,9 @@
 
   <footer>
     <div class="wrap">
-      <a href="#top"><img src="./favicon.svg" width="32" height="32" alt=""> Pet Theory <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
-      <a href="./">Home <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
-      <a href="https://github.com/Liaust/pet-theory">GitHub <svg class="out" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a href="#top"><img src="./favicon.svg" width="32" height="32" alt=""> Pet Theory</a>
+      <a href="./">Home</a>
+      <a href="https://github.com/Liaust/pet-theory">GitHub</a>
     </div>
   </footer>
 </body>
