@@ -71,6 +71,24 @@ class DriverTest(unittest.TestCase):
         self.assertEqual(receipt["exit"], 0)
         self.assertEqual(receipt["status"], "failed")
 
+    def resume_drive(
+        self, turn, *options, ok=False, scope="Read only the assigned material"
+    ):
+        return self.call(
+            "drive",
+            "--resume",
+            turn,
+            "--scope",
+            scope,
+            *options,
+            self.root,
+            "--",
+            sys.executable,
+            "-IB",
+            self.host,
+            ok=ok,
+        )
+
     def test_driver_handover(self):
         self.drive(f"""
 p=json.loads((root/'programme.json').read_text())
@@ -108,6 +126,40 @@ else:
             fcntl.flock(owner, fcntl.LOCK_EX)
             self.assertIn("still active", self.drive("pass", ok=False))
             self.assertFalse((self.root / "private/driver.json").exists())
+
+    def test_writer_can_outlast_a_brief_status_check(self):
+        with (self.root / "private/lock").open("a") as reader:
+            fcntl.flock(reader, fcntl.LOCK_EX)
+            with patch(
+                "pet_theory.workspace.time.sleep",
+                side_effect=lambda _: fcntl.flock(reader, fcntl.LOCK_UN),
+            ) as retry:
+                with driver.exclusive(self.root / "private", "lock"):
+                    self.assertTrue(driver.live(self.root / "private", "lock"))
+            retry.assert_called_once()
+
+    def test_resuming_rejects_a_changed_profile_or_host(self):
+        self.drive("call('halt',root)")
+        turn = self.receipts()[0]["turn"]
+        err = self.call(
+            "drive",
+            "--resume",
+            turn,
+            "--scope",
+            "Read only the assigned material",
+            self.root,
+            "--",
+            sys.executable,
+            "-IB",
+            "other.py",
+            ok=False,
+        )
+        self.assertIn("Original", err)
+        path = self.root / "private/fixture.json"
+        path.write_text(json.dumps(dict(json.loads(path.read_text()), max_turns=4)))
+        self.call("onboard", self.root, path)
+        self.assertIn("Original", self.resume_drive(turn))
+        self.assertEqual(len(self.receipts()), 1)
 
     def test_halt_does_not_freeze_transient_state_in_the_tracker(self):
         self.drive("call('halt',root)\ncall('resume',root)")
@@ -312,7 +364,10 @@ call("halt",root)
 
     def test_crash_no_automatic_replay(self):
         self.call("path", self.root, "A", "A test", "--why", "Check crash recovery")
-        self.host.write_text("import time; time.sleep(1.7)")
+        self.host.write_text(
+            "import time; time.sleep(1.7)\n"
+            """print('{"type":"turn.completed","usage":{"input_tokens":70,"cached_input_tokens":45,"output_tokens":15}}')"""
+        )
         with subprocess.Popen(
             [
                 *PT,
@@ -321,6 +376,8 @@ call("halt",root)
                 "one test",
                 "--turns",
                 "1",
+                "--token-budget",
+                "100",
                 self.root,
                 "--",
                 sys.executable,
@@ -346,6 +403,9 @@ call("halt",root)
         self.call(
             "reconcile", self.root, "Child exited. Checked files.", "--confirmed-idle"
         )
+        settled = json.loads(self.call("resume", self.root))["driver"]
+        self.assertEqual((settled["turns_left"], settled["tokens_left"]), (0, 60))
+        self.assertEqual(self.receipts()[0]["tokens"]["uncached_input"], 25)
         self.drive("call('pause',root,'review')")
 
     def test_driver_prevents_spending_two_units_or_increasing_budget(self):
@@ -489,7 +549,7 @@ os.kill(os.getpid(),signal.SIGTERM)
             action="drive",
             scope="test",
             turns=2,
-            host=[sys.executable, "-IB", self.host],
+            host=[sys.executable, "-IB", str(self.host)],
             recover_submissions=True,
             token_budget=None,
             min_work_tokens=None,
@@ -567,6 +627,7 @@ sys.exit(8)
             scope="test",
             turns=2,
             host=["unused"],
+            recover_submissions=False,
             token_budget=None,
             min_work_tokens=None,
         )
@@ -586,6 +647,21 @@ sys.exit(8)
         self.assertTrue((self.root / "private/halt").exists())
         self.assertFalse(self.receipts())
 
+    def review_host(self, stop=False):
+        return f"""
+def run(*args): subprocess.run({PT!r}+list(args), check=True, stdout=subprocess.DEVNULL)
+if not json.loads((root/'programme.json').read_text())['paths']:
+    run('path',root,'X','Question','--why','Look for counterexamples')
+    run('take',root,'X','writer')
+    run('--unit','1','submit',root,'X','--coverage','No access','--remaining','All',
+         '--next','Check source access','--novelty','Unknown')
+    if {stop}: run('halt',root)
+else:
+    run('--unit','1','decide',root,'X','blocked','--review','No access',
+        '--by','reader','--next','Ask for a copy')
+print(json.dumps(dict(type='turn.completed',usage=dict(input_tokens=70,cached_input_tokens=45,output_tokens=15))))
+"""
+
     def test_hold_back_new_work_while_still_reviewing_the_last_submission(self):
         opts = ("--min-work-tokens", "10")
         self.drive("pass", *opts, ok=False)
@@ -597,24 +673,10 @@ sys.exit(8)
         self.call("pause", self.root, "Review resource use")
         self.call("restart", self.root, "Authorized two", "--extra", "1")
         out = self.drive(
-            f"""
-def run(*args): subprocess.run({PT!r}+list(args), check=True, stdout=subprocess.DEVNULL)
-if not json.loads((root/'programme.json').read_text())['paths']:
-    run('path',root,'X','Question','--why','Look for counterexamples')
-    run('take',root,'X','writer')
-    run('--unit','1','submit',root,'X','--coverage','No access','--remaining','All',
-         '--next','Check source access','--novelty','Unknown')
-else:
-    run('--unit','1','decide',root,'X','blocked','--review','No access',
-        '--by','reader','--next','Ask for a copy')
-print(json.dumps(dict(type='turn.completed',usage=dict(input_tokens=2,cached_input_tokens=1,output_tokens=1))))
-""",
-            "--token-budget",
-            "10",
-            *opts,
+            self.review_host(), "--token-budget", "100", "--min-work-tokens", "75"
         )
         self.assertIn("new work", out)
-        self.assertEqual([r["tokens_left"] for r in self.receipts()], [8, 6])
+        self.assertEqual([r["tokens_left"] for r in self.receipts()], [60, 20])
         self.assertEqual(json.loads(self.call("resume", self.root))["review"], [])
 
     def test_budget_accumulates_between_turns_excluding_cache_reads(self):
@@ -643,6 +705,41 @@ print(json.dumps(event))
         self.assertEqual(second["tokens_left"], 0)
         self.assertIn("Token budget reached", out)
         self.assertEqual(json.loads(self.call("resume", self.root))["review"], ["X"])
+        self.assertIn("No tokens", self.resume_drive(second["turn"]))
+
+    def test_explicit_resume_only_spends_the_unused_allocation(self):
+        self.call("pause", self.root, "Review resource use")
+        self.call("restart", self.root, "Authorized two", "--extra", "1")
+        self.drive(
+            self.review_host(stop=True),
+            "--token-budget",
+            "100",
+            "--min-work-tokens",
+            "75",
+        )
+        state = json.loads(self.call("resume", self.root))["driver"]
+        turn = state["turn"]
+        self.assertEqual((state["turns_left"], state["tokens_left"]), (4, 60))
+        self.assertIn("inherits", self.resume_drive(turn, "--token-budget", "120"))
+        self.assertIn("inherits", self.resume_drive(turn, "--min-work-tokens", "1"))
+        self.assertIn("Original", self.resume_drive(turn, scope="More access"))
+        self.assertIn("Original", self.resume_drive(turn, "--recover-submissions"))
+        self.assertIn("Below 75", self.resume_drive(turn, ok=True))
+        self.assertIn("latest", self.resume_drive(turn))
+        first, second = self.receipts()
+        self.assertEqual(first["after"], second["before"])
+        self.assertEqual(second["review"], {"X": 1})
+        self.assertEqual((second["turns_after"], second["tokens_left"]), (3, 20))
+        self.call("path", self.root, "Y", "Changed", "--why", "More evidence")
+        self.assertIn("Programme changed", self.resume_drive(second["turn"]))
+
+    def test_unmetered_resume_enforces_remaining_turns(self):
+        self.drive("call('halt',root)", turns=2)
+        (first,) = self.receipts()
+        self.resume_drive(first["turn"], ok=True)
+        status = json.loads(self.call("resume", self.root))["driver"]
+        self.assertNotIn("tokens_left", status)
+        self.assertIn("No host turns", self.resume_drive(status["turn"]))
 
     def test_missing_meter_after_recovery_preserves_review_and_stops(self):
         err = self.drive(
@@ -665,6 +762,9 @@ print(json.dumps(event))
         self.assertIn("Missing or invalid", err)
         self.assertEqual(len(self.receipts()), 1)
         self.assertEqual(self.receipts()[0]["status"], "completed")
+        status = json.loads(self.call("resume", self.root))["driver"]
+        self.assertIsNone(status["tokens_left"])
+        self.assertIn("usage unknown", self.resume_drive(status["turn"]))
 
     def test_malformed_ambiguous_or_incomplete_usage(self):
         event = '{"type":"turn.completed","usage":{"input_tokens":8,"cached_input_tokens":3,"output_tokens":2}}'

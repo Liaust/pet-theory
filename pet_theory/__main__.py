@@ -9,14 +9,22 @@ import sys
 
 from . import __version__, release, programme, driver, onboarding, shelf
 from .model import REPLAY, check, digest, dump, read, text, validate, neighborhood
-from .workspace import artifact, atomic, find, next_step, progress, run, save, start
+from .workspace import (
+    acquire_lock,
+    artifact,
+    atomic,
+    find,
+    next_step,
+    progress,
+    run,
+    save,
+    start,
+)
 
 
 @contextmanager
 def locked(root, *, inspection=False):
     # A single coordinator serializes writes. OS locks are released after a crash.
-    import fcntl
-
     check(
         (root / "private").is_dir()
         and not (root / "private").is_symlink()
@@ -25,7 +33,7 @@ def locked(root, *, inspection=False):
     )
     with (root / "private/lock").open("a") as handle:
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            acquire_lock(handle, wait=not inspection)
         except BlockingIOError:
             if not inspection:
                 raise ValueError(

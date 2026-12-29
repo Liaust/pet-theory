@@ -2,6 +2,7 @@
 
 from contextlib import ExitStack, contextmanager
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ import uuid
 
 from . import programme, onboarding
 from .model import check, digest, dump, parse_json, read, text
-from .workspace import atomic
+from .workspace import acquire_lock, atomic
 
 
 def register(cmd):
@@ -20,8 +21,12 @@ def register(cmd):
         "drive",
         "run bounded agent turns in the foreground with an explicit host command",
     )
-    drive.add_argument(
-        "--turns", type=int, required=True, help="maximum fresh host processes"
+    launch = drive.add_mutually_exclusive_group(required=True)
+    launch.add_argument("--turns", type=int, help="maximum fresh host processes")
+    launch.add_argument(
+        "--resume",
+        metavar="TURN",
+        help="continue the latest settled turn with only the unused allocation",
     )
     drive.add_argument(
         "--scope", required=True, help="authorization and limits sent to each host"
@@ -80,6 +85,14 @@ def state(root):
         result["turns_after"] = 0 if result["halt"] else d["turns_after"]
         if "tokens_before" in d:
             result["tokens_before"] = d["tokens_before"]
+    elif d["status"] in ("completed", "reconciled") and "launch" in d:
+        result["turns_left"] = d["turns_after"]
+        if "tokens_before" in d:
+            result["tokens_left"] = d.get("tokens_left")
+            if "tokens_left" not in d:
+                result["warning"] = "Host usage unknown. Do not assume a balance."
+        if d.get("min_work_tokens"):
+            result["min_work_tokens"] = d["min_work_tokens"]
     return result
 
 
@@ -89,7 +102,7 @@ def exclusive(folder, name="driver.lock"):
     check(not folder.is_symlink() and not lock.is_symlink(), "Unexpected lock link")
     with lock.open("a") as handle:
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            acquire_lock(handle, wait=name == "lock")
         except BlockingIOError:
             if name == "lock":
                 raise ValueError(
@@ -123,8 +136,17 @@ def reconcile(root, reason):
             "The host receipt changed. Inspect it again before reconciling.",
         )
         check(data["turn"].isalnum() and len(data["turn"]) == 32, "Bad host receipt")
+        work = folder / "turns" / data["turn"]
+        check(
+            not work.parent.is_symlink() and not work.is_symlink(), "Unsafe turn folder"
+        )
+        if data["status"] in ("running", "uncertain"):
+            output = work / "stdout"
+            if not output.is_symlink() and output.is_file():
+                account(data, host_tokens(output))
+            data["after"] = digest(root / "programme.json")
         data.update(status="reconciled", resolution=reason)
-        atomic(folder / "turns" / data["turn"] / "receipt.json", dump(data))
+        atomic(work / "receipt.json", dump(data))
         atomic(latest, dump(data))
 
 
@@ -271,6 +293,56 @@ def host_tokens(path):
     return used
 
 
+def account(receipt, usage):
+    """Charge a complete host event once, including after supervisor loss."""
+    if usage is None:
+        return
+    receipt["tokens"] = usage
+    if "tokens_before" in receipt:
+        spent = usage["uncached_input"] + usage["output"]
+        receipt["tokens_left"] = max(0, receipt["tokens_before"] - spent)
+
+
+def allocation(args, latest, profile):
+    # Keep the host command and scope out of the receipt. An identical
+    # invocation is a consistency check, not permission to run it.
+    settings = [
+        str(Path.cwd()),
+        args.host,
+        args.scope,
+        args.recover_submissions,
+        profile,
+    ]
+    launch = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
+    if args.turns is not None:
+        return launch, args.turns, args.token_budget, args.min_work_tokens, None
+    check(
+        args.token_budget is None and args.min_work_tokens is None,
+        "A continuation inherits its token limits. Omit new limits.",
+    )
+    check(latest.is_file(), "No previous driver turn")
+    prior = read(latest)
+    check(
+        prior["turn"] == args.resume and prior["status"] in ("completed", "reconciled"),
+        "Use the latest settled turn ID from resume",
+    )
+    check(
+        prior.get("launch") == launch,
+        "Original host, folder, scope, recovery setting and profile required for continuation",
+    )
+    check(prior["turns_after"] > 0, "No host turns left in this allocation")
+    if "tokens_before" in prior:
+        check("tokens_left" in prior, "Host usage unknown. No verified token balance.")
+        check(prior["tokens_left"] > 0, "No tokens left in this allocation")
+    return (
+        launch,
+        prior["turns_after"],
+        prior.get("tokens_left"),
+        prior.get("min_work_tokens"),
+        prior["after"],
+    )
+
+
 def prompt(root, scope, review):
     script = Path(sys.argv[0]).resolve()
     runtime = (
@@ -356,24 +428,22 @@ def command(args, root):
         check(
             not uncertain, "Inspect the last host turn and reconcile before continuing"
         )
+        profile = onboarding.load(root)
+        launch, turns, remaining, minimum, previous = allocation(args, latest, profile)
         check(
-            args.turns > 0 and text(args.scope) and args.host,
+            turns > 0 and text(args.scope) and args.host,
             "Set a positive turn limit, scope and command",
         )
-        remaining = args.token_budget
         check(remaining is None or remaining > 0, "Set a positive token budget")
-        minimum = args.min_work_tokens
         check(
             minimum is None or (remaining is not None and minimum > 0),
             "Use a positive --min-work-tokens with --token-budget",
         )
-        profile = onboarding.load(root)
         check(
-            profile and profile["drive"] and args.turns <= profile["max_turns"],
+            profile and profile["drive"] and turns <= profile["max_turns"],
             "Host turns outside the approved profile",
         )
-        previous = None
-        for turn in range(args.turns):
+        for turn in range(turns):
             # Publish the reservation under the coordinator lock. Release it
             # before launch so the new host can inspect and edit the programme.
             with exclusive(folder, "lock"):
@@ -410,7 +480,8 @@ def command(args, root):
                 receipt = dict(
                     turn=uuid.uuid4().hex,
                     status="running",
-                    turns_after=args.turns - turn - 1,
+                    launch=launch,
+                    turns_after=turns - turn - 1,
                     initial_used=p["used"],
                     review={
                         row["id"]: row["rounds"][-1]["unit"]
@@ -422,6 +493,8 @@ def command(args, root):
                 )
                 if remaining is not None:
                     receipt["tokens_before"] = remaining
+                    if minimum is not None:
+                        receipt["min_work_tokens"] = minimum
                 work = folder / "turns" / receipt["turn"]
                 work.mkdir(parents=True, mode=0o700)
                 target = work / "receipt.json"
@@ -435,11 +508,9 @@ def command(args, root):
                 receipt.update(
                     exit=attempt.returncode, after=digest(root / "programme.json")
                 )
-                if usage is not None:
-                    receipt["tokens"] = usage
-                    if remaining is not None:
-                        remaining -= usage["uncached_input"] + usage["output"]
-                        receipt["tokens_left"] = max(0, remaining)
+                account(receipt, usage)
+                if remaining is not None and usage is not None:
+                    remaining = receipt["tokens_left"]
                 previous = receipt["after"]
                 new, studies = programme.load(root)
                 active = programme.summary(new, studies)

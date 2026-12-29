@@ -9,9 +9,25 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 
 from .model import artifact_path, check, digest, dump, validate
+
+
+def acquire_lock(handle, *, wait=False):
+    """Allow a brief status inspection to finish before a write. Never replay a command."""
+    import fcntl
+
+    deadline = time.monotonic() + 0.25
+    while True:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            if not wait or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.01)
 
 
 def atomic(path, content):
