@@ -115,6 +115,8 @@ def state(root):
         result["turns_left"] = d["turns_after"]
         if "tokens_before" in d:
             result["tokens_left"] = d.get("tokens_left")
+            if "tokens_over" in d:
+                result["tokens_over"] = d["tokens_over"]
             if "tokens_left" not in d:
                 result["warning"] = "Host usage unknown. Do not assume a balance."
         if d.get("min_work_tokens"):
@@ -173,11 +175,15 @@ def reconcile(root, reason):
                 "tokens_before",
                 "min_work_tokens",
             )
+            if data["status"] == "failed":
+                keys += ("tokens", "tokens_left", "tokens_over", "after", "exit")
             check(
                 all(saved.get(k) == data.get(k) for k in keys),
                 "Host reservations disagree",
             )
         if data["status"] in ("running", "uncertain"):
+            for key in ("tokens", "tokens_left", "tokens_over"):
+                data.pop(key, None)
             output = work / "stdout"
             if not output.is_symlink() and output.is_file():
                 account(data, host_tokens(output))
@@ -338,6 +344,8 @@ def account(receipt, usage):
     if "tokens_before" in receipt:
         spent = usage["uncached_input"] + usage["output"]
         receipt["tokens_left"] = max(0, receipt["tokens_before"] - spent)
+        if spent > receipt["tokens_before"]:
+            receipt["tokens_over"] = spent - receipt["tokens_before"]
 
 
 def allocation(args, latest, profile):
@@ -617,6 +625,8 @@ def command(args, root):
                 result["tokens"] = usage
             if remaining is not None:
                 result["tokens_left"] = receipt.get("tokens_left")
+                if "tokens_over" in receipt:
+                    result["tokens_over"] = receipt["tokens_over"]
             print(dump(result), flush=True)
             if remaining is not None:
                 check(

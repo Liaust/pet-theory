@@ -39,7 +39,7 @@ pt drive --turns 2 --recover-submissions --token-budget 50000 \
   lab -- codex exec --ephemeral --sandbox workspace-write --skip-git-repo-check --json -
 ```
 
-**Token budget.** The driver counts uncached input plus output from the host's final usage report. It records cache reads separately in the private receipt. During a metered turn, `driver.tokens_before` shows the allowance at launch. A turn can exceed that amount. If the total reaches the threshold, the driver starts no further process. Missing, invalid or ambiguous usage stops a metered launch even after a successful submission. Cached tokens, tools and other services can still cost money.
+**Token budget.** The driver counts uncached input plus output from the host's final usage report. It records cache reads separately in the private receipt. During a metered turn, `driver.tokens_before` shows the allowance at launch. A turn can exceed that amount. The final receipt and `pt resume` show any excess in `tokens_over`. If the total reaches the threshold, the driver starts no further process. Missing, invalid or ambiguous usage stops a metered launch even after a successful submission. Cached tokens, tools and other services can still cost money.
 
 **Continue an existing allocation.** After a stop, inspect `pt resume lab`. Check the latest `driver.turn`, `turns_left`, and for metered runs `tokens_left`. Resolve uncertain work first. If still authorized, repeat your original command replacing `--turns N` with `--resume TURN_ID`. Omit both token flags. The remaining balance and minimum for new work carry over. A waiting submission goes to review first.
 

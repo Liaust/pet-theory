@@ -754,6 +754,32 @@ print(json.dumps(event))
         self.assertEqual(json.loads(self.call("resume", self.root))["review"], ["X"])
         self.assertIn("No tokens", self.resume_drive(second["turn"]))
 
+    def test_last_turn_reports_excess_instead_of_hiding_it_at_zero(self):
+        out = self.drive(self.review_host(), "--token-budget", "65")
+        status = json.loads(self.call("resume", self.root))["driver"]
+        self.assertIn('"tokens_over": 15', out)
+        self.assertEqual((status["tokens_left"], status["tokens_over"]), (0, 15))
+        first, second = self.receipts()
+        self.assertNotIn("tokens_over", first)
+        self.assertEqual(second["tokens_over"], 15)
+        self.assertIn("No tokens", self.resume_drive(second["turn"]))
+
+    def test_reconciling_a_failed_turn_preserves_original_usage(self):
+        self.drive(self.review_host() + "sys.exit(1)", "--token-budget", "40", ok=False)
+        (receipt,) = self.receipts()
+        latest = self.root / "private/driver.json"
+        changed = dict(
+            receipt,
+            tokens_left=38,
+            tokens=dict(uncached_input=1, cached_input=45, output=1),
+        )
+        latest.write_text(json.dumps(changed))
+        err = self.call(
+            "reconcile", self.root, "Inspected", "--confirmed-idle", ok=False
+        )
+        self.assertIn("disagree", err)
+        self.assertEqual(self.receipts(), [receipt])
+
     def test_explicit_resume_only_spends_the_unused_allocation(self):
         self.call("pause", self.root, "Review resource use")
         self.call("restart", self.root, "Authorized two", "--extra", "1")
