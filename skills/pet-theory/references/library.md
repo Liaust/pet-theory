@@ -60,6 +60,8 @@ Before submitting, trace each main result to its premises. Would a different rul
 
 Use `supports`, `qualifies`, `contradicts`, `extends`, `equivalent` or `needs-review`. Read each edge as source → relation → target. Does the source actually provide evidence for the target? Two different measurements can rank options in the same order without supporting each other. A shared dataset alone cannot establish replication. Name a specific qualification or unresolved issue, or leave the claims separate.
 
+If a new inference between papers would change which path to pursue, mark it `needs-review` until checked. Inspect the premises on both pages. Try a boundary case, a small counterexample or an independent derivation. Use the existing path notebook for that test. A checked quotation on each end cannot verify the inference. If the check is outside scope, keep the question open.
+
 `map` reports `claim_groups` across the library, ignoring arrow direction. Inspect isolated claims and examples from separate groups for missing premises or useful comparisons. Never add a link just to connect the graph. Keep your calculations and interpretations separate from the authors’ claims.
 
 ## Reuse and pass on

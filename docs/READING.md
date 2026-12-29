@@ -2,6 +2,8 @@
 
 The right amount of context depends on what could change the answer. We ran a small test using the two public Pet Theory studies about rain at the same weather station. They measure different outcomes on the same observations. An agent could easily mistake one for independent replication of the other.
 
+The [follow-up experiment](GRAPH-TRIAL.md) measures the additional work of generating claims and relationships across five pairs of papers.
+
 ## A reproducible reading exercise
 
 From a checkout with Python and Poppler's `pdftotext`, give the script a new output directory.

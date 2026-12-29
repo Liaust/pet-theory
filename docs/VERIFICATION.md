@@ -1,6 +1,18 @@
 # What has been verified
 
-The current development version is 0.6.0a1. The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
+The current development version is 0.6.0a2. The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
+
+## What survives a change of investigator?
+
+In a saved investigation the comparison view recovered an earlier objection, the reply, nearest prior work, remaining difference and search limits. Previously the investigator had to open the originating path for those details. Tests cover a newer review of an unchanged notebook and identical test wording across paths. Paraphrased repeats can still escape detection. Retrieving the objection helps a researcher decide what to test. We have no measure yet of whether this improves the rate of discovery.
+
+We gave just this decision view and the same question to two fresh readers per revision. Neither original reader could establish what resolved the earlier objection. Both readers with the linked review could, but both flagged an ambiguous test status. After adding the specific hypothesis and reported result, both new readers correctly distinguished a failed extension from the narrower result that survived. They disagreed on which check deserved the final assignment. The new view used 572 more host input tokens than the original. This was one deliberately selected decision, with no tool access or independent verification of its underlying research during the comparison.
+
+An agent continued a private research pack from a queued question, ran a simulation with 30 paired replicates and submitted the evidence. Seven inherited notebooks stayed byte-identical. With no assignments left, the first review stopped to request independent challenge. After we clarified the distinction between promotion and a limited decision, a fresh process reviewed the same submission, retained it as provisional and specified the missing test. The next step needs independent samples. No new assignment was spent on review.
+
+In a separate failure exercise, a calculation survived the termination of its driver, host and recorder. The original implementation allowed premature reconciliation. The revised one refused until the calculation exited. Recovery recorded an interruption because the exit status was lost. The calculation ran once. A fresh reviewer could still assess the available evidence. This tests local process failure. Persistent supervision across a reboot and a multi-day investigation remain unverified.
+
+The [graph experiment](GRAPH-TRIAL.md) compares fresh readers on ten PDFs. We also used an installed copy to map the traffic pair, export the result and continue in an empty project. The new project received 12 claims and 11 links. It inherited no access grants or source copies. After reattaching both matching originals it verified every anchor.
 
 ## Setup, discovery review and preprints
 
