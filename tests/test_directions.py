@@ -302,13 +302,25 @@ class Discovery(unittest.TestCase):
             )
 
         interrupt("A", "1")
+        self.run_pt(
+            "path", "relay", "C", "Compare?", "--why", "Control", "--origin", "A"
+        )
         interrupt("B", "2", "--learn-from", "A")
         self.run_pt("reopen", "relay", "A", "New clock")
         interrupt("A", "3")
         self.run_pt("reopen", "relay", "B", "New site")
         a = json.loads(self.run_pt("show", "relay", "A"))
         self.assertEqual(a["rounds"][0]["after"], a["digest"])
-        (prior,) = self.weigh(lab="relay")["choices"][0]["prior_checks"]
+        b, c = self.weigh(lab="relay")["choices"]
+        self.assertTrue(c["recheck_origin"])
+        self.assertEqual(
+            c["ambiguous_origin"], dict(path="A", matching_units=2, first=1, last=3)
+        )
+        self.assertNotIn("prior_checks", c)
+        self.assertTrue(
+            json.loads(self.run_pt("resume", "relay"))["paths"][-1]["revisit_origin"]
+        )
+        (prior,) = b["prior_checks"]
         self.assertEqual((prior["path"], prior["unit"]), ("A", 1))
         self.assertTrue(prior["recheck"])
         self.assertCountEqual(prior["via"], ["learned_from", "changed_link"])

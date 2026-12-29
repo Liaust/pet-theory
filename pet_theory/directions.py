@@ -106,6 +106,15 @@ def related_review(p, assignment):
                 )
 
 
+def origin_changed(parent, digest):
+    """The notebook revision alone cannot distinguish multiple reviews."""
+    return (
+        parent["digest"] != digest
+        or parent["status"] in ("review", "assigned")
+        or sum(r.get("after") == digest for r in parent["rounds"]) != 1
+    )
+
+
 def _prior_checks(p, row, item):
     """Recall one reviewed unit per explicit connection, even outside the page."""
     test = (item.get("design") or {}).get("test")
@@ -123,10 +132,24 @@ def _prior_checks(p, row, item):
             matches[reason] = peer, source
 
     for peer in p["paths"]:
+        origin = peer["id"] == row["origin"]
+        if origin:
+            versions = [
+                s["unit"]
+                for s in peer["rounds"]
+                if s.get("after") == row["origin_digest"]
+            ]
+            if len(versions) > 1:
+                item["ambiguous_origin"] = dict(
+                    path=peer["id"],
+                    matching_units=len(versions),
+                    first=versions[0],
+                    last=versions[-1],
+                )
         for source in peer["rounds"]:
             if source["state"] in ("review", "assigned"):
                 continue
-            if peer["id"] == row["origin"] and source["after"] == row["origin_digest"]:
+            if origin and len(versions) == 1 and source["unit"] == versions[0]:
                 remember("origin", peer, source)
             if source["unit"] in linked:
                 if not related:
@@ -266,7 +289,9 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
             )
         if r["origin"]:
             item["origin"] = r["origin"]
-            item["recheck_origin"] = rows[r["origin"]]["digest"] != r["origin_digest"]
+            item["recheck_origin"] = origin_changed(
+                rows[r["origin"]], r["origin_digest"]
+            )
         _prior_checks(p, r, item)
         choices.append(item)
     latest = sorted(
@@ -278,9 +303,9 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
             state=r["rounds"][-1]["state"],
             unit=r["rounds"][-1]["unit"],
             finding=r["coverage"],
-            objection=r["rounds"][-1].get("challenge", {}).get(
-                "objection", r["review"]
-            ),
+            objection=r["rounds"][-1]
+            .get("challenge", {})
+            .get("objection", r["review"]),
             challenge=r["rounds"][-1].get("challenge"),
             gap=r["remaining"],
             next=r["next"],
@@ -297,6 +322,10 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
             "Only one path so far. Look for an independent mechanism or a counterexample."
         )
     prior_checks = [prior for item in choices for prior in item.get("prior_checks", [])]
+    if any("ambiguous_origin" in item for item in choices):
+        hints.append(
+            "Multiple parent reviews share a notebook revision. Inspect the parent before attributing a particular finding."
+        )
     if any(prior["recheck"] for prior in prior_checks):
         hints.append(
             "A newer unit exists. Check what changed before relying on an earlier review."

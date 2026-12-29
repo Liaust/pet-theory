@@ -177,8 +177,9 @@ def prompt(root, scope, review):
         else "python3 -m pet_theory from this trusted checkout"
     )
     if review:
-        task = """Review exactly one returned unit. Compare the prediction, rival, nearest prior work and scope with the evidence in paths/ID. Use pt --unit N decide PROGRAMME ID VERDICT --by REVIEWER --review FINDING --next ACTION.
-A candidate with a test design needs a separate review under references/challenge.md. Never invent independent review. If unavailable, use pt halt PROGRAMME and leave the submission for the coordinator. Do not take new work."""
+        task = """Review exactly one returned unit, even if units_left is zero. Compare its prediction, rival, nearest prior work and scope with the evidence in paths/ID. Do not take new work.
+For a direct assessment use pt --unit N decide PROGRAMME ID VERDICT --by REVIEWER --review FINDING --next ACTION. A limited decision such as paused can preserve a provisional result and the check needed to reopen it. This requires no extra worker.
+Promoting a designed test to candidate requires a separate challenge under references/challenge.md. Never invent independence. If the required decision cannot be made within scope, use pt halt PROGRAMME and leave the submission pending."""
     else:
         task = """Compare rivals against prior work and known failures. Only an empty programme may spend a turn proposing first directions. If no valuable test is feasible, pause or stop with the reason, limitations and untried directions.
 Otherwise choose or create a path and set its rival, test and stopping condition. Use pt take PROGRAMME ID LEAD then pt --unit N before each modifying command. Inspect code, inputs and permissions before execution. Register evidence in paths/ID. Use pt --unit N submit PROGRAMME ID --coverage RESULT --remaining GAP --novelty PRIOR --next ACTION --evidence IDS. Leave the decision for a fresh turn."""
@@ -234,41 +235,45 @@ def command(args, root):
             profile and profile["drive"] and args.turns <= profile["max_turns"],
             "Host turns outside the approved profile",
         )
-        halt.unlink(missing_ok=True)
         for turn in range(args.turns):
-            p, studies = programme.load(root)
-            s = programme.summary(p, studies)
-            if halt.exists() or s["status"] != "active":
-                break
-            check(
-                not s["assigned"],
-                "Reconcile existing assignments before launching a new host",
-            )
-            if p["used"] >= p["limit"] and not s["review"]:
-                print("Work limit reached. Review and close the programme.")
-                break
-            check(
-                onboarding.load(root) == profile,
-                "Permissions changed. Inspect the new scope before launching another host.",
-            )
-            receipt = dict(
-                turn=uuid.uuid4().hex,
-                status="running",
-                turns_after=args.turns - turn - 1,
-                initial_used=p["used"],
-                review={
-                    row["id"]: row["rounds"][-1]["unit"]
-                    for row in p["paths"]
-                    if row["status"] == "review"
-                },
-                limit=p["limit"],
-                before=digest(root / "programme.json"),
-            )
-            work = folder / "turns" / receipt["turn"]
-            work.mkdir(parents=True, mode=0o700)
-            target = work / "receipt.json"
-            atomic(target, dump(receipt))
-            atomic(latest, dump(receipt))
+            # Publish the reservation under the coordinator lock. Release it
+            # before launch so the new host can inspect and edit the programme.
+            with exclusive(folder, "lock"):
+                if not turn:
+                    halt.unlink(missing_ok=True)
+                p, studies = programme.load(root)
+                s = programme.summary(p, studies)
+                if halt.exists() or s["status"] != "active":
+                    break
+                check(
+                    not s["assigned"],
+                    "Reconcile existing assignments before launching a new host",
+                )
+                if p["used"] >= p["limit"] and not s["review"]:
+                    print("Work limit reached. Review and close the programme.")
+                    break
+                check(
+                    onboarding.load(root) == profile,
+                    "Permissions changed. Inspect the new scope before launching another host.",
+                )
+                receipt = dict(
+                    turn=uuid.uuid4().hex,
+                    status="running",
+                    turns_after=args.turns - turn - 1,
+                    initial_used=p["used"],
+                    review={
+                        row["id"]: row["rounds"][-1]["unit"]
+                        for row in p["paths"]
+                        if row["status"] == "review"
+                    },
+                    limit=p["limit"],
+                    before=digest(root / "programme.json"),
+                )
+                work = folder / "turns" / receipt["turn"]
+                work.mkdir(parents=True, mode=0o700)
+                target = work / "receipt.json"
+                atomic(target, dump(receipt))
+                atomic(latest, dump(receipt))
             # The operator supplies argv. Neither the pack nor the model chooses the executable.
             with (
                 (work / "stdout").open("xb") as out,

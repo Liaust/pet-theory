@@ -676,7 +676,9 @@ def summary(p, studies):
                     t["id"] for t in studies[r["id"]]["tests"] if t["status"] in PENDING
                 ],
                 revisit_origin=bool(r["origin"])
-                and find(rows, r["origin"])["digest"] != r["origin_digest"],
+                and directions.origin_changed(
+                    find(rows, r["origin"]), r["origin_digest"]
+                ),
             )
             for r in rows
         ],
@@ -1127,12 +1129,13 @@ def command(args, root, locked):
                     p = dict(p, next=result["next"])
                 elif host_state["status"] == "running":
                     result["ready"] = []
+                    # The CLI can show transient state. A saved tracker cannot
+                    # tell whether this host is still running when opened later.
                     result["next"] = (
                         "Stop requested. Wait for the current host to return."
                         if host_state["halt"]
                         else "Host turn active. Inspect its progress without dispatching more work."
                     )
-                    p = dict(p, next=result["next"])
             if lock_fd is not None:
                 render_status(root, p, studies)
             print(dump(result), end="")

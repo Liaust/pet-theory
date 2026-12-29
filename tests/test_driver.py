@@ -98,6 +98,18 @@ else:
         self.assertIn("approved profile", self.drive("pass", ok=False))
         self.assertFalse((self.root / "private/turns").exists())
 
+    def test_driver_does_not_dispatch_while_coordinator_owns_notebook(self):
+        with (self.root / "private/lock").open("a") as owner:
+            fcntl.flock(owner, fcntl.LOCK_EX)
+            self.assertIn("still active", self.drive("pass", ok=False))
+            self.assertFalse((self.root / "private/driver.json").exists())
+
+    def test_halt_does_not_freeze_transient_state_in_the_tracker(self):
+        self.drive("call('halt',root)\ncall('resume',root)")
+        html = (self.root / "status.html").read_text()
+        self.assertNotIn("Wait for the current host", html)
+        self.assertNotIn("Host turn active", html)
+
     def test_profile_removed_between_turns_stops_before_another_host(self):
         message = self.drive(
             """

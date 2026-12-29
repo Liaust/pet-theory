@@ -24,7 +24,7 @@ Budget for the decision as well as the test. During a host turn, `driver.turns_a
 
 - If the programme has no paths, one turn may propose the first directions. Later additions, priority changes and reopened paths alone cannot keep the driver running.
 - With no review pending, choose a test, `take` one unit and `submit` it for a fresh turn. A reservation consumes budget immediately. An interrupted assignment still costs a unit and stops the driver.
-- If submissions await review, use `decide` on exactly one pending unit. Other reviews and new assignments wait for fresh turns. Review can continue after the last unit. A candidate with a design needs a [separate challenge](challenge.md). An authorized reviewer in a fresh context can perform it. If no separate reviewer is available, use `pt halt lab` and leave the submission for the coordinator. Never invent a review. Other decisions can use `--by` and `--review`.
+- If submissions await review, use `decide` on one pending unit. Review can continue after the last unit. For a direct assessment, use `--by` and `--review`. If a promising result still needs independent testing, you can record a `paused` decision with the specific check needed to reopen it. Promotion of a designed test to candidate requires a [separate challenge](challenge.md). If the requested decision requires an unavailable reviewer, use `pt halt lab` and leave it pending. Never invent a review.
 - When no valuable work remains, settle outstanding units and record a reason to pause, stop or finish.
 
 The CLI refuses a programme restart, permission changes or a release during a host turn. For concurrent path leads in one turn use normal orchestration directly.

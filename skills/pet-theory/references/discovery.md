@@ -35,7 +35,7 @@ When a review on A motivates a test on an existing B, use `pt take lab B lead-b 
 
 `weigh` shows `prior_checks` on choices and returns when the ledger connects them to earlier work. It gives the newest reviewed unit for each type of connection, even outside the current page. Look for an origin with the pinned study digest, a review used via `--learn-from`, a changed link or a separate challenge in this path. A challenge separates the objection from the reviewer's response. A novelty review also points to the nearest source, the claimed difference and search limits. Check whether the older result already implies the new one under the same assumptions.
 
-A `recheck` flag means a newer unit or changed evidence needs inspection. Use `pt show lab A` for the rounds and `pt show lab A:S1` for a source on A. Check the original before relying on it. Earlier objections may already be resolved.
+A `recheck` flag means a newer unit or changed evidence needs inspection. With `ambiguous_origin`, multiple parent reviews share the same notebook revision. Check their sequence before attributing an objection to the branch. Use `pt show lab A` for the rounds and `pt show lab A:S1` for a source on A. Earlier objections may already be resolved.
 
 `same_test_wording` matches a proposed test or next action to a prior design, ignoring case and whitespace. Check what actually ran. A repeat can resolve a failure or test independence. Otherwise change the control, input or assumption that prevented a decision. A paraphrase can escape this check.
 
