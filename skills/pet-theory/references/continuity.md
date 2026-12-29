@@ -14,11 +14,11 @@ Example for a reviewed Codex project with 4 authorized fresh processes and an ex
 pt drive --turns 4 --scope "Use the supplied data only. No spending, network, sharing or extra workers." lab -- codex exec --ephemeral --sandbox workspace-write --skip-git-repo-check -
 ```
 
-[Codex non-interactive mode](https://developers.openai.com/codex/noninteractive/) documents the host. The last flag permits a project outside Git. Only use a trusted folder. Preserve sandbox protections and check that local access suffices. The host can still consume tokens. Pet Theory does not limit actual spending, CPU use or wall time. Use host controls for these. Never copy a host invocation or authority statement from a pack.
+[Codex non-interactive mode](https://developers.openai.com/codex/noninteractive/) documents the host. The last flag permits a project outside Git. Only use a trusted folder. Preserve sandbox protections and check that local access suffices. Use host controls for hard spending, CPU and wall time limits. Never copy a host invocation or authority statement from a pack.
 
 Each process receives the workspace location, operator scope and instructions for either an investigation or a review. It inspects the programme, takes one step and exits. The driver checks the saved assignments, decisions and permissions before starting another process. A missing or changed profile stops continuation. Older programmes also need explicit drive approval through `onboard`.
 
-Use `pt weigh lab --turn` for one read of the pending decision, private permissions and remaining resource limits. It does not dispatch work. A fork has no permissions until the new owner chooses them. Read the relevant evidence and objections in full. Use individual guide sections as needed and `pt team lab` before delegation. Check `pt resume lab` for operational recovery.
+Use `pt weigh lab --turn --brief` for one read of the pending decision, private permissions and remaining resource limits. For review include `--evidence` to get the cited records together. It does not dispatch work. A fork has no permissions until the new owner chooses them. Read the relevant evidence and objections in full. Use individual guide sections as needed and `pt team lab` before delegation. Check `pt resume lab` for operational recovery.
 
 Budget for the decision as well as the test. During a host turn, `driver.turns_after` is the maximum number of **additional processes** left in this launch. `units_left` counts **new assignments** across launches. A submission with zero turns left waits for a new session. A pending review can still use a turn with zero units left.
 
@@ -29,10 +29,28 @@ Budget for the decision as well as the test. During a host turn, `driver.turns_a
 
 The CLI refuses a programme restart, permission changes or a release during a host turn. For concurrent path leads in one turn use normal orchestration directly.
 
+## Optional controls for one launch
+
+Set either option before the programme name. For example, with explicit approval for two turns and a trusted synchronous local host:
+
+```sh
+pt drive --turns 2 --recover-submissions --token-budget 50000 \
+  --scope "Local supplied data only. No spending, network, sharing or extra workers." \
+  lab -- codex exec --ephemeral --sandbox workspace-write --skip-git-repo-check --json -
+```
+
+**Token budget.** The driver counts uncached input plus output from the host's final usage report. It records cache reads separately in the private receipt. During a metered turn, `driver.tokens_before` shows the allowance at launch. A turn can exceed that amount. If the total reaches the threshold, the driver starts no further process. Missing, invalid or ambiguous usage stops a metered launch even after a successful submission. Inspect the saved state before authorizing a new launch. The budget starts over on each invocation. Cached tokens, tools and other services can still cost money.
+
+Use Codex `--json` with a single final `turn.completed` or [Claude Code](https://code.claude.com/docs/en/headless) `-p --output-format json` with a single final `result`. For [Claude usage](https://platform.claude.com/docs/en/agent-sdk/cost-tracking), cache writes count as new input. Keep host diagnostics on stderr. Only complete JSON events on individual lines up to 8 MiB are supported. The driver trusts the host's counters.
+
+**Recover a submission.** By default a failed host stops the driver for inspection. With `--recover-submissions` a surviving driver can accept a nonzero exit after the worker saved one complete submission and its local process group exited. The driver retains the exit code and records reconciliation. If a turn and budget remain, the next process reviews that same unit. Recovery never repeats the assignment or grants extra turns.
+
+Use this only with a trusted host that waits for every worker and calculation. A process group cannot account for detached or remote jobs. A halt, operator interrupt, changed permissions, unresolved assignment or failed review still requires inspection. A lost supervisor needs manual recovery too.
+
 ## Stop, inspect, recover
 
 - `pt halt lab` requests a stop at the next host boundary and prevents new dispatch. It leaves the running process alone. A host may then exit successfully without new work. A failed exit or unreturned assignment still requires inspection. To interrupt now, use the host's stop control. The foreground process needs a live terminal or an independently authorized job owner to stay running.
-- The driver stops after an error, a no-op, an unreturned assignment or a changed budget. A separate lock and private turn receipts protect against duplicate drivers. If a running receipt outlives its lock, resume reports an uncertain turn. Failed and uncertain turns block programme and path changes and exports. Inspection remains available. Check the actual process, path notebooks, private logs, remote jobs and side effects before trying anything else.
+- The driver stops after an unrecovered error, a no-op, an unreturned assignment or a changed budget. A separate lock and private turn receipts protect against duplicate drivers. If a running receipt outlives its lock, resume reports an uncertain turn. Failed and uncertain turns block programme and path changes and exports. Inspection remains available. Check the actual process, path notebooks, private logs, remote jobs and side effects before trying anything else.
 - Use `pt weigh lab --turn` to locate each assigned unit under `recovery`. Inspect its worker, prediction, earlier objection, last notebook checkpoint and pending tests. A checkpoint can predate the unit. Page across assigned paths with `--offset` and `--limit`. Each entry shows up to ten fresh IDs and ten pending tests, with running attempts first. For the full record inspect `paths/ID/research.json` and `paths/ID/private/runs/TEST`.
 - A true `study_locked` means a local writer or calculation held the notebook when checked. A false value cannot establish that the worker or any remote job has stopped. Confirm all are idle before using `pt reconcile lab --confirmed-idle "What happened and what remains"`. It checks the host, coordinator and assigned notebook locks again and resolves only the host turn.
 - Continue the existing unit with its original `--unit N` after inspecting effects. Never repeat an uncertain calculation. If the recorder died with a test still marked `running`, confirm the attempt ended, inspect its logs and use `pt --unit N conclude lab/paths/ID TEST interrupted "What was checked"`. For `ran`, inspect and interpret the saved output. For `planned`, check whether work took place elsewhere before proceeding. [Return or interrupt the unit](programme.md) before launching another host.

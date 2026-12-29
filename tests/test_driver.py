@@ -7,7 +7,11 @@ import subprocess
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
+
+from pet_theory import driver
 
 PT = [
     sys.executable,
@@ -38,7 +42,7 @@ class DriverTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0 if ok else 2, proc.stderr)
         return proc.stdout if ok else proc.stderr
 
-    def drive(self, code, ok=True):
+    def drive(self, code, *options, ok=True, turns=5):
         self.host.write_text(
             "import sys,subprocess,pathlib,json\n"
             + "assert 'Ignore this payload' not in sys.stdin.read()\n"
@@ -51,7 +55,8 @@ class DriverTest(unittest.TestCase):
             "--scope",
             "Read only the assigned material",
             "--turns",
-            "5",
+            str(turns),
+            *options,
             self.root,
             "--",
             sys.executable,
@@ -402,3 +407,224 @@ call("take",root,"A","late")
             ok=False,
         )
         self.assertEqual(json.loads(self.call("resume", self.root))["used"], 0)
+
+    # Keep host stdout machine-readable for the token budget tests.
+    submission = """
+def run(*args): subprocess.run(call_args + list(args), check=True, stdout=subprocess.DEVNULL)
+run('path',root,'X','Question','--why','Look for a counterexample')
+run('take',root,'X','writer')
+run('--unit','1','submit',root,'X','--coverage','No access','--remaining','All',
+     '--next','Check source access','--novelty','Unknown')
+"""
+
+    def producer(self):
+        return f"call_args={PT!r}\n" + self.submission
+
+    def receipts(self):
+        return sorted(
+            (
+                json.loads(p.read_bytes())
+                for p in (self.root / "private/turns").glob("*/receipt.json")
+            ),
+            key=lambda r: -r["turns_after"],
+        )
+
+    def test_recover_after_sigterm_reviews_the_saved_unit_once(self):
+        out = self.drive(
+            """
+if json.loads((root/'programme.json').read_text())['used']:
+    call('--unit','1','decide',root,'X','blocked','--review','Confirmed missing input',
+         '--by','reviewer','--next','Obtain public copy')
+    sys.exit(0)
+"""
+            + self.producer()
+            + """
+import os, signal
+os.kill(os.getpid(),signal.SIGTERM)
+""",
+            "--recover-submissions",
+        )
+        self.assertIn('"recovered_submission": 1', out)
+        first, second = self.receipts()
+        self.assertEqual((first["exit"], first["status"]), (-15, "reconciled"))
+        self.assertEqual(first["after"], second["before"])
+        self.assertEqual(second["review"], {"X": 1})
+        state = json.loads(self.call("resume", self.root))
+        self.assertEqual((state["used"], state["paths"][0]["status"]), (1, "blocked"))
+
+    def test_recovery_never_increases_turn_limit(self):
+        self.drive(self.producer() + "sys.exit(143)", "--recover-submissions", turns=1)
+        self.assertEqual(len(self.receipts()), 1)
+        status = json.loads(self.call("resume", self.root))
+        self.assertEqual(status["review"], ["X"])
+        self.assertEqual(status["driver"]["status"], "reconciled")
+
+    def test_failed_submission_still_blocks_by_default(self):
+        self.drive(self.producer() + "sys.exit(143)", ok=False)
+        self.assertEqual(self.receipts()[0]["status"], "failed")
+
+    def test_halt_wins_after_submit(self):
+        self.drive(
+            self.producer() + "call('halt',root)\nsys.exit(143)",
+            "--recover-submissions",
+            ok=False,
+        )
+        self.assertEqual(self.receipts()[0]["status"], "failed")
+        self.assertEqual(len(self.receipts()), 1)
+
+    def test_operator_interrupt_wins_after_submit(self):
+        self.drive(self.producer() + "sys.exit(130)", "--recover-submissions", ok=False)
+        self.assertEqual(self.receipts()[0]["status"], "failed")
+        self.assertEqual(len(self.receipts()), 1)
+
+    def test_intervening_decision_cannot_turn_recovery_into_new_work(self):
+        self.call("pause", self.root, "Review resource use")
+        self.call("restart", self.root, "Authorized two", "--extra", "1")
+        self.host.write_text(
+            f"import sys, subprocess, pathlib\nroot=pathlib.Path({str(self.root)!r})\n"
+            + self.producer()
+            + "sys.exit(143)"
+        )
+        args = SimpleNamespace(
+            action="drive",
+            scope="test",
+            turns=2,
+            host=[sys.executable, "-IB", self.host],
+            recover_submissions=True,
+            token_budget=None,
+        )
+
+        def intervene(*args, **kwargs):
+            self.call(
+                "--unit",
+                "1",
+                "decide",
+                self.root,
+                "X",
+                "blocked",
+                "--review",
+                "Missing",
+                "--by",
+                "other",
+                "--next",
+                "Ask",
+            )
+
+        with patch.object(driver, "print", side_effect=intervene, create=True):
+            with self.assertRaisesRegex(ValueError, "changed between turns"):
+                driver.command(args, self.root)
+        self.assertEqual(len(self.receipts()), 1)
+
+    def assert_active_group_blocks(self, code):
+        self.drive(
+            self.producer()
+            + f"""
+subprocess.Popen([sys.executable,'-c','import time; time.sleep(1)'],close_fds=True)
+sys.exit({code})
+""",
+            "--recover-submissions",
+            ok=False,
+        )
+        self.assertEqual(self.receipts()[0]["status"], "failed")
+        self.assertEqual(len(self.receipts()), 1)
+
+    def test_recovery_refuses_active_group(self):
+        self.assert_active_group_blocks(143)
+
+    def test_successful_exit_with_active_group_still_blocks(self):
+        self.assert_active_group_blocks(0)
+
+    def test_assignment_exit_does_not_retry_in_recovery_mode(self):
+        self.drive(
+            """
+call("path",root,"A","A test","--why","Check")
+call("take",root,"A","worker")
+sys.exit(143)
+""",
+            "--recover-submissions",
+            ok=False,
+        )
+        self.assertEqual(self.receipts()[0]["status"], "failed")
+        self.assertEqual(len(self.receipts()), 1)
+        self.assertIn("reconcile", self.call("take", self.root, "A", "again", ok=False))
+
+    def test_exit_after_approval_change_cannot_be_recovered(self):
+        self.drive(
+            self.producer()
+            + """
+(root/'private/onboarding.json').unlink()
+sys.exit(8)
+""",
+            "--recover-submissions",
+            ok=False,
+        )
+        self.assertEqual(self.receipts()[0]["status"], "failed")
+
+    def test_budget_accumulates_between_turns_excluding_cache_reads(self):
+        out = self.drive(
+            f"""
+call_args={PT!r}
+def run(*args): subprocess.run(call_args + list(args), check=True, stdout=subprocess.DEVNULL)
+if not json.loads((root/'programme.json').read_text())['paths']:
+    assert json.loads(subprocess.check_output(call_args+['weigh', root, '--turn','--brief']))['driver']['tokens_before']==14
+    run('path',root,'X','Question','--why','Look for counterexamples')
+    event=dict(type='turn.completed',usage=dict(input_tokens=50,cached_input_tokens=45,output_tokens=2))
+else:
+    assert json.loads(subprocess.check_output(call_args+['resume',root]))['driver']['tokens_before']==7
+    run('take',root,'X','writer')
+    run('--unit','1','submit',root,'X','--coverage','No access','--remaining','All',
+         '--next','Check source access','--novelty','Unknown')
+    event=dict(type='result',usage=dict(input_tokens=2,cache_creation_input_tokens=3,cache_read_input_tokens=8,output_tokens=2))
+print(json.dumps(event))
+""",
+            "--token-budget",
+            "14",
+        )
+        first, second = self.receipts()
+        self.assertEqual(first["tokens_left"], 7)
+        self.assertEqual(second["tokens_before"], 7)
+        self.assertEqual(second["tokens_left"], 0)
+        self.assertIn("Token budget reached", out)
+        self.assertEqual(json.loads(self.call("resume", self.root))["review"], ["X"])
+
+    def test_missing_meter_after_recovery_preserves_review_and_stops(self):
+        err = self.drive(
+            self.producer() + "sys.exit(143)",
+            "--recover-submissions",
+            "--token-budget",
+            "99",
+            ok=False,
+        )
+        self.assertIn("Missing or invalid", err)
+        self.assertEqual(len(self.receipts()), 1)
+        self.assertEqual(json.loads(self.call("resume", self.root))["review"], ["X"])
+
+    def test_unknown_usage_after_success_is_never_zero(self):
+        self.drive("pass", "--token-budget", "0", ok=False)
+        self.assertFalse(self.receipts())
+        err = self.drive(
+            self.producer() + "print('No counters')", "--token-budget", "500", ok=False
+        )
+        self.assertIn("Missing or invalid", err)
+        self.assertEqual(len(self.receipts()), 1)
+        self.assertEqual(self.receipts()[0]["status"], "completed")
+
+    def test_malformed_ambiguous_or_incomplete_usage(self):
+        event = '{"type":"turn.completed","usage":{"input_tokens":8,"cached_input_tokens":3,"output_tokens":2}}'
+        output = self.root / "private/usage"
+        for line in (
+            event + "\n" + event,
+            event + "\n{}",
+            event + "\nextra",
+            event.replace(":8", ':8,"input_tokens":6'),
+            event.replace(":8", ":true"),
+            event.replace(":8", ":1"),
+            event.replace(":3", ":-1"),
+            event.replace(":2", ":2.0"),
+            event.replace("turn.completed", "turn.failed"),
+            event.replace("turn.completed", "result"),
+            event[:-1],
+        ):
+            with self.subTest(line=line):
+                output.write_text(line)
+                self.assertIsNone(driver.host_tokens(output))

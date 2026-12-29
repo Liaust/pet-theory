@@ -63,7 +63,9 @@ Open the two maps from the local tracker. One shows the research paths. The othe
 
 Choose an allocation and let the coordinator move from experiment to review to the next direction. Independent path leads can work concurrently where the host permits. The programme survives context changes as files. Reopen it with your agent or use the optional [foreground driver](skills/pet-theory/references/continuity.md) for a bounded sequence of fresh agent processes.
 
-A work unit counts one assignment. Host limits govern tokens, costs, runtime and access. A useful negative result is welcome. No amount of computation guarantees an original discovery.
+A work unit counts one assignment. The driver can hand a saved submission to a fresh reviewer after a host failure and check a token budget between turns. Both controls are opt-in. Set hard spending and runtime limits in your host.
+
+Want to check a finding? Ask your agent to trace a claim in the pack. It can show the tests, input files, recorded outputs and missing data before running anything. A useful negative result is welcome. No amount of computation guarantees an original discovery.
 
 [Programme procedure](skills/pet-theory/references/programme.md) · [Research packs](docs/PACK.md) · [What we verified](docs/VERIFICATION.md)
 
