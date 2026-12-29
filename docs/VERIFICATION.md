@@ -2,6 +2,28 @@
 
 The current development version is 0.6.0a2. The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
 
+## Can review continue after a host failure?
+
+A clean installation gave a local programme one assignment and two foreground turns. A Codex process tested a prediction against 30 synthetic days. After submission and the final usage report, we terminated its synchronous wrapper with SIGTERM. With recovery enabled, the surviving driver recorded the failed exit and sent the same unit to a fresh reviewer. The reviewer independently counted 283 preserved orders, 123 new ties and 18 reversals in 424 originally unequal pairs. A third agent using only a fresh install and the ZIP reproduced the output byte for byte and forked without inheriting permissions.
+
+The [driver tests](../tests/test_driver.py) cover missing usage, interrupts, a surviving child, changed permissions, a concurrent decision and an unfinished assignment. The real run used Codex. The Claude usage format was tested with a fixture. The supervisor must remain alive. The token threshold applies between turns.
+
+### Does sending the evidence together help?
+
+Six fresh offline Codex processes reviewed copies of one saved investigation under the same scope. All six recalculated the decisive quantity, rejected the prediction and retained the narrower observation. The table counts host-reported uncached input plus output. Cache reads and prices are excluded.
+
+| First read | Trial 1 | Trial 2 | Mean |
+|---|---:|---:|---:|
+| Original workflow at `947fd9c` | 37,313 | 32,687 | 35,000 |
+| Compact view, separate lookups | 33,981 | 45,947 | 39,964 |
+| Compact view with cited records together | 32,105 | 33,623 | 32,864 |
+
+Separate lookups repeated overlapping evidence. The revised first read, `weigh PROGRAMME --turn --brief --evidence`, returns shared records once per submission. Two trials on one decision cannot establish expected savings or equivalent scientific quality elsewhere.
+
+### Can a reader tell a comparison from a regeneration?
+
+We added [reproduction links](../skills/pet-theory/references/field-guide.md#leave-a-reproducible-calculation) to a private fork of an older investigation. An independent reader traced one claim, found the final guide among earlier instructions and identified which calculation lacked a receipt. From the ZIP alone the reader replayed three checks of saved data. With ten separately supplied observations verified against their recorded fingerprints, both calculations regenerated their archived outputs byte for byte. The verifier itself checked the pack without fetching or executing anything. The links document what the author declared. The reader checked those declarations.
+
 ## What survives a change of investigator?
 
 In a saved investigation the comparison view recovered an earlier objection, the reply, nearest prior work, remaining difference and search limits. Previously the investigator had to open the originating path for those details. Tests cover a newer review of an unchanged notebook and identical test wording across paths. Paraphrased repeats can still escape detection. Retrieving the objection helps a researcher decide what to test. We have no measure yet of whether this improves the rate of discovery.
