@@ -18,6 +18,12 @@ For a broad interest, look for genuinely different openings. A difference of def
 
 ## Decide what to spend
 
+Before committing to the most promising idea, try to make it unnecessary. Suppose the result were already known. Which obstacle would still prevent someone from using it? If the obstacle is an unsupported premise, inaccessible measurement or unrealistic approximation, try to resolve that first.
+
+Group proposals that depend on the same assumption. A single control might rule out the whole group. If an adjacent field solved a similar problem, translate its variables and check the first assumption that might fail here. When a result is negative, look for a usable boundary, a smaller sufficient measurement or a reproducible failure case. Keep the original question visible when the new one is narrower.
+
+Use the existing design and review fields. In `--test`, state what each rival predicts on the same observation. In `--stop-if`, name a result that changes the plan. During review, test whether the original problem would be solved even if the arithmetic is perfect. State the smallest useful result and any missing link in the existing decision.
+
 For each serious alternative, ask what observation would change the next action. Compare how much it could teach us, whether the answer is known, whether the available evidence can separate the accounts and what the smallest credible check will cost. Give an inexpensive challenge priority over a much larger run that predicts the same thing under both explanations. Keep a promising expensive direction available if a smaller check can make it tractable. No numerical novelty score.
 
 Make the choice concrete. Suppose nearby weather stations disagree each afternoon. Shade predicts a drop when the shadow reaches the sensor. A clock error also shifts the recorded time of sunrise. If both would fit a week of afternoon readings, check sunrise against an independent clock first. A matching offset makes recalibration the next move. If the clocks agree, test shade with an exposed control.
@@ -36,6 +42,8 @@ The agent receives the first design with the assignment. For a path without a pr
 When a review on A motivates a test on an existing B, use `pt take lab B lead-b --learn-from A`. The brief carries the finding, objection, remaining gap and evidence IDs under A's own digest. Recheck that record before relying on it. Use this selectively. Leave an independent or blinded check free of prior conclusions.
 
 ## Recover earlier objections
+
+When revisiting an idea, use `pt recall lab "clock offset"` to find earlier objections, tests, claims, evidence and path decisions beyond the latest page. Search a synonym or a distinctive control as well. This is a local phrase search, including earlier rounds on the same path. Use `--path A` for one path and `--offset N` to page. It works on an unpacked pack too. Check the full record with `pt show lab A:T1` or the cited unit in `pt show lab A`. Check the current decision before reusing a historical finding. Search the library separately for the original literature.
 
 On review, `weigh --turn --brief --evidence` includes `literature_checks` when a submitted source or dependency matches a library PDF fingerprint. `same_revision` connects path source IDs to work IDs. Up to three links touching those papers appear, objections first, with notes shortened after 240 characters. They may concern a different passage. Inspect the work and claim IDs in `pt library` for full coverage and verify the anchors. A pin identifies a revision. It says nothing about local availability or how much anyone read.
 

@@ -144,6 +144,11 @@ class Workflow(unittest.TestCase):
         out = self.base / "study"
         self.cli("export", self.root, out, "--no-pdf")
         self.cli("verify", out)
+        live = json.loads(self.cli("recall", self.root, "Positive"))
+        self.assertEqual(live, json.loads(self.cli("recall", out, "Positive")))
+        self.assertEqual({hit["id"] for hit in live["hits"]}, {"T1", "C1"})
+        self.assertIn("Multiply by 2", self.cli("show", out, "C1"))
+        self.cli("recall", out, "positive", "--path", "A", expected=2)
         runs = json.loads(self.cli("verify", out, "--receipts"))["runs"]
         self.assertEqual(len(runs), 1)
         self.assertEqual(runs[0]["test"], "T1")

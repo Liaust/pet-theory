@@ -211,10 +211,11 @@ def main(argv=None):
             )
         return parser
 
-    from . import setup
+    from . import recall, setup
 
     sub.add_parser("doctor", help="check the local runtime")
     setup.arguments(cmd("setup", "configure a new programme in this project"))
+    recall.register(cmd)
     cmd("init", "start in an empty directory", "question")
     cmd("resume", "show next action, tests and open work")
     cmd("checkpoint", "save one specific next action", "text")
@@ -320,6 +321,8 @@ def main(argv=None):
         )
         return
     root = args.workspace
+    if args.action == "recall":
+        return recall.command(args, root, locked)
     if args.action == "setup":
         check(args.unit is None, "Only the coordinator can set up a project")
         return setup.command(args, root)
@@ -329,7 +332,7 @@ def main(argv=None):
     if (
         args.action
         in programme.ACTIONS
-        | {"discover", "challenge", "manuscript"}
+        | {"discover", "challenge", "replicate", "manuscript"}
         | onboarding.ACTIONS
         | shelf.ACTIONS
         or (root / "programme.json").is_file()
@@ -348,6 +351,8 @@ def main(argv=None):
         p = start(root, args.question)
         save(root, p, "Opened", args.question)
         print(root / "status.html")
+    elif args.action == "show" and (root / "SHA256SUMS").exists():
+        print(dump(neighborhood(release.verify(root), args.id)), end="")
     elif args.action == "verify":
         study = release.verify(root)
         if args.trace is not None:

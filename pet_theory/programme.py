@@ -775,6 +775,21 @@ def register(cmd):
         ret.add_argument("--" + option, required=True)
     ret.add_argument("--evidence", nargs="*", default=[])
     cmd("challenge", "copy a submitted unit for a separate reviewer", "id", "out")
+    replica = cmd(
+        "replicate",
+        "prepare a fresh check without the submitted answer",
+        "id",
+        "test",
+        "out",
+    )
+    replica.add_argument(
+        "--question",
+        required=True,
+        help="neutral task including definitions and tolerance",
+    )
+    replica.add_argument(
+        "--inputs", nargs="+", default=[], help="only approved input IDs from this test"
+    )
     judge = cmd("decide", "assess the submission and select the next direction", "id")
     judge.add_argument("verdict", choices=DECISIONS)
     judge.add_argument("--next", required=True)
@@ -1178,6 +1193,11 @@ def command(args, root, locked):
             if lock_fd is not None:
                 render_status(root, p, studies)
             print(dump(result), end="")
+        elif a == "replicate":
+            row = find(p["paths"], args.id)
+            print(
+                dump(challenge.replication(root, row, studies[args.id], args)), end=""
+            )
         elif a == "challenge":
             row = find(p["paths"], args.id)
             study = studies[row["id"]]

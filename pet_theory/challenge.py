@@ -1,6 +1,7 @@
 """A review handoff pins one submission and never opens a worker or runs a test."""
 
 from pathlib import Path
+import shutil
 import tempfile
 
 from . import evidence, model, release
@@ -9,8 +10,77 @@ from .model import check, dump, fields, text
 OUTCOMES = ("survives", "narrower", "fails", "known", "unresolved")
 
 
+def replication(root, row, study, args):
+    """Prepare data for a new calculation without copying the lead's notebook."""
+    from .programme import record_hash
+
+    check(row["status"] == "review", "Select a submission awaiting review")
+    latest = row["rounds"][-1]
+    check(
+        latest["unit"] == args.unit and latest["after"] == record_hash(study),
+        "Select the current submission with --unit N",
+    )
+    test = next((t for t in study["tests"] if t["id"] == args.test), None)
+    check(
+        test
+        and args.test in latest["evidence"]
+        and args.test not in latest["inputs"]
+        and test["status"] in ("supported", "observed", "contradicted", "inconclusive")
+        and text(test.get("result")),
+        "Select a new completed test cited in this submission",
+    )
+    check(
+        text(args.question), "Give a neutral question with assumptions and tolerances"
+    )
+    outputs = {t["receipt"]["output"] for t in study["tests"] if "receipt" in t}
+    outputs.update(
+        link["from"]
+        for link in study["links"]
+        if link["relation"] == "replay:generated-by"
+    )
+    chosen = set(args.inputs)
+    check(
+        len(chosen) == len(args.inputs) and chosen <= set(test["evidence"]) - outputs,
+        "Select distinct test inputs only. Recorded outputs cannot be shared here.",
+    )
+    sources = [
+        {k: s[k] for k in ("id", "title", "locator", "sha256") if k in s}
+        for s in study["sources"]
+        if s["id"] in chosen
+    ]
+    packet = dict(
+        path=row["id"],
+        unit=args.unit,
+        test=args.test,
+        digest=latest["after"],
+        question=args.question,
+        sources=sources,
+        files=[],
+    )
+    out = release._destination(root, args.out)
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        stage = Path(tmp) / "replication"
+        stage.mkdir()
+        for item in study["artifacts"]:
+            if item["id"] not in chosen:
+                continue
+            src = model.artifact_path(root / "paths" / row["id"], item["path"])
+            dest = stage / f"input-{len(packet['files']) + 1}{src.suffix}"
+            shutil.copyfile(src, dest)
+            check(model.digest(dest) == item["sha256"], "Replication input changed")
+            packet["files"].append(
+                dict(id=item["id"], file=dest.name, sha256=item["sha256"])
+            )
+        evidence.protect_excerpts(root, packet)
+        (stage / "task.json").write_text(dump(packet), encoding="utf-8")
+        stage.rename(out)
+    return dict(
+        folder=str(out),
+        next="Inspect the task and inputs for disclosures or clues. Give only the approved folder and access limits to a fresh investigator. Compare their independent result before sharing the reference.",
+    )
+
+
 def packet(root, row, study, unit, out):
-    from .program_pack import _destination
     from .programme import record_hash
 
     check(
@@ -42,7 +112,7 @@ def packet(root, row, study, unit, out):
         evidence=[],
     )
     evidence.protect_excerpts(root, [submission, study])
-    out = _destination(root, out)
+    out = release._destination(root, out)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         stage = Path(tmp) / "review"
         stage.mkdir()

@@ -466,6 +466,135 @@ class ProgrammeTest(unittest.TestCase):
         self.assertNotIn("parent_closing_note", json.loads(self.call("resume", fork)))
         self.call("verify", out)
 
+    def test_replication_task_omits_reference_results_and_other_artifacts(self):
+        self.call("take", self.root, "A", "lead")
+        for key, name, body in (
+            ("I", "three-rows.csv", "2\n4\n6\n"),
+            ("P", "calc.py", "print('twelve')"),
+        ):
+            (self.a / "files" / name).write_text(body)
+            self.call("asset", self.a, key, name, "Revealing description", unit=1)
+        self.register(
+            "sources",
+            dict(id="S1", title="Manual", locator="Section 1", note="Revealing notes"),
+        )
+        self.register(
+            "tests",
+            dict(
+                id="T1",
+                hypothesis="A revealing prediction",
+                method="Enumeration",
+                command="python3 calc.py",
+                status="planned",
+                evidence=["P", "I", "S1"],
+            ),
+        )
+        self.call("run", self.a, "T1", "python3", "calc.py", unit=1)
+        self.call("conclude", self.a, "T1", "observed", "twelve", unit=1)
+        ref = json.loads((self.a / "research.json").read_text())["tests"][0]["receipt"][
+            "output"
+        ]
+        self.submit("T1", "S1")
+        folder = self.temp / "replication"
+
+        def prepare(*inputs, unit=1, ok=False):
+            return self.call(
+                "replicate",
+                self.root,
+                "A",
+                "T1",
+                folder,
+                "--question",
+                "Total the supplied values.",
+                "--inputs",
+                *inputs,
+                unit=unit,
+                ok=ok,
+            )
+
+        prepare(ref)
+        prepare("I", "I")
+        prepare("S1", unit=2)
+        prepare("bogus")
+        self.assertFalse(folder.exists())
+        prepare("S1", "I", ok=True)
+        self.assertEqual(
+            sorted(f.name for f in folder.iterdir()), ["input-1.csv", "task.json"]
+        )
+        self.assertEqual((folder / "input-1.csv").read_bytes(), b"2\n4\n6\n")
+        task = (folder / "task.json").read_text()
+        self.assertNotRegex(task.lower(), "revealing|twelve|three|calc.py")
+        row = json.loads(self.call("show", self.root, "A"))
+        self.assertEqual(json.loads(task)["digest"], row["digest"])
+        self.assertEqual(
+            json.loads(task)["sources"],
+            [dict(id="S1", title="Manual", locator="Section 1")],
+        )
+        prepare("I")
+        self.decide("paused")
+        self.call(
+            "replicate",
+            self.root,
+            "A",
+            "T1",
+            self.temp / "late",
+            "--question",
+            "Again",
+            unit=1,
+            ok=False,
+        )
+
+    def test_recall_reaches_older_decisions_and_verifies_a_pack_first(self):
+        self.call("take", self.root, "A", "lead")
+        self.evidence()
+        self.submit("S1", "T1", "C1")
+        self.call(
+            "decide",
+            self.root,
+            "A",
+            "continue",
+            "--by",
+            "skeptic",
+            "--review",
+            "Recheck the Phase   Offset",
+            "--next",
+            "Check calibration",
+            unit=1,
+        )
+        self.call("take", self.root, "A", "second")
+        self.submit(unit=2)
+        self.decide("paused", unit=2)
+        self.call("pause", self.root, "No further observations")
+        root = self.root
+
+        def search(query, *args):
+            return json.loads(self.call("recall", root, query, *args))
+
+        old = search("phase offset")
+        (hit,) = old["hits"]
+        self.assertEqual(
+            (hit["unit"], hit["latest_unit"], hit["current_status"]), (1, 2, "paused")
+        )
+        page = search("finite", "--limit", "1", "--path", "A")
+        self.assertEqual(page["next_offset"], 1)
+        self.assertNotEqual(page["hits"], search("finite", "--offset", "1")["hits"][:1])
+        self.assertEqual(search(".*")["total"], 0)
+        self.call("recall", root, "x", "--path", "unknown", ok=False)
+        self.call("recall", root, "x", "--limit", "0", ok=False)
+        root = self.temp / "dossier"
+        self.call("export", self.root, root, "--no-pdf")
+        self.assertEqual(search("phase offset"), old)
+        (closing,) = search("No further observations")["hits"]
+        self.assertEqual(closing["event"], "pause")
+        self.assertEqual(search("No further observations", "--path", "A")["total"], 0)
+        child = self.temp / "child"
+        self.call("fork", root, child, "Check a new device", "--limit", "1")
+        inherited = json.loads(self.call("recall", child, "No further observations"))
+        self.assertEqual(inherited["hits"], [closing])
+        self.assertIn("A:T1", [h["id"] for h in search("Three cases")["hits"]])
+        (root / "programme.json").write_text("{}")
+        self.call("recall", root, "phase offset", ok=False)
+
     def test_coordinator_loss(self):
         self.call("take", self.root, "A", "lead")
         (self.a / "files/delay.py").write_text("import time; time.sleep(1.7)")

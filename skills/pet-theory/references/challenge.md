@@ -2,6 +2,16 @@
 
 Use this when a submitted result could change the conclusion. For routine triage or a self-review, keep the short `decide --by … --review …` route. Work within the approved team and access scope. Never invent a reviewer.
 
+## Independent calculation
+
+For replication, keep the reference answer with the coordinator. For example, with an approved table A1 used in a submitted test T1 on path A, prepare a separate folder.
+
+```sh
+pt --unit 2 replicate lab A T1 redo-A --question "Estimate the mean per station, giving each station equal weight. Report the exact fractions and missing rows." --inputs A1
+```
+
+Provide definitions, units and tolerance in the question. Omit `--inputs` for a self-contained derivation. Only the listed artifacts and source locators travel with the task. No private PDFs or recorded run outputs are included. Inspect every selected byte, including titles and metadata, for rights, sensitive information and clues. Leave out the lead's code and conclusions. Give the approved folder and actual permissions to a fresh investigator. Ask for their own method, result and limits before disclosing the reference. Match path, unit, test and digest to the submission before comparing answers. This folder alone cannot guarantee independence or authorize execution.
+
 ## Coordinator
 
 Run `pt weigh lab --evidence`. Check [linked literature](discovery.md) against the original passages. For path A waiting on unit 2, run `pt --unit 2 challenge lab A review-A`. Choose a new directory outside the programme. This copies one path's notebook and all its registered files, the submission and a blank `review.json`. No other paths, private library, account permissions or workers travel. Check the files for rights and disclosure. Nothing is sent or executed.

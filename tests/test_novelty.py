@@ -351,6 +351,10 @@ class DiscoveryCLI(unittest.TestCase):
         self.pt("verify", "pack")
         saved = json.loads((self.root / "pack/programme.json").read_text())
         self.assertEqual(saved["paths"][0]["rounds"][0]["novelty_check"], extra)
+        (hit,) = json.loads(self.pt("recall", "pack", "sensor bias"))["hits"]
+        self.assertEqual((hit["unit"], hit["field"]), (1, "query"))
+        trace = json.loads(self.pt("verify", "pack", "--trace", "A:C1"))
+        self.assertEqual(trace["reviews"][0]["novelty_check"], extra)
         self.pt("fork", "pack", "child", "Winter?", "--limit", "1")
         self.pt("onboard", "child", self.choices)
         self.assertIn(
