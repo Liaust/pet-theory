@@ -22,6 +22,7 @@ def prepare(root, p, studies, file=None):
             records={k: [item["id"] for item in view[k]] for k in model.GROUPS},
         )
     return dict(
+        interest=p["interest"],
         template=dict(
             version=VERSION,
             programme_sha256=digest(root / "programme.json"),
@@ -41,6 +42,8 @@ def prepare(root, p, studies, file=None):
             key: dict(
                 nearest=key.split(":")[0] + ":" + note["nearest"],
                 difference=note["difference"],
+                importance=note["importance"],
+                scope=note["scope"],
                 limits=note["limits"],
             )
             for key, note in sorted(programme.discoveries(p).items())

@@ -314,7 +314,12 @@ class DiscoveryCLI(unittest.TestCase):
         self.pt(*self.unit, *decide, *skeptic, *others)
         self.pt("finish", "lab", "One day only")
         brief = json.loads(self.pt("manuscript", "lab"))
+        self.assertEqual(
+            brief["interest"], json.loads(self.manifest.read_text())["interest"]
+        )
         self.assertEqual(brief["candidates"]["A:C1"]["nearest"], "A:S1")
+        for field in ("scope", "importance"):
+            self.assertEqual(brief["candidates"]["A:C1"][field], extra[field])
         draft = brief["template"]
         draft["paper"] = dict(
             title="Example",

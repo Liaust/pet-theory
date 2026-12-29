@@ -38,6 +38,12 @@ def register(cmd):
         help="stop between turns after N uncached input + output tokens this launch (requires host JSON usage)",
     )
     drive.add_argument(
+        "--min-work-tokens",
+        type=int,
+        metavar="N",
+        help="with --token-budget, skip new work below N but permit pending reviews",
+    )
+    drive.add_argument(
         "host", nargs="+", help="after --, explicit trusted command reading stdin"
     )
     cmd("halt", "request no further driver turns")
@@ -274,10 +280,11 @@ def prompt(root, scope, review):
     )
     if review:
         task = """Review one returned unit even at zero units_left. Do not take new work. The first read includes the cited records and dependencies once. Do not loop over show or reread entire notebooks. Inspect decisive files in paths/ID/files and check the arithmetic independently. Use pt show PROGRAMME ID:RECORD for missing context only. Check prediction, rival, controls, nearest prior work and scope against the evidence.
+In literature_checks only same_revision pairs are matched. A link can touch another work or passage. Check both ends with pt library PROGRAMME K1 and pt check-anchor PROGRAMME K1 using the actual claim IDs before relying on it. Compare the opening with the original interest. Does this test support the proposed consequence in that field?
 Use pt --unit N decide PROGRAMME ID VERDICT --by REVIEWER --review FINDING --next ACTION. Direct verdicts are continue, refuted, exhausted, known, blocked or paused. Preserve contrary evidence and what could reopen the path. A direct assessment requires no extra worker.
 Promoting a designed test to candidate requires a separate challenge under references/challenge.md. Never invent independence. If the required decision cannot be made within scope, use pt halt PROGRAMME and leave the submission pending."""
     else:
-        task = """Compare rivals against prior work and known failures. Only an empty programme may spend a turn proposing first directions. If no valuable test is feasible, pause or stop with the reason, limitations and untried directions.
+        task = """Compare rivals against prior work and known failures. Preserve the constraints in interest. Only an empty programme may spend a turn proposing first directions. For discovery, follow references/discovery.md and check primary evidence in the shared library before allocating work. Use references/access.md and references/library.md within permissions. If no valuable test is feasible, pause or stop with the reason, limitations and untried directions.
 Otherwise choose or create a path (pt path PROGRAMME ID QUESTION --why REASON). Use pt take PROGRAMME ID LEAD --rival ALTERNATIVE --test CHECK --stop-if CRITERION. Use the returned --unit N before each modifying command. Inspect code, inputs and permissions before execution. Register evidence in paths/ID following references/field-guide.md. Finish all helpers and calculations before pt --unit N submit PROGRAMME ID --coverage RESULT --remaining GAP --novelty PRIOR --next ACTION --evidence IDS. End the turn there. Leave the decision for a fresh turn."""
     return f"""You are the coordinator of an existing Pet Theory programme at {json.dumps(str(root))}.
 Use {runtime} as pt. Use the same trusted installation for all commands.
@@ -355,6 +362,11 @@ def command(args, root):
         )
         remaining = args.token_budget
         check(remaining is None or remaining > 0, "Set a positive token budget")
+        minimum = args.min_work_tokens
+        check(
+            minimum is None or (remaining is not None and minimum > 0),
+            "Use a positive --min-work-tokens with --token-budget",
+        )
         profile = onboarding.load(root)
         check(
             profile and profile["drive"] and args.turns <= profile["max_turns"],
@@ -365,11 +377,12 @@ def command(args, root):
             # Publish the reservation under the coordinator lock. Release it
             # before launch so the new host can inspect and edit the programme.
             with exclusive(folder, "lock"):
-                if not turn:
-                    halt.unlink(missing_ok=True)
+                # Only a stop that predates this launch can be cleared. Loading a
+                # large programme may take long enough for a new stop to arrive.
+                prior_stop = halt.stat() if not turn and halt.exists() else None
                 p, studies = programme.load(root)
                 s = programme.summary(p, studies)
-                if halt.exists() or s["status"] != "active":
+                if s["status"] != "active":
                     break
                 check(
                     not s["assigned"],
@@ -387,6 +400,13 @@ def command(args, root):
                     previous is None or before == previous,
                     "Programme changed between turns. Inspect it before another launch.",
                 )
+                if minimum is not None and remaining < minimum and not s["review"]:
+                    print(f"Below {minimum} tokens for new work. No pending review.")
+                    break
+                if halt.exists():
+                    if prior_stop is None or halt.stat() != prior_stop:
+                        break
+                    halt.unlink(missing_ok=True)
                 receipt = dict(
                     turn=uuid.uuid4().hex,
                     status="running",

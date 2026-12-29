@@ -142,6 +142,7 @@ class Discovery(unittest.TestCase):
         waiting = self.weigh()
         self.assertEqual(waiting["step"], "review")
         self.assertEqual(waiting["returns"][0]["design"], design)
+        self.assertEqual(waiting["returns"][0]["opening"], "One transition")
         self.assertEqual(
             waiting["returns"][0]["new_tests"],
             [
@@ -444,3 +445,27 @@ class Discovery(unittest.TestCase):
         self.assertEqual(first["target"]["locator"], "p. 7")
         self.assertEqual(directions.leads(data, 1, 1)[0]["relation"], "supports")
         self.assertEqual(data["links"][0]["relation"], "supports")
+
+    def test_review_picks_only_same_revision_and_prioritizes_objections(self):
+        data = dict(
+            works=[dict(id="W1", sha256="v2", url="same"), dict(id="W2", url="other")],
+            claims=[
+                dict(id="K1", work="W1"),
+                dict(id="K2", work="W2"),
+                dict(id="K3", work="W2"),
+            ],
+            links=[
+                {"from": "K2", "to": "K1", "relation": r, "note": "n" * 800}
+                for r in ("supports", "extends", "qualifies", "contradicts")
+            ]
+            + [{"from": "K2", "to": "K3", "relation": "contradicts", "note": "other"}],
+        )
+        refs = [dict(id="S1", sha256="v1", url="same"), dict(id="S2", url="other")]
+        self.assertIsNone(directions.literature_checks(data, refs))
+        checks = directions.literature_checks(data, refs + [dict(id="S3", sha256="v2")])
+        self.assertEqual(checks["same_revision"], {"S3": "W1"})
+        self.assertEqual(checks["total_links"], 4)
+        self.assertEqual(len(checks["links"]), 3)
+        self.assertEqual(checks["links"][0]["relation"], "contradicts")
+        self.assertLess(len(checks["links"][0]["note"]), 300)
+        self.assertEqual(len(data["links"][0]["note"]), 800)

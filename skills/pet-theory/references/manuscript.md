@@ -12,6 +12,8 @@ Write a programme paper only when there is a specific result worth communicating
 
 ## Draft and check
 
+For a proposed contribution, compare the original interest with the reviewed `scope`, `difference` and `importance` in the candidate record. Show the consequence in the argument, with the evidence that supports it. Say explicitly which part of the original request remains open. A narrower result may warrant its own paper.
+
 Write the document in `paper`. Give a clear title, an accurate byline with agent work disclosed, a precise abstract, titled sections with paragraph text in `body`, limitations and questions that a new investigator can actually test. Describe the data or assumptions, methods, results and strongest contrary evidence. Distinguish exploration, a confirmatory test and a proof. State what is already known, what you established and the boundary of the novelty search. Avoid claiming publication priority from a search or a software check.
 
 Cite existing records in the prose of the abstract, sections, limitations or questions. For example, “The first test lacked a time control [A:T1]. After calibration, the difference disappeared [B:C2, B:S1].” Reserve square brackets around IDs for citations. Each ID needs the path prefix. A claim must have been submitted for review. Include a direct source citation and at least one definite claim with a decisive test reviewed in the same unit. The reader follows its evidence automatically. Use the actual IDs from the investigation. Do not invent missing references or add a new finding in the manuscript.

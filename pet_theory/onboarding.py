@@ -42,7 +42,7 @@ OBJECTIVES = {
     "explore": "Map the field, competing explanations and promising openings.",
     "test": "Try to falsify the person's theory. Preserve its strongest counterexample.",
     "answer": "Resolve the question within stated assumptions. Established answers count.",
-    "discover": "Forced Novelty. Pursue a material difference from prior work. Pivot past known results. Use references/novelty.md before promotion. Report or pause if the standard is unmet.",
+    "discover": "Forced Novelty. Pursue a material difference from prior work within the requested field and constraints. What could a researcher now infer or do? Pivot past known results. Use references/novelty.md before promotion. Report or pause if the standard is unmet.",
 }
 OPTIONS = {
     "kill-darlings": "Before advancing the favorite, test the failure case most likely to overturn it.",

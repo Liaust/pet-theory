@@ -4,9 +4,9 @@ Use this when a submitted result could change the conclusion. For routine triage
 
 ## Coordinator
 
-Run `pt weigh lab`. For path A waiting on unit 2, run `pt --unit 2 challenge lab A review-A`. Choose a new directory outside the programme. This copies one path's notebook and all its registered files, the submission and a blank `review.json`. No other paths, private library, account permissions or workers travel. Check the files for rights and disclosure. Nothing is sent or executed.
+Run `pt weigh lab --evidence`. Check [linked literature](discovery.md) against the original passages. For path A waiting on unit 2, run `pt --unit 2 challenge lab A review-A`. Choose a new directory outside the programme. This copies one path's notebook and all its registered files, the submission and a blank `review.json`. No other paths, private library, account permissions or workers travel. Check the files for rights and disclosure. Nothing is sent or executed.
 
-Give a fresh reviewer the folder, the question, their access limits and the steps below. Keep the source programme under coordinator control. For a genuinely blind test, give the reviewer the proposed question, definitions and allowed inputs separately first. The full packet includes the proposed answer.
+Give a fresh reviewer the folder, the question, their access limits and the steps below. The packet leaves out the wider brief. From `weigh`, share the approved constraints in `interest` and the proposed consequence in `opening`. Keep private details and other paths out. Ask whether the test supports that consequence under those constraints. Keep the source programme under coordinator control. For a blind check, give only the question, constraints, definitions and allowed inputs first. The full packet includes the proposed answer.
 
 ## Reviewer
 

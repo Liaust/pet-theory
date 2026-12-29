@@ -119,6 +119,8 @@ class LiteratureTest(unittest.TestCase):
     def test_denial_and_limits(self):
         self.assertEqual(self.ask("resume", "lab")["onboarding"], "required")
         self.send("register", "lab", value=self.rows, ok=False)
+        self.configure(mapping="focused", max_papers=1)
+        self.assertNotIn("plan-map", " ".join(self.ask("weigh", "lab")["reminders"]))
         self.configure()
         self.call("lookup", "lab", "10.1234/test", ok=False)
         self.call("zotero", "lab", self.data, ok=False)
@@ -290,6 +292,12 @@ class LiteratureTest(unittest.TestCase):
     def test_map_reuse_export_and_reattach(self):
         self.configure(downloads=True, max_pdfs=2, mapping="focused", max_papers=1)
         self.send("register", "lab", value=self.rows)
+        first = self.ask("weigh", "lab", "--turn", "--brief")
+        self.assertEqual(first["literature"]["works"], 2)
+        self.assertEqual(first["literature"]["pinned"], 0)
+        self.assertIn("plan-map", " ".join(first["reminders"]))
+        self.assertNotIn("pt search", " ".join(first["reminders"]))
+        self.assertNotIn("pt fetch", " ".join(first["reminders"]))
         claims = []
         for i, path in enumerate(PAPERS, 1):
             wid = f"W{i}"
@@ -441,6 +449,15 @@ class LiteratureTest(unittest.TestCase):
                 "Check raw data",
                 "--evidence",
                 "S1",
+            )
+            returned = self.ask("weigh", "lab", "--turn", "--brief", "--evidence")
+            check = returned["returns"][0]["literature_checks"]
+            self.assertEqual(check["same_revision"], {"S1": "W1"})
+            self.assertEqual(check["links"], batch["links"])
+            self.assertNotIn(claims[0]["quote"], json.dumps(check))
+            self.assertNotIn("SECRET_SAMPLING_NOTE", json.dumps(returned))
+            self.assertNotIn(
+                "literature_checks", self.ask("weigh", "lab")["returns"][0]
             )
             self.call(
                 *unit,

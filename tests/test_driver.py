@@ -492,6 +492,7 @@ os.kill(os.getpid(),signal.SIGTERM)
             host=[sys.executable, "-IB", self.host],
             recover_submissions=True,
             token_budget=None,
+            min_work_tokens=None,
         )
 
         def intervene(*args, **kwargs):
@@ -559,6 +560,62 @@ sys.exit(8)
             ok=False,
         )
         self.assertEqual(self.receipts()[0]["status"], "failed")
+
+    def test_new_halt_during_preflight_wins_over_a_stale_stop(self):
+        args = SimpleNamespace(
+            action="drive",
+            scope="test",
+            turns=2,
+            host=["unused"],
+            token_budget=None,
+            min_work_tokens=None,
+        )
+        self.call("halt", self.root)
+        load = driver.programme.load
+
+        def intervene(root):
+            self.call("halt", root)
+            return load(root)
+
+        with (
+            patch.object(driver.programme, "load", side_effect=intervene),
+            patch.object(driver, "run_host") as launch,
+        ):
+            driver.command(args, self.root)
+        launch.assert_not_called()
+        self.assertTrue((self.root / "private/halt").exists())
+        self.assertFalse(self.receipts())
+
+    def test_hold_back_new_work_while_still_reviewing_the_last_submission(self):
+        opts = ("--min-work-tokens", "10")
+        self.drive("pass", *opts, ok=False)
+        self.drive("pass", "--token-budget", "10", "--min-work-tokens", "0", ok=False)
+        self.call("halt", self.root)
+        self.assertIn("new work", self.drive("pass", "--token-budget", "9", *opts))
+        self.assertTrue((self.root / "private/halt").exists())
+        self.assertFalse(self.receipts())
+        self.call("pause", self.root, "Review resource use")
+        self.call("restart", self.root, "Authorized two", "--extra", "1")
+        out = self.drive(
+            f"""
+def run(*args): subprocess.run({PT!r}+list(args), check=True, stdout=subprocess.DEVNULL)
+if not json.loads((root/'programme.json').read_text())['paths']:
+    run('path',root,'X','Question','--why','Look for counterexamples')
+    run('take',root,'X','writer')
+    run('--unit','1','submit',root,'X','--coverage','No access','--remaining','All',
+         '--next','Check source access','--novelty','Unknown')
+else:
+    run('--unit','1','decide',root,'X','blocked','--review','No access',
+        '--by','reader','--next','Ask for a copy')
+print(json.dumps(dict(type='turn.completed',usage=dict(input_tokens=2,cached_input_tokens=1,output_tokens=1))))
+""",
+            "--token-budget",
+            "10",
+            *opts,
+        )
+        self.assertIn("new work", out)
+        self.assertEqual([r["tokens_left"] for r in self.receipts()], [8, 6])
+        self.assertEqual(json.loads(self.call("resume", self.root))["review"], [])
 
     def test_budget_accumulates_between_turns_excluding_cache_reads(self):
         out = self.drive(

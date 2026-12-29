@@ -6,6 +6,10 @@ The mission is the person's interest. The working question can change. Follow th
 
 ## Find the disagreement
 
+Treat the original interest as the brief throughout the investigation. A person can specify the exact theory, population or technique and still ask you to discover the problem. Keep those conditions fixed. If a toy case makes a test affordable, identify what would carry the answer back to the requested setting. Test that connection before claiming a contribution there. An absent connection is a gap to pursue or report.
+
+For a contribution search, start from an obstacle in the actual field. Check the [shared library](library.md) and [authorized routes](access.md). Inspect the nearest result and the strongest contrary case you can reach, including later corrections and version differences. Keep permitted primary PDFs that other paths will need. With mapping enabled, spend it where resolving a particular premise could redirect work. If access fails, carry the gap forward. Use the existing path opening (`--why`) to say what the test could change for a researcher and point to the source. No separate planning document is needed.
+
 Start with competing explanations, including a way the apparent phenomenon might be an artefact. Use the closest primary result, citations in both directions, alternate terminology and attempts to refute it. When access is local only, work from supplied material or original calculations and state the literature gap.
 
 For a broad interest, look for genuinely different openings. A difference of definitions, an overlooked assumption, the limit of a method or a missing control can be more useful than an impressive result in an easy case. Try to make the competing answers agree by matching units, populations, boundary conditions and assumptions. Drop a supposed conflict that disappears. Search for the proposed answer itself, including equivalent formulations. An empty search establishes very little.
@@ -32,6 +36,8 @@ The agent receives the first design with the assignment. For a path without a pr
 When a review on A motivates a test on an existing B, use `pt take lab B lead-b --learn-from A`. The brief carries the finding, objection, remaining gap and evidence IDs under A's own digest. Recheck that record before relying on it. Use this selectively. Leave an independent or blinded check free of prior conclusions.
 
 ## Recover earlier objections
+
+On review, `weigh --turn --brief --evidence` includes `literature_checks` when a submitted source or dependency matches a library PDF fingerprint. `same_revision` connects path source IDs to work IDs. Up to three links touching those papers appear, objections first, with notes shortened after 240 characters. They may concern a different passage. Inspect the work and claim IDs in `pt library` for full coverage and verify the anchors. A pin identifies a revision. It says nothing about local availability or how much anyone read.
 
 `weigh` shows `prior_checks` on choices and returns when the ledger connects them to earlier work. It gives the newest reviewed unit for each type of connection, even outside the current page. Look for an origin with the pinned study digest, a review used via `--learn-from`, a changed link or a separate challenge in this path. A challenge separates the objection from the reviewer's response. A novelty review also points to the nearest source, the claimed difference and search limits. Check whether the older result already implies the new one under the same assumptions.
 

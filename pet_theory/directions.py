@@ -39,8 +39,7 @@ def proposed(row):
     return row.get("design") if not row["rounds"] else None
 
 
-def leads(data, limit, offset):
-    """Expose existing comparisons for inspection. Never synthesize a dispute."""
+def _ordered(links):
     order = (
         "contradicts",
         "needs-review",
@@ -49,12 +48,17 @@ def leads(data, limit, offset):
         "extends",
         "supports",
     )
+    return sorted(links, key=lambda edge: order.index(edge["relation"]))
+
+
+def leads(data, limit, offset):
+    """Expose existing comparisons for inspection. Never synthesize a dispute."""
     claims = {c["id"]: c for c in data["claims"]}
 
     def ref(key):
         return {k: claims[key][k] for k in ("id", "work", "text", "scope", "locator")}
 
-    links = sorted(data["links"], key=lambda edge: order.index(edge["relation"]))
+    links = _ordered(data["links"])
     return [
         dict(
             relation=e["relation"],
@@ -64,6 +68,25 @@ def leads(data, limit, offset):
         )
         for e in links[offset : offset + limit]
     ]
+
+
+def literature_checks(data, sources):
+    """Offer leads on the cited edition. A shared URL cannot establish a revision."""
+    works = {w["sha256"]: w["id"] for w in data["works"] if "sha256" in w}
+    matches = {s["id"]: works[s["sha256"]] for s in sources if s.get("sha256") in works}
+    if not matches:
+        return None
+    papers = set(matches.values())
+    keys = {c["id"] for c in data["claims"] if c["work"] in papers}
+    links = _ordered(e for e in data["links"] if e["from"] in keys or e["to"] in keys)
+    return dict(
+        same_revision=matches,
+        total_links=len(links),
+        links=[
+            dict(e, note=e["note"][:240] + "…") if len(e["note"]) > 240 else e
+            for e in links[:3]
+        ],
+    )
 
 
 def _lesson(peer, source):
@@ -86,6 +109,8 @@ def _lesson(peer, source):
         item.update(
             nearest=assessment["nearest"],
             difference=assessment["difference"],
+            importance=assessment["importance"],
+            scope=assessment["scope"],
             search_limits=assessment["limits"],
         )
     return item
@@ -175,7 +200,7 @@ def _prior_checks(p, row, item):
         item["prior_checks"] = list(checks.values())
 
 
-def review(p, row, study, *, evidence=False):
+def review(p, row, study, *, literature=None):
     last = row["rounds"][-1]
     cited = set(last["evidence"])
     fresh = cited - set(last["inputs"])
@@ -184,6 +209,7 @@ def review(p, row, study, *, evidence=False):
         unit=last["unit"],
         worker=last["worker"],
         question=row["question"],
+        opening=row["why"],
         design=last.get("design"),
         related_review=related_review(p, last),
         coverage=last["coverage"],
@@ -193,7 +219,7 @@ def review(p, row, study, *, evidence=False):
         evidence=last["evidence"],
         fresh_ids=sorted(fresh),
     )
-    if evidence:
+    if literature is not None:
         selected = evidence_ids(study, cited)
         item["records"] = {
             group: [r for r in study[group] if r["id"] in selected] for group in GROUPS
@@ -204,6 +230,8 @@ def review(p, row, study, *, evidence=False):
             if link["from"] in selected or link["to"] in selected
         ]
         item["omissions"] = study["omissions"]
+        if checks := literature_checks(literature, item["records"]["sources"]):
+            item["literature_checks"] = checks
     else:
         item["new_tests"] = [
             dict(
@@ -286,11 +314,13 @@ def compare(
         # A driver turn can decide only one return. Keep other windows intact,
         # especially open-worker recovery and the parent paper's questions.
         waiting = summary["review"][offset : offset + (1 if one_return else limit)]
+        literature = library.load(root) if evidence else None
         return result(
             "review",
             "Compare the prediction against the actual test. Check the rival, prior work and scope before deciding.",
             returns=[
-                review(p, rows[key], studies[key], evidence=evidence) for key in waiting
+                review(p, rows[key], studies[key], literature=literature)
+                for key in waiting
             ],
         )
     if summary["assigned"]:
@@ -348,6 +378,29 @@ def compare(
     data = library.load(root)
     comparisons = leads(data, limit, offset)
     hints = []
+    if profile:
+        works = data["works"]
+        pinned = sum("sha256" in w for w in works)
+        state["literature"] = dict(
+            works=len(works), pinned=pinned, claims=len(data["claims"])
+        )
+        if profile["search"] and not works:
+            hints.append(
+                "Check the nearest prior answer before choosing a test. Use pt search or lookup and inspect the original. Record gaps if access fails."
+            )
+        if profile["downloads"] and not pinned:
+            route = "pt fetch or attach" if profile["search"] else "pt attach"
+            hints.append(
+                f"Within permission and allowance, keep the decisive edition with {route}. Check the actual pages."
+            )
+        if (
+            profile["mapping"] != "essential"
+            and not data["claims"]
+            and (profile["downloads"] or any(library.local(root, w) for w in works))
+        ):
+            hints.append(
+                "If a disputed premise changes the test, use pt plan-map on the relevant PDFs, then focus within allowance. See references/library.md."
+            )
     if not ready:
         hints.append("Seek a new testable direction or explain what would reopen one.")
     elif len(ready) == 1 and len(rows) == 1:

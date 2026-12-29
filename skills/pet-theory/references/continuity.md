@@ -43,6 +43,8 @@ pt drive --turns 2 --recover-submissions --token-budget 50000 \
 
 Use Codex `--json` with a single final `turn.completed` or [Claude Code](https://code.claude.com/docs/en/headless) `-p --output-format json` with a single final `result`. For [Claude usage](https://platform.claude.com/docs/en/agent-sdk/cost-tracking), cache writes count as new input. Keep host diagnostics on stderr. Only complete JSON events on individual lines up to 8 MiB are supported. The driver trusts the host's counters.
 
+**Leave room for review.** With a token budget, add `--min-work-tokens N` to skip new work when fewer than N tokens remain. Estimate N from the cost of a test and its review in this project. A pending review can still start below N while turns and a positive budget remain. This checks the balance between processes. A single expensive test can still leave a submission awaiting review.
+
 **Recover a submission.** By default a failed host stops the driver for inspection. With `--recover-submissions` a surviving driver can accept a nonzero exit after the worker saved one complete submission and its local process group exited. The driver retains the exit code and records reconciliation. If a turn and budget remain, the next process reviews that same unit. Recovery never repeats the assignment or grants extra turns.
 
 Use this only with a trusted host that waits for every worker and calculation. A process group cannot account for detached or remote jobs. A halt, operator interrupt, changed permissions, unresolved assignment or failed review still requires inspection. A lost supervisor needs manual recovery too.

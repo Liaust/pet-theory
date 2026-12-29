@@ -539,9 +539,9 @@ def collect(defaults: dict, *, installed: bool = False) -> dict:
     def interest():
         value = _field(
             "What are you curious about?",
-            'A few words are enough. Try "I like crows." Type - to decide later with your agent.',
+            "Give a field, a hunch or a hard problem with constraints. Type - to decide later with your agent.",
             state["interest"],
-            dog="Crows? Excellent choice.",
+            dog="I dig up old objections.",
         )
         state["interest"] = "" if value == "-" else value
 

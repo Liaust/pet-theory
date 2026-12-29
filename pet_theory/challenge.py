@@ -59,7 +59,7 @@ def packet(root, row, study, unit, out):
     return dict(
         folder=str(out),
         outcomes=OUTCOMES,
-        next="Review files for disclosure. Give a separate reviewer this folder and the challenge guide. Inspect their return before deciding.",
+        next="Review files for disclosure. Give a separate reviewer the approved constraints from the original interest, the intended consequence from the path opening, this folder and the challenge guide. Inspect their return before deciding.",
     )
 
 
