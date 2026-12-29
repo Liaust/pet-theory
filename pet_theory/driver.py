@@ -71,11 +71,37 @@ def live(folder, name="driver.lock"):
     return False
 
 
+def receipt_at(path):
+    check(not path.is_symlink() and path.is_file(), "Missing or unsafe host receipt")
+    d = read(path)
+    check(
+        isinstance(d, dict)
+        and isinstance(d.get("turn"), str)
+        and d["turn"].isalnum()
+        and len(d["turn"]) == 32
+        and d.get("status")
+        in ("running", "uncertain", "failed", "completed", "reconciled"),
+        "Bad host receipt",
+    )
+    if "launch" in d:
+        check(
+            type(d.get("turns_after")) is int and d["turns_after"] >= 0,
+            "Bad host turn count",
+        )
+    return d
+
+
+def turn_folder(folder, turn):
+    work = folder / "turns" / turn
+    check(not work.parent.is_symlink() and not work.is_symlink(), "Unsafe turn folder")
+    return work
+
+
 def state(root):
     f = root / "private/driver.json"
     if not f.exists():
         return None
-    d = read(f)
+    d = receipt_at(f)
     if d["status"] == "running" and not live(f.parent):
         d["status"] = "uncertain"
     result = dict(
@@ -129,17 +155,28 @@ def reconcile(root, reason):
                 locks.enter_context(exclusive(study / "private", "lock"))
         locks.enter_context(exclusive(folder))
         latest = folder / "driver.json"
-        data = read(latest)
+        data = receipt_at(latest)
         check(
             data["turn"] == prior["turn"]
             and data["status"] in ("running", "failed", "uncertain"),
             "The host receipt changed. Inspect it again before reconciling.",
         )
-        check(data["turn"].isalnum() and len(data["turn"]) == 32, "Bad host receipt")
-        work = folder / "turns" / data["turn"]
-        check(
-            not work.parent.is_symlink() and not work.is_symlink(), "Unsafe turn folder"
-        )
+        work = turn_folder(folder, data["turn"])
+        if "launch" in data:
+            saved = receipt_at(work / "receipt.json")
+            # A crash can leave the per-turn copy one atomic write ahead.
+            keys = (
+                "turn",
+                "launch",
+                "before",
+                "turns_after",
+                "tokens_before",
+                "min_work_tokens",
+            )
+            check(
+                all(saved.get(k) == data.get(k) for k in keys),
+                "Host reservations disagree",
+            )
         if data["status"] in ("running", "uncertain"):
             output = work / "stdout"
             if not output.is_symlink() and output.is_file():
@@ -308,6 +345,7 @@ def allocation(args, latest, profile):
     # invocation is a consistency check, not permission to run it.
     settings = [
         str(Path.cwd()),
+        str(latest.parent.parent),
         args.host,
         args.scope,
         args.recover_submissions,
@@ -321,7 +359,7 @@ def allocation(args, latest, profile):
         "A continuation inherits its token limits. Omit new limits.",
     )
     check(latest.is_file(), "No previous driver turn")
-    prior = read(latest)
+    prior = receipt_at(latest)
     check(
         prior["turn"] == args.resume and prior["status"] in ("completed", "reconciled"),
         "Use the latest settled turn ID from resume",
@@ -330,10 +368,40 @@ def allocation(args, latest, profile):
         prior.get("launch") == launch,
         "Original host, folder, scope, recovery setting and profile required for continuation",
     )
+    work = turn_folder(latest.parent, prior["turn"])
+    check(
+        dump(receipt_at(work / "receipt.json")) == dump(prior),
+        "Host receipts disagree. Inspect the turn before continuing.",
+    )
+    check(text(prior.get("after")), "Missing programme digest")
     check(prior["turns_after"] > 0, "No host turns left in this allocation")
     if "tokens_before" in prior:
         check("tokens_left" in prior, "Host usage unknown. No verified token balance.")
+        usage = prior.get("tokens")
+        check(
+            type(prior["tokens_before"]) is int
+            and prior["tokens_before"] > 0
+            and isinstance(usage, dict)
+            and all(
+                type(usage.get(k)) is int and usage[k] >= 0
+                for k in ("uncached_input", "output")
+            )
+            and usage["uncached_input"] + usage["output"] > 0
+            and type(prior["tokens_left"]) is int
+            and prior["tokens_left"]
+            == max(
+                0, prior["tokens_before"] - usage["uncached_input"] - usage["output"]
+            ),
+            "Inconsistent token balance",
+        )
+        minimum = prior.get("min_work_tokens", 1)
+        check(type(minimum) is int and minimum > 0, "Bad token minimum")
         check(prior["tokens_left"] > 0, "No tokens left in this allocation")
+    else:
+        check(
+            "tokens_left" not in prior and "min_work_tokens" not in prior,
+            "Missing token allowance",
+        )
     return (
         launch,
         prior["turns_after"],
@@ -421,7 +489,9 @@ def command(args, root):
     if args.action == "reconcile":
         return reconcile(root, args.reason)
     # A rejected duplicate must not lend its lock to a stale running receipt.
-    if latest.exists() and read(latest)["status"] == "running":
+    # A stop requested while waiting for the coordinator must survive preflight.
+    prior_stop = halt.stat() if halt.exists() else None
+    if latest.exists() and receipt_at(latest)["status"] == "running":
         raise ValueError("Check the active host or reconcile an interrupted turn")
     with exclusive(folder) as fd:
         prior = state(root)
@@ -448,9 +518,6 @@ def command(args, root):
             # Publish the reservation under the coordinator lock. Release it
             # before launch so the new host can inspect and edit the programme.
             with exclusive(folder, "lock"):
-                # Only a stop that predates this launch can be cleared. Loading a
-                # large programme may take long enough for a new stop to arrive.
-                prior_stop = halt.stat() if not turn and halt.exists() else None
                 p, studies = programme.load(root)
                 s = programme.summary(p, studies)
                 if s["status"] != "active":
@@ -475,7 +542,7 @@ def command(args, root):
                     print(f"Below {minimum} tokens for new work. No pending review.")
                     break
                 if halt.exists():
-                    if prior_stop is None or halt.stat() != prior_stop:
+                    if turn or prior_stop is None or halt.stat() != prior_stop:
                         break
                     halt.unlink(missing_ok=True)
                 receipt = dict(

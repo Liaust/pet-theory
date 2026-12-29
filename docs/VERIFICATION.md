@@ -6,7 +6,17 @@ The current development version is 0.6.0a2. The checks here were performed on Li
 
 A clean installation gave a local programme one assignment and two foreground turns. A Codex process tested a prediction against 30 synthetic days. After submission and the final usage report, we terminated its synchronous wrapper with SIGTERM. With recovery enabled, the surviving driver recorded the failed exit and sent the same unit to a fresh reviewer. The reviewer independently counted 283 preserved orders, 123 new ties and 18 reversals in 424 originally unequal pairs. A third agent using only a fresh install and the ZIP reproduced the output byte for byte and forked without inheriting permissions.
 
-The [driver tests](../tests/test_driver.py) cover missing usage, interrupts, a surviving child, changed permissions, a concurrent decision and an unfinished assignment. The real run used Codex. The Claude usage format was tested with a fixture. The supervisor must remain alive. The token threshold applies between turns.
+The [driver tests](../tests/test_driver.py) cover missing usage, interrupts, a surviving child, changed permissions, a concurrent decision and an unfinished assignment. The real run used Codex. The Claude usage format was tested with a fixture. Automatic handoff requires a live supervisor. The token threshold applies between turns.
+
+### Can a new supervisor recover the budget?
+
+We killed only the supervisor while a local test host was writing a submission. Reconciliation was refused while that host still held the lock. After the host exited, an explicit reconciliation recovered 25 uncached input tokens and 15 output tokens from its final event. Of 100 tokens, 60 remained. An explicit continuation reviewed the same assignment once and stopped with 20 tokens. A 75-token minimum prevented new work. Missing, truncated and duplicate usage reports each prevented metered continuation. These were simulated hosts in disposable installs.
+
+### Can a review survive selective citation?
+
+In a two-round [test](../tests/test_brief.py), a submission cited a five-point gain and left out a ten-point decline in each subgroup. We gave two fresh offline Codex processes the same review task, each with only its version of the review packet. Both could recalculate the reversal from the underlying counts. Only the revised packet let a reviewer identify the earlier test and verify that the previous request for a standardized comparison was still open. The compact packet grew from 1,573 to 2,076 bytes in this example.
+
+Each version also handled four fictional cases in a separate session. Both reviewers corrected a weighting error, found a storage collision, recognized observational equivalence and declined a formula already implied by the supplied result. These exercises check specific decisions and handoffs. They cannot establish better general scientific judgment or novelty.
 
 ### Does sending the evidence together help?
 

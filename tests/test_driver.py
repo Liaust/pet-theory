@@ -3,6 +3,7 @@
 import fcntl
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -155,11 +156,57 @@ else:
             ok=False,
         )
         self.assertIn("Original", err)
+        with patch.object(
+            self, "root", shutil.copytree(self.root, self.root.parent / "other")
+        ):
+            self.assertIn("Original", self.resume_drive(turn))
         path = self.root / "private/fixture.json"
         path.write_text(json.dumps(dict(json.loads(path.read_text()), max_turns=4)))
         self.call("onboard", self.root, path)
         self.assertIn("Original", self.resume_drive(turn))
         self.assertEqual(len(self.receipts()), 1)
+
+    def test_receipt_damage_cannot_replenish_a_budget(self):
+        self.drive(self.review_host(stop=True), "--token-budget", "40", turns=2)
+        (receipt,) = self.receipts()
+        self.assertEqual(receipt["tokens_left"], 0)
+        turn = receipt["turn"]
+        latest = self.root / "private/driver.json"
+        saved = self.root / "private/turns" / turn / "receipt.json"
+        changed = dict(receipt, tokens_left=1500)
+        latest.write_text(json.dumps(changed))
+        self.assertIn("disagree", self.resume_drive(turn))
+        saved.write_text(json.dumps(changed))
+        self.assertIn("Inconsistent", self.resume_drive(turn))
+        for path in (latest, saved):
+            path.write_text(json.dumps(dict(receipt, after=None)))
+        self.assertIn("digest", self.resume_drive(turn))
+        self.assertEqual(len(self.receipts()), 1)
+
+    def test_stop_while_waiting_for_coordinator_prevents_dispatch(self):
+        args = SimpleNamespace(
+            action="drive",
+            scope="test",
+            turns=1,
+            host=["unused"],
+            token_budget=None,
+            min_work_tokens=None,
+            recover_submissions=False,
+        )
+        acquire = driver.acquire_lock
+
+        def intervene(handle, *, wait):
+            if wait:
+                self.call("halt", self.root)
+            acquire(handle, wait=wait)
+
+        with (
+            patch.object(driver, "acquire_lock", side_effect=intervene),
+            patch.object(driver, "run_host") as launch,
+        ):
+            driver.command(args, self.root)
+        launch.assert_not_called()
+        self.assertTrue((self.root / "private/halt").exists())
 
     def test_halt_does_not_freeze_transient_state_in_the_tracker(self):
         self.drive("call('halt',root)\ncall('resume',root)")
