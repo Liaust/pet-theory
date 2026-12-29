@@ -41,6 +41,9 @@ Use K1,K2,..., physical page numbers as supplied. Aim for 6-12 precise, concise,
 GUIDANCE = """Prefer compact JSON. Use short, distinctive anchors, ideally 20–80 contiguous characters avoiding broken columns. Check how a quantity is defined, assumptions, limits and counterexamples before comparing it. Connect only claims whose relationship you can defend. Read each edge aloud as source RELATION target. Does the source actually give evidence for the target? A comparison between different quantities, a common ranking or shared data alone cannot support or contradict it. Qualify a specific inference, mark a concrete unresolved issue needs-review, or omit the edge. Prioritize decisive links over graph density."""
 
 
+AUDIT = """Use compact JSON and distinctive short excerpts from one column. For each main result include the operational rule, boundary cases, setup and assumptions needed to apply it. Before returning, trace each result to its premises. Compare the papers directly on definitions, mechanisms, baselines, evidence and limits wherever possible. Look for implications or tensions between disconnected claims, check prose against quantitative evidence, and record each distinct useful relationship with its reason. Check the direction. Sharing a subject, ordering or dataset alone is insufficient evidence. Leave unrelated claims separate."""
+
+
 def sources(folder, pdfs):
     (folder / "private").mkdir()
     data = library.new()
@@ -87,10 +90,14 @@ def prompts(folder, data, case):
         modes["passages"].append(
             [(p["page"], p["passage"]) for p in evidence.passages(rows, terms, 5)]
         )
+    modes["audit"] = modes["continuity"]
+    modes["auditfull"] = modes["full"]
     for mode, sets in modes.items():
         parts = [INSTRUCTIONS, question]
         if mode in ("guided", "continuity"):
             parts.append(GUIDANCE)
+        if mode in ("audit", "auditfull"):
+            parts.append(AUDIT)
         for i, spans in enumerate(sets, 1):
             parts.extend(f"\n[W{i} PDF page {n}]\n{text}" for n, text in spans)
         yield (

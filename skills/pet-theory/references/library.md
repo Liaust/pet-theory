@@ -54,7 +54,9 @@ Compare units, definitions, intervention, uncertainty and assumptions before dra
 {"claims":[],"links":[{"from":"K2","to":"K1","relation":"qualifies","note":"The larger sample excludes the subgroup that drives K1."}]}
 ```
 
-Use compact JSON and a distinctive exact anchor, often 20–80 characters from one column. If `map` rejects a batch, correct the listed claims against the PDF and resubmit. Exact matching verifies passage presence only.
+Use compact JSON and a distinctive exact anchor, often 20–80 characters from one column. Choose an excerpt that will stay out of public fields, including the locator. If `map` rejects a batch, correct the listed claims against the PDF and resubmit. Exact matching verifies passage presence only.
+
+Before submitting, trace each main result to its premises. Would a different rule for ties, exclusions or missing data change the answer? Check that the map preserves that rule. Compare the papers directly where they address the same mechanism, baseline or limit. Look for discrepancies between prose and quantitative evidence. Record the useful relationships once.
 
 Use `supports`, `qualifies`, `contradicts`, `extends`, `equivalent` or `needs-review`. Read each edge as source → relation → target. Does the source actually provide evidence for the target? Two different measurements can rank options in the same order without supporting each other. A shared dataset alone cannot establish replication. Name a specific qualification or unresolved issue, or leave the claims separate.
 

@@ -340,6 +340,12 @@ class LiteratureTest(unittest.TestCase):
         self.assertIn("K1 (W1 p. 1)", err)
         self.assertIn("K2 (W2 p. 1)", err)
         self.assertNotIn("PRIVATE", err)
+        copied = dict(claims[1], scope=claims[1]["quote"].upper())
+        err = self.send(
+            "map", "lab", value=dict(batch, claims=[claims[0], copied]), ok=False
+        )
+        self.assertIn("K2 scope (W2 p. 1)", err)
+        self.assertNotIn(copied["scope"], err)
         self.assertFalse(library.load(self.lab)["claims"])
         self.assertFalse(list((self.lab / "private").glob("passage-*.txt")))
         for bad in [

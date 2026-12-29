@@ -516,13 +516,12 @@ def map_claims(root, data, cfg, batch):
             misses.append(f"{c['id']} ({w['id']} p. {page})")
             continue
         body = rows[page - 1]
-        check(
-            all(
-                quote.casefold() not in " ".join(c.get(k, "").split()).casefold()
-                for k in ("text", "scope", "locator")
-            ),
-            "Keep the private excerpt out of the claim paraphrase",
-        )
+        for field in ("text", "scope", "locator"):
+            check(
+                quote.casefold() not in " ".join(c.get(field, "").split()).casefold(),
+                f"Remove the private excerpt from {c['id']} {field} "
+                f"({w['id']} p. {page}). No batch saved.",
+            )
         item = {k: c[k] for k in ("id", "work", "text", "scope", "page")}
         page_label = f"PDF p. {c['page']}"
         detail = re.sub(
