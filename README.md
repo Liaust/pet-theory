@@ -83,6 +83,8 @@ If the error exceeds your tolerance, keep the failed run. Another investigator c
 
 ## Prove us wrong
 
+**What does one bit change in a model of quantum correlations?** [Explore the planar Bell trade-off](https://github.com/Liaust/planar-bell-tradeoff). The planar Bell preprint inspired Pet Theory. A later investigation used Pet Theory to follow six paths without the preprint. [Check a provisional result](https://github.com/Liaust/planar-bell-tradeoff/blob/main/FIELD.md) or [continue from a research pack](https://github.com/Liaust/planar-bell-tradeoff#continue-the-research).
+
 **Does it rain more on weekends in Groningen?** We compared 1,564 full local weeks of [KNMI weather observations](https://www.knmi.nl/nederland-nu/klimatologie/uurgegevens) at Groningen Airport Eelde from 1991 to 2020. A fresh agent received the exported folder, reproduced the output byte for byte and tried a different definition of rainier.
 
 | Daily measure | Weekends | Weekdays | Weekend difference | Approx. 95% year-block interval |

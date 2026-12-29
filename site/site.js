@@ -1,34 +1,65 @@
-const dog = document.querySelector(".dog");
-const caption = document.querySelector(".mascot span");
-const questions = [
-  "What would change your mind?",
-  "Does “more rain” mean more minutes or more millimetres?",
-  "Do the crows show up at dawn, or do the birdwatchers?",
-  "Could someone else repeat your test?",
-  caption.textContent,
-];
-let question = 0;
-dog.title = "Ask Reviewer 2";
-dog.setAttribute("aria-label", "Get a question from Reviewer 2");
-dog.disabled = false;
-dog.addEventListener("click", () => {
-  caption.textContent = questions[question];
-  dog.closest(".mascot").classList.toggle("engaged", question !== questions.length - 1);
-  question = (question + 1) % questions.length;
-});
-
-const measures = document.querySelector(".comparison fieldset");
-function updateChart() {
-  const selected = measures.querySelector("input:checked").value;
-  for (const chart of document.querySelectorAll(".chart")) chart.hidden = chart.id !== selected;
+const root = document.documentElement;
+const theme = document.querySelector(".theme");
+const system = window.matchMedia("(prefers-color-scheme: dark)");
+function applyTheme() {
+  const dark = root.dataset.theme === "dark" || (!root.dataset.theme && system.matches);
+  root.classList.toggle("dark", dark);
+  document.querySelector('[name="theme-color"]').content = dark ? "#14130F" : "#FF501B";
+  theme.title = dark ? "Switch to light mode" : "Switch to dark mode";
+  theme.setAttribute("aria-label", theme.title);
 }
-measures.addEventListener("change", updateChart);
-updateChart();
-measures.hidden = false;
-window.addEventListener("pageshow", updateChart);
+
+theme.addEventListener("click", () => {
+  root.dataset.theme = root.classList.contains("dark") ? "light" : "dark";
+  try { localStorage.setItem("pet-theme", root.dataset.theme); } catch {}
+  applyTheme();
+});
+system.addEventListener("change", applyTheme);
+window.addEventListener("pageshow", () => {
+  try {
+    const saved = localStorage.getItem("pet-theme");
+    if (saved === "dark" || saved === "light") root.dataset.theme = saved;
+  } catch {}
+  applyTheme();
+});
+applyTheme();
+theme.hidden = false;
+
+const dog = document.querySelector(".dog");
+if (dog) {
+  const caption = document.querySelector(".mascot span");
+  const questions = [
+    "What would change your mind?",
+    "More rain in minutes or millimetres?",
+    "Which assumptions are doing the work?",
+    "Can somebody else repeat your test?",
+    caption.textContent,
+  ];
+  let question = 0;
+  dog.title = "Ask Reviewer 2";
+  dog.setAttribute("aria-label", "Ask Reviewer 2");
+  dog.disabled = false;
+  dog.addEventListener("click", () => {
+    caption.textContent = questions[question];
+    dog.closest(".mascot").classList.toggle("engaged", question !== questions.length - 1);
+    question = (question + 1) % questions.length;
+  });
+}
+
+for (const field of document.querySelectorAll("fieldset")) {
+  const panels = field.nextElementSibling.querySelectorAll("figure");
+  function select() {
+    const chosen = field.querySelector("input:checked").value;
+    for (const panel of panels) panel.hidden = chosen !== panel.id;
+  }
+  field.addEventListener("change", select);
+  window.addEventListener("pageshow", select);
+  select();
+  field.hidden = false;
+}
 
 const copy = document.getElementById("copy-command");
-if (navigator.clipboard?.writeText) {
+if (copy && navigator.clipboard?.writeText) {
   copy.hidden = false;
   let reset;
   copy.addEventListener("click", async () => {

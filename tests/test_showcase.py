@@ -1,5 +1,6 @@
 """The public page works from static files, including without JavaScript."""
 
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -8,29 +9,37 @@ import unittest
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 REPO = "https://github.com/Liaust/pet-theory"
+RESEARCH = "https://github.com/Liaust/planar-bell-tradeoff"
 
 
 class Showcase(unittest.TestCase):
     def setUp(self):
         self.html = (SITE / "index.html").read_text(encoding="utf-8")
+        self.rain = (SITE / "rain.html").read_text(encoding="utf-8")
         self.links = set(re.findall(r'href="([^"]+)"', self.html))
 
     def test_setup_belongs_in_the_agent(self):
         self.assertIn("#start", self.links)
         self.assertIn(REPO, self.links)
         self.assertIn(f"{REPO}/blob/main/SETUP.md", self.links)
-        self.assertNotRegex(self.html, r"<(?:form|textarea|select)\b|data-copy")
-        for control in re.findall(r"<input\b[^>]*>", self.html):
-            self.assertIn('type="radio"', control)
-            self.assertIn('name="measure"', control)
+        for page, name in ((self.html, "bits"), (self.rain, "measure")):
+            self.assertNotRegex(page, r"<(?:form|textarea|select)\b|data-copy")
+            controls = re.findall(r"<input\b[^>]*>", page)
+            self.assertEqual(len(controls), 2)
+            for control in controls:
+                self.assertIn('type="radio"', control)
+                self.assertIn(f'name="{name}"', control)
+                target = re.search(r'value="([^"]+)"', control)[1]
+                self.assertRegex(page, rf'<figure\b[^>]*\bid="{re.escape(target)}"')
 
     def test_only_the_literal_installer_can_be_copied(self):
         # The public site never assembles a brief or reads a visitor's clipboard.
         script = (SITE / "site.js").read_text(encoding="utf-8")
-        self.assertEqual(
-            re.findall(r'<code id="install-command">([^<]+)</code>', self.html),
-            ["npx github:Liaust/pet-theory"],
-        )
+        for page in (self.html, self.rain):
+            self.assertEqual(
+                re.findall(r'<code id="install-command">([^<]+)</code>', page),
+                ["npx github:Liaust/pet-theory"],
+            )
         self.assertIn('copy.addEventListener("click"', script)
         self.assertIn(
             'const command = document.getElementById("install-command")', script
@@ -41,20 +50,38 @@ class Showcase(unittest.TestCase):
         )
         self.assertNotRegex(script, r"clipboard.*read(?:Text)?\(")
 
-    def test_public_examples_and_local_links(self):
+    def test_public_examples(self):
+        self.assertIn("./rain.html", self.links)
+        links = set(re.findall(r'href="([^"]+)"', self.rain))
         for pack in ("study", "challenge"):
-            self.assertIn(f"./{pack}/index.html", self.links)
-            self.assertIn(f"./{pack}/paper.pdf", self.links)
-            self.assertIn(f"./{pack}.zip", self.links)
-        for link in self.links | set(re.findall(r'src="([^"]+)"', self.html)):
-            if link.startswith("https://"):
-                continue
-            with self.subTest(link=link):
-                path, _, fragment = link.partition("#")
-                file = SITE / (path or "index.html")
-                self.assertTrue(file.is_file())
-                if fragment:
-                    self.assertIn(f'id="{fragment}"', file.read_text(encoding="utf-8"))
+            self.assertIn(f"./{pack}/index.html", links)
+            self.assertIn(f"./{pack}/paper.pdf", links)
+            self.assertIn(f"./{pack}.zip", links)
+        self.assertIn("./planar-bell.pdf", self.links)
+        self.assertIn(RESEARCH, self.links)
+        self.assertIn(f"{RESEARCH}/releases/download/v1.0.0/field.zip", self.links)
+        # The original preprint and the later simulation are separate studies.
+        self.assertEqual(
+            hashlib.sha256((SITE / "planar-bell.pdf").read_bytes()).hexdigest(),
+            "88a48b3cc8a7f05ece22dfa32df5c86849f3433f1b85af0dbd71357e67e1f41a",
+        )
+        for figure, cost in (("eight", 0.052316728676), ("sixteen", 0.049027516208)):
+            panel = self.html.split(f'<figure id="{figure}"')[1].split("</figure>")[0]
+            self.assertIn(f"{cost:.5f}", panel)
+
+    def test_local_links(self):
+        for name, page in (("index.html", self.html), ("rain.html", self.rain)):
+            for link in set(re.findall(r'(?:href|src)="([^"]+)"', page)):
+                if link.startswith("https://"):
+                    continue
+                with self.subTest(page=name, link=link):
+                    path, _, fragment = link.partition("#")
+                    file = SITE / (path or name)
+                    if file.is_dir():
+                        file = file / "index.html"
+                    self.assertTrue(file.is_file())
+                    if fragment:
+                        self.assertIn(f'id="{fragment}"', file.read_text(encoding="utf-8"))
 
     def test_charts_match_the_published_calculations(self):
         for pack, field, unit in (
@@ -64,7 +91,7 @@ class Showcase(unittest.TestCase):
             with self.subTest(pack=pack):
                 page = next(
                     fig
-                    for fig in re.findall(r"<figure\b.*?</figure>", self.html, re.S)
+                    for fig in re.findall(r"<figure\b.*?</figure>", self.rain, re.S)
                     if f"./{pack}/files/result-" in fig
                 )
                 output = re.search(r'href="([^"]+result-[^"]+\.txt)"', page)[1]

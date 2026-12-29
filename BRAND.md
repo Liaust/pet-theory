@@ -28,13 +28,17 @@ He fetches the paper you hoped didn’t exist. He has no academic credentials. H
 
 Aim his skepticism at the work. If observations peak at dawn, he wants to know whether the crows or the birdwatchers keep those hours. If a model predicts two buses arriving together, he asks which reports the dispatcher had when the warning went out.
 
-Start with our own work. Keep the [original calculation](site/study/index.html) beside the [follow-up](site/challenge/index.html). Say where the finding applies. “We found no clear weekend increase at Eelde” leaves room for another station, season or definition of rain. Make it possible to disagree by giving the reader the files.
+Pair a passing suspicion about the weather with a precise challenge in quantum foundations. Lead with the [planar Bell trade-off](https://github.com/Liaust/planar-bell-tradeoff). The preprint inspired Pet Theory. The later six-path investigation used it. Keep that distinction visible, along with the limits of each claim.
+
+On the [rainfall page](site/rain.html), keep the [original calculation](site/study/index.html) beside the [follow-up](site/challenge/index.html). “We found no clear weekend increase at Eelde” leaves room for another station, season or definition of rain. Make it possible to disagree by giving the reader the files.
 
 Reviewer 2 is a character. A claim of independent review needs a real second check. Describe what the reviewer received, what they did and which uncertainties remain.
 
 ## Make a cover
 
 [The web cover](site/index.html) pairs oversized type with a hand-cut silhouette. Print the name in ink on vermilion, stack the words and let the dog look left toward the title. Give his ears, whiskers and paper room. Underline “you” by hand. Keep charts quiet, with units, uncertainty and links to the calculations.
+
+After dark, use vermilion type on black. [Reviewer 2](site/reviewer-2-night.svg) wears an ivory coat. Keep the same red annotations, the folded ear and the raised eyebrow.
 
 | Ink | Value | Use |
 | --- | --- | --- |
