@@ -57,7 +57,7 @@ The [shared library](skills/pet-theory/references/library.md) remembers which pa
 
 Open the two maps from the local tracker. One shows the research paths. The other shows which papers cite each other and how specific claims support, qualify or challenge one another. Each mapped claim points back to an exact page. You can release the reviewed map with the programme. PDFs, private excerpts and permissions stay local.
 
-[Available sources and access choices](skills/pet-theory/references/access.md) · [Reading experiment](docs/READING.md) · [What gets lost in a cheaper claim map?](docs/GRAPH-TRIAL.md)
+[Available sources and access choices](skills/pet-theory/references/access.md) · [Reading experiment](docs/READING.md) · [What gets lost in a cheaper claim map?](docs/GRAPH-TRIAL.md) · [Does the map pay for itself?](docs/WORKFLOW-TRIAL.md)
 
 ## How long can it work?
 

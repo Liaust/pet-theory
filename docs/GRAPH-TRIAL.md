@@ -98,3 +98,5 @@ The `items` column records passes in the order below. A star marks a crucial ite
 | Voting | Partition criterion★, identical ballot addition★, majority and elimination, necessary winner mismatch★, incomplete ballots and exhaustion | Common probability model, partition rate with denominator, observed vs completed ballots★, conditional rate, compatible counterfactuals★ |
 
 This is a small adaptive experiment. Only one pair was held out for the first comparison. The papers are text-readable, the questions specific and the graph size bounded. Most cells are single attempts on one host. The results cannot establish equal performance on a new field, a long corpus, scanned figures, or the downstream task of finding an original question.
+
+The [next experiment](WORKFLOW-TRIAL.md) followed three teams from a broad question through two further investigations on 14 different papers. It includes the cost of using the map.

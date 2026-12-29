@@ -9,7 +9,7 @@ If you actually read a paper online under the agreed access rules, record what y
 ## Spend the reading budget deliberately
 
 1. **Essential** keeps normal source records, tests and evidence. Follow references to find promising papers. A citation alone says nothing about agreement. Save and inspect authorized PDFs. No claim decomposition is required.
-2. **Focused** maps only claims that can change a decision, their strongest challenges and necessary premises. Start with one central paper. Check reuse first. Expand if an unresolved conflict, hidden assumption or transfer between paths warrants the cost.
+2. **Focused** maps only claims that can change a decision, their strongest challenges and necessary premises. Name the decision and check existing notes first. Start with one central paper. Expand if an unresolved conflict, hidden assumption or transfer between paths warrants the cost. Stop when the next comparison can be checked directly.
 3. **Comprehensive** follows the argument through every relevant section of each approved paper. Include definitions, negative results, qualifications, assumptions and unresolved conflicts. Track gaps honestly, including equations or tables the extractor lost. Never label sampled coverage comprehensive.
 
 Estimate locally with Poppler's `pdftotext` before committing model effort. Use domain terms including competing explanations. Full input, selected pages and already mapped claims appear together. The token figures are rough one-pass English input estimates. Repeated context, extraction, model output and review can cost substantially more. Show the difference in plain language. Obtain specific approval for depth and paper count before decomposing. Respect stricter host budgets and pause if the scope changes.
@@ -29,7 +29,7 @@ For a focused comparison, plan before sending text to a model.
 
 1. Use terms from the question and its strongest rival. `--context-chars` selects whole pages per paper using term hits, definitions, methods, results and shared figure, table or theorem numbers. The limit covers the selected source characters only. The older `--count` option ranks pages by term hits alone. Use short passages to locate evidence.
 2. Inspect omitted hits and `related_pages_outside_selection`. When important references fall outside the plan, try a wider plan, for example 48,000 characters, within the approved budget. Compare both page lists before reading. A wider plan can select different pages. Check `possible_continuations` for sentences cut at page breaks. These are extra pages with a separate character count. Inspect the PDF where columns, formulas or labels are unclear.
-3. Use `claims_on_selected_pages`, `already_returned_in_full` and `pt reading lab` to avoid redundant work. A request for text does not prove someone read it. Reuse an existing K when its scope fits. Send only the missing pages to a returning reader. Independent critics should inspect the original evidence.
+3. Use `claims_on_selected_pages`, `already_returned_in_full` and `pt reading lab` to avoid redundant work. A request for text does not prove someone read it. Reuse an existing K when its scope fits. For a new question, check the exact table, comparison or premise even in a mapped paper. Send only the missing pages to a returning reader. Independent critics should inspect the original evidence.
 4. Read the chosen pages together using `pages`. Check the definition, assumptions, limits and counterexamples for each important assertion. Expand to full text for unresolved disputes, decisive novelty checks or missing methods. If the agreed limit prevents that, record the gap and leave the claim unresolved.
 
 The planner makes no model calls. `reading` stores requested ranges privately. It cannot measure host token use or activity outside these commands.
@@ -48,7 +48,7 @@ pt check-anchor lab K1
 pt library lab K1
 ```
 
-Compare units, definitions, intervention, uncertainty and assumptions before drawing a directed link. After recording K2, a second batch might be
+Compare units, definitions, intervention, uncertainty and assumptions before drawing a directed link. If one paper omits a condition, leave agreement or disagreement on that condition unknown. After recording K2, a second batch might be
 
 ```json
 {"claims":[],"links":[{"from":"K2","to":"K1","relation":"qualifies","note":"The larger sample excludes the subgroup that drives K1."}]}

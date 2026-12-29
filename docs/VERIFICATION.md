@@ -14,6 +14,8 @@ In a separate failure exercise, a calculation survived the termination of its dr
 
 The [graph experiment](GRAPH-TRIAL.md) compares fresh readers on ten PDFs. We also used an installed copy to map the traffic pair, export the result and continue in an empty project. The new project received 12 claims and 11 links. It inherited no access grants or source copies. After reattaching both matching originals it verified every anchor.
 
+The [three-team experiment](WORKFLOW-TRIAL.md) followed ordinary evidence, focused mapping and an upfront map through three questions on 14 different papers. We checked all 267 physical pages in each installed library against individual page extractions. New investigators could use their team's previous calculations and had access to the same originals. The comparison measures host tokens and specific research decisions on one corpus.
+
 ## Setup, discovery review and preprints
 
 The terminal checks cover real Linux terminals, fast input, interruption, cancellation before writes and plain numbered input. A project installed from the npm archive opened in both host layouts. Tests exercise delayed topics, reduced permissions, revised profiles, conflicting installations, local file protection and fresh fork permissions. The institutional reminder grants no library session. No live institutional sign-in was attempted.
