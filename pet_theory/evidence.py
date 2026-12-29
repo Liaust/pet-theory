@@ -182,6 +182,86 @@ def rank_pages(rows, terms, count):
     return sorted(-v[-1] for v in sorted(scored, reverse=True)[:count])
 
 
+_LABEL = re.compile(
+    r"\b(table|tab|figure|fig|lemma|theorem|proposition|definition)\.?\s*"
+    r"([a-z]?\d+(?:\.\d+)*[a-z]?)\b"
+)
+_CUES = re.compile(
+    r"\b(?:assum\w*|defin\w*|initial\w*|method\w*|threshold\w*|conclusion\w*|"
+    r"caveat\w*|limitation\w*|counterexample\w*|results?|however|in contrast)\b"
+)
+
+
+def context_plan(rows, terms, budget):
+    """Shortlist whole pages and report linked material the budget omitted."""
+    keys = set(re.findall(r"[\w-]+", terms.casefold()))
+    check(1 <= len(keys) <= 24, "Choose 1–24 search terms for contextual selection")
+    check(budget > 0, "Choose a positive character allowance per paper")
+    scores = {}
+    labels = {}
+    matches = set()
+    for n, body in enumerate(rows, 1):
+        words = body.casefold()
+        hits = sum(key in words for key in keys)
+        if hits:
+            matches.add(n)
+        labels[n] = {(t[:3], number) for t, number in _LABEL.findall(words)}
+        tables = sum(t == "tab" for t, _ in labels[n])
+        # Count distinct cues. Cap bonuses so repeated labels cannot swamp the query.
+        score = hits + min(4, len(set(_CUES.findall(words))))
+        score += 2 * ("abstract" in words)
+        score += min(4, len(labels[n]) * 2) + min(4, 2 * tables)
+        # Citation-heavy pages can repeat the entire vocabulary of the field.
+        if (
+            len(re.findall(r"\[\d+\]", words)) >= 8
+            and len(re.findall(r"\b(?:19|20)\d\d\b", words)) >= 5
+        ):
+            score /= 4
+        scores[n] = score
+
+    # One hop from strong hits can recover a caption with no original keywords.
+    seeds = sorted(matches, key=lambda n: (-scores[n], n))[:3]
+    refs = set().union(*(labels[n] for n in seeds))
+    candidates = []
+    for n, score in scores.items():
+        overlap = len(labels[n] & refs)
+        if n in matches or overlap:
+            candidates.append((-(score + min(4, 2 * overlap)), n))
+    ranked = [n for _, n in sorted(candidates)]
+    # A linked caption should never displace every direct hit that fits.
+    first = next(
+        (n for n in ranked if n in matches and len(rows[n - 1]) <= budget), None
+    )
+    if first is not None:
+        ranked.remove(first)
+        ranked.insert(0, first)
+    chosen = []
+    for n in ranked:
+        if len(rows[n - 1]) <= budget:
+            budget -= len(rows[n - 1])
+            chosen.append(n)
+    seen = set().union(*(labels[n] for n in chosen))
+    included = set(chosen)
+    gaps = [n for n in labels if n not in included and labels[n] & seen]
+    # Offer one next page for an apparent mid-sentence break. Keep it outside
+    # the budget. A new search can change the shortlist, so expose exact IDs.
+    continuations = sorted(
+        n + 1
+        for n in chosen
+        if n < len(rows)
+        and n + 1 not in included
+        and rows[n]
+        and (rows[n - 1][-1].isalpha() or rows[n - 1][-1] in ",;:-")
+    )
+    return sorted(chosen), dict(
+        matched_pages=len(matches),
+        omitted_matches=len(matches.difference(chosen)),
+        related_pages_outside_selection=gaps,
+        possible_continuations=continuations,
+        continuation_chars=sum(len(rows[n - 1]) for n in continuations),
+    )
+
+
 def passages(rows, terms, limit):
     """Prefer diverse hits. Never use overlapping windows as independent evidence."""
     check(1 <= limit <= 20, "Choose between 1 and 20 passages")
@@ -267,7 +347,7 @@ def reading_summary(root):
     )
 
 
-def plan(root, data, ids, terms, count):
+def plan(root, data, ids, terms, count, context_chars=None):
     check(1 <= count <= 100, "Choose between 1 and 100 pages per paper")
     works = (
         [find(data["works"], k) for k in dict.fromkeys(ids)]
@@ -279,11 +359,23 @@ def plan(root, data, ids, terms, count):
     usage = reading(root)
     for w in works:
         rows = pages(root, w)
-        chosen = rank_pages(rows, terms, count)
+        detail = {}
+        if context_chars is None:
+            chosen = rank_pages(rows, terms, count)
+        else:
+            chosen, detail = context_plan(rows, terms, context_chars)
         prior = usage.get(w["id"], {}).get("pages", {})
         mapped = [c for c in data["claims"] if c["work"] == w["id"]]
+        if context_chars is not None:
+            detail["already_returned_in_full"] = [
+                n for n in chosen if prior.get(str(n)) == [[0, len(rows[n - 1])]]
+            ]
+            detail["claims_on_selected_pages"] = [
+                c["id"] for c in mapped if c["page"] in chosen
+            ]
         summary.append(
             dict(
+                **detail,
                 work=w["id"],
                 pages=len(rows),
                 full_chars=sum(map(len, rows)),
@@ -401,19 +493,29 @@ def map_claims(root, data, cfg, batch):
         "Reconcile mapping allowance with earlier reservations",
     )
     cache = {}
+    misses = []
     for c in batch["claims"]:
         fields(c, "id work text scope quote", optional="page locator")
+        check(library.KEY.fullmatch(c["id"]), "Invalid claim ID")
         check("locator" not in c or library.text(c["locator"]), "Invalid locator")
         w = find(data["works"], c["work"])
         check(w["id"] in approved, "Reserve the paper with focus before mapping it")
         if w["id"] not in cache:
             cache[w["id"]] = pages(root, w)
-        body = page_at(cache[w["id"]], c.get("page"))
-        quote = " ".join(c["quote"].split())
+        page = c.get("page")
         check(
-            16 <= len(quote) <= 600 and quote in body,
-            "Evidence must match 16–600 characters on the specified PDF page",
+            type(page) is int and page >= 1, f"{c['id']} needs a physical page number"
         )
+        quote = " ".join(c["quote"].split())
+        rows = cache[w["id"]]
+        if (
+            page > len(rows)
+            or not 16 <= len(quote) <= 600
+            or quote not in rows[page - 1]
+        ):
+            misses.append(f"{c['id']} ({w['id']} p. {page})")
+            continue
+        body = rows[page - 1]
         check(
             all(
                 quote.casefold() not in " ".join(c.get(k, "").split()).casefold()
@@ -442,6 +544,12 @@ def map_claims(root, data, cfg, batch):
                 old.update(item)
         if item not in data["claims"]:
             data["claims"].append(item)
+    check(
+        not misses,
+        "Recheck these anchors against 16–600 exact characters on the cited pages. "
+        + ", ".join(misses)
+        + ". No batch saved.",
+    )
     for edge in batch["links"]:
         if edge not in data["links"]:
             fields(edge, "from to relation note")
@@ -465,7 +573,11 @@ def map_claims(root, data, cfg, batch):
     for c in batch["claims"]:
         path = root / "private" / ("passage-" + c["id"] + ".txt")
         atomic(path, " ".join(c["quote"].split()))
-    return dict(claims=len(data["claims"]), links=len(data["links"]))
+    return dict(
+        claims=len(data["claims"]),
+        links=len(data["links"]),
+        claim_groups=library.claim_groups(data),
+    )
 
 
 def check_anchor(root, data, key, cache=None):

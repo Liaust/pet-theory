@@ -335,6 +335,36 @@ def view(root, p, studies, data):
     return dict(data, interest=p["interest"], works=rows)
 
 
+def claim_groups(data):
+    """Weakly connected components of the claim graph. Never add implicit links."""
+    neighbors = {c["id"]: set() for c in data["claims"]}
+    for edge in data["links"]:
+        a, b = edge["from"], edge["to"]
+        neighbors[a].add(b)
+        neighbors[b].add(a)
+    roots = []
+    seen = set()
+    isolated = []
+    for key, adjacent in neighbors.items():
+        if not adjacent:
+            isolated.append(key)
+        if key in seen:
+            continue
+        roots.append(key)
+        pending = [key]
+        while pending:
+            node = pending.pop()
+            if node not in seen:
+                seen.add(node)
+                pending.extend(neighbors[node] - seen)
+    return dict(
+        count=len(roots),
+        examples=roots[:10],
+        isolated_count=len(isolated),
+        isolated_examples=isolated[:10],
+    )
+
+
 def overview(root, data):
     from . import evidence, onboarding
 

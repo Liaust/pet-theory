@@ -65,7 +65,18 @@ def register(cmd):
     )
     plan.add_argument("ids", nargs="*")
     plan.add_argument("--terms", default="")
-    plan.add_argument("--count", type=int, default=3)
+    selection = plan.add_mutually_exclusive_group()
+    selection.add_argument(
+        "--count",
+        type=int,
+        default=3,
+        help="keyword hits per paper in pages (default 3)",
+    )
+    selection.add_argument(
+        "--context-chars",
+        type=int,
+        help="use definitions, results and cross-references to select whole pages within this many source characters per paper",
+    )
     cmd("focus", "reserve mapping allowance before semantic extraction").add_argument(
         "ids", nargs="+"
     )
@@ -242,7 +253,8 @@ def command(a, root, p, studies, locked):
             w["reviewed"] = a.scope
             result = dict(id=a.id, reviewed=a.scope)
     elif action == "plan-map":
-        print(dump(evidence.plan(root, data, a.ids, a.terms, a.count)), end="")
+        result = evidence.plan(root, data, a.ids, a.terms, a.count, a.context_chars)
+        print(dump(result), end="")
         return
     elif action == "passages":
         w = find(data["works"], a.id)

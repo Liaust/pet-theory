@@ -220,6 +220,64 @@ class LiteratureTest(unittest.TestCase):
             2,
         )
 
+    def test_context_pages_follow_labels_and_expose_gaps_without_a_model(self):
+        body = "Results for spacing. See Fig. 2 and Table 1."
+        caption = "FIGURE 2: baseline."
+        unrelated = "Figure 3: something else."
+        table = "Table 1: measurements, settings, and uncertainty."
+        rows = [body, unrelated, caption, table]
+        plan = evidence.context_plan
+        chosen, info = plan(rows, "spacing", len(body) + len(caption))
+        self.assertEqual(chosen, [1, 3])
+        self.assertEqual(info["related_pages_outside_selection"], [4])
+        self.assertEqual(info["matched_pages"], 1)
+        self.assertEqual(plan(rows, "unmentioned", 10000)[0], [])
+        chosen, info = plan(rows, "spacing", 5)
+        self.assertFalse(chosen)
+        self.assertEqual(info["omitted_matches"], 1)
+        for terms, budget in [("", 100), ("spacing", 0), ("spacing", -1)]:
+            with self.assertRaises(ValueError):
+                plan(rows, terms, budget)
+
+    def test_map_reports_disconnected_claims_without_inventing_edges(self):
+        data = dict(
+            claims=[dict(id=f"K{i}") for i in range(1, 7)],
+            links=[
+                {"from": a, "to": b}
+                for a, b in (("K2", "K1"), ("K3", "K2"), ("K1", "K3"), ("K4", "K6"))
+            ],
+        )
+        self.assertEqual(
+            library.claim_groups(data),
+            dict(
+                count=3,
+                examples=["K1", "K4", "K5"],
+                isolated_count=1,
+                isolated_examples=["K5"],
+            ),
+        )
+        self.assertEqual(len(data["links"]), 4)
+
+    def test_context_distinguishes_numbered_results_and_preserves_a_direct_hit(self):
+        body = "Spacing was different, p<0.05. See Theorem 2.1"
+        other = "Theorem 2.5: methods for different sample with results and threshold assumptions."
+        right = "Theorem 2.1: no threshold."
+        chosen, info = evidence.context_plan(
+            [body, other, right], "spacing", len(other)
+        )
+        self.assertEqual(chosen, [1, 3])
+        self.assertEqual(info["related_pages_outside_selection"], [])
+        ref = other.replace("2.5", "2.1")
+        self.assertEqual(
+            evidence.context_plan([body, ref], "spacing", len(ref))[0], [1]
+        )
+        first = "The result holds only when"
+        second = "the arrivals are independent."
+        chosen, info = evidence.context_plan([first, second], "result", len(first))
+        self.assertEqual(chosen, [1])
+        self.assertEqual(info["possible_continuations"], [2])
+        self.assertEqual(info["continuation_chars"], len(second))
+
     @unittest.skipUnless(shutil.which("pdftotext"), "Poppler required")
     def test_map_reuse_export_and_reattach(self):
         self.configure(downloads=True, max_pdfs=2, mapping="focused", max_papers=1)
@@ -274,6 +332,16 @@ class LiteratureTest(unittest.TestCase):
         self.call("focus", "lab", "W2", ok=False)
         self.configure(downloads=True, max_pdfs=2, mapping="focused", max_papers=2)
         self.call("focus", "lab", "W1", "W2")
+        bad_batch = dict(
+            claims=[dict(c, quote="PRIVATE fabricated excerpt") for c in claims],
+            links=[],
+        )
+        err = self.send("map", "lab", value=bad_batch, ok=False)
+        self.assertIn("K1 (W1 p. 1)", err)
+        self.assertIn("K2 (W2 p. 1)", err)
+        self.assertNotIn("PRIVATE", err)
+        self.assertFalse(library.load(self.lab)["claims"])
+        self.assertFalse(list((self.lab / "private").glob("passage-*.txt")))
         for bad in [
             dict(page=3),
             dict(quote="This invented passage was never written"),
@@ -288,7 +356,25 @@ class LiteratureTest(unittest.TestCase):
                 ok=False,
             )
         for _ in range(2):
-            self.send("map", "lab", value=batch)
+            saved = json.loads(self.send("map", "lab", value=batch))
+            self.assertEqual(saved["claim_groups"]["count"], 1)
+        args = (
+            "plan-map",
+            "lab",
+            "W1",
+            "--terms",
+            "ABSTRACT",
+            "--context-chars",
+            "4000",
+        )
+        before = self.ask("reading", "lab")
+        plan = self.ask(*args)
+        self.assertLessEqual(plan["selected_chars"], 4000)
+        self.assertNotIn(claims[0]["quote"], json.dumps(plan))
+        self.assertIn(1, plan["papers"][0]["already_returned_in_full"])
+        self.assertEqual(plan["papers"][0]["claims_on_selected_pages"], ["K1"])
+        self.assertEqual(before, self.ask("reading", "lab"))
+        self.call(*args, "--count", "1", ok=False)
         anchor = self.ask("check-anchor", "lab", "K1")
         self.assertTrue(anchor["verified"])
         self.assertEqual(anchor["locator"], "PDF p. 1 · Methods")
