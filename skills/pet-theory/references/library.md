@@ -4,6 +4,8 @@ Check `pt onboard lab` and [access](access.md) first. Use `pt library lab --quer
 
 Use `--limit 20 --offset 20` to see the next 20 items in each long result list. The HTML index contains the full collection.
 
+On a shared programme pack, `pt library PACK --query "topic"` and `pt library PACK K1` verify the pack and search its included literature without creating a workspace. For notebook sources use `pt recall PACK "phrase"`. To check a passage, fork and reattach an authorized copy of the exact PDF.
+
 If you actually read a paper online under the agreed access rules, record what you inspected and what you missed. For example, use `pt reviewed lab W1 "Table 2 and methods in the web edition. Supplement unchecked." --online`. This records a private note against a public landing page. It makes no network request and supplies no PDF fingerprint or verified passage. Use `use` with a specific locator to cite it on a path. A citation in a shared pack establishes only that the path referenced the work. Search snippets alone do not count as reading.
 
 ## Spend the reading budget deliberately
@@ -74,4 +76,8 @@ After `take`, bind shared evidence to that unit. Use the actual unit, path and c
 pt --unit 1 use lab W1 A S1 --claim K1 --locator "Table 2" --note "Baseline for the replication"
 ```
 
-The path gains a source with a locator and document fingerprint or public link. Each lead can cite it in their own tests without copying the PDF. On export the library stays private by default. With explicit clearance, review every title, URL, paraphrase, scope and note and add `--include-library` to the programme export. Verify the result. A fork recovers only the released graph. Obtain fresh permissions and reattach the matching revision to inspect original passages. Never redistribute private copies, login data or excerpts.
+The path gains a source with a locator. With a matching local PDF, `use` copies its fingerprint. That identifies the edition. State in the note what you actually inspected. Without the PDF, a new citation can carry only the public link and `--claim` is unavailable. Each lead can cite the same work without copying the PDF.
+
+On export the library stays private by default. With explicit clearance, review every title, URL, paraphrase, scope and note and add `--include-library` to the programme export. Verify the result. A fork recovers only the released graph. Never redistribute private copies, login data or excerpts.
+
+After a fork, obtain fresh permissions and reattach the matching revision. Run `pt check-anchor lab W1` to check all mapped passages in that PDF together, or use `K1` for one claim. Inspect each result. A match establishes only that the passage occurs on the cited page. Check its meaning and limits in context. If an older claim lacks both a text range and a private excerpt, inspect the cited page. Within approved mapping scope, reserve the paper and replay the same claim with its exact quote to recover the range. Leave it unverified if you cannot reproduce the anchor.

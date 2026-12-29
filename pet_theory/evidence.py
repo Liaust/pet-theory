@@ -62,11 +62,18 @@ def public_pdf(url):
 
 def acquire(root, data, cfg, work, via, *, path=None, url=None):
     check(cfg.get("downloads"), "Enable private PDF copies through onboard first")
+    check((path is None) != (url is None), "Choose a PDF file or a public URL")
     if via in ("institution", "zotero"):
         check(cfg.get(via), f"{via} access has not been enabled")
+    if url is not None:
+        check(
+            cfg["search"] and via == "public",
+            "Public retrieval requires search and download permission",
+        )
+        check_public_url(url)
     w = find(data["works"], work)
     known = library.local(root, w, verify=True)
-    if known and url:
+    if known and url and w.get("pdf_url") == url:
         return known
     folder = library.copies(root)
     folder.mkdir(exist_ok=True, mode=0o700)
@@ -83,10 +90,6 @@ def acquire(root, data, cfg, work, via, *, path=None, url=None):
         with path.open("rb") as f:
             blob = f.read(MAX_PDF + 1)
     else:
-        check(
-            cfg["search"] and via == "public",
-            "Public retrieval requires search and download permission",
-        )
         blob = public_pdf(url)
     check(
         len(blob) <= MAX_PDF and blob.startswith(b"%PDF-") and b"%%EOF" in blob[-4096:],
@@ -532,12 +535,14 @@ def map_claims(root, data, cfg, batch):
             )
         item = {k: c[k] for k in ("id", "work", "text", "scope", "page")}
         page_label = f"PDF p. {c['page']}"
-        detail = re.sub(
-            rf"^{re.escape(page_label)}(?!\d)[\s·,:-]*",
-            "",
-            c.get("locator", "").strip(),
-            flags=re.I,
-        )
+        detail = c.get("locator", "").strip()
+        label = re.match(r"PDF\s+p\.\s*(\d+)[\s·,:-]*", detail, re.I)
+        if label:
+            check(
+                int(label[1]) == page,
+                f"{c['id']} locator disagrees with physical PDF page {page}",
+            )
+            detail = detail[label.end() :]
         item.update(
             locator=page_label + (" · " + detail if detail else ""),
             span_sha256=library.fingerprint(quote),
@@ -574,7 +579,7 @@ def map_claims(root, data, cfg, batch):
             data["links"].append(edge)
     library.validate(data)
     protect_excerpts(
-        root, library.public_view(data), (c["quote"] for c in batch["claims"])
+        root, library.shareable_fields(data), (c["quote"] for c in batch["claims"])
     )
     # A receipt is private. The public dataset contains only the span digest and page.
     for c in batch["claims"]:
@@ -592,7 +597,8 @@ def check_anchor(root, data, key, cache=None):
     w = find(data["works"], c["work"])
     span = root / "private" / ("passage-" + key + ".txt")
     check(not span.is_symlink(), "Invalid evidence path")
-    if library.local(root, w) and ("offset" in c or span.is_file()):
+    available = library.local(root, w)
+    if available and ("offset" in c or span.is_file()):
         if cache is None:
             cache = {}
         if w["id"] not in cache:
@@ -602,12 +608,12 @@ def check_anchor(root, data, key, cache=None):
         if "offset" in c:
             check(
                 c["offset"] + c["length"] <= len(page),
-                "Evidence range exceeds the cited page",
+                f"{key} evidence range exceeds the cited page",
             )
             value = page[c["offset"] : c["offset"] + c["length"]]
             check(
                 not span.is_file() or span.read_text() == value,
-                "Private excerpt changed",
+                f"{key} private excerpt changed",
             )
         else:
             value = span.read_text()
@@ -616,12 +622,17 @@ def check_anchor(root, data, key, cache=None):
             and value == " ".join(value.split())
             and library.fingerprint(value) == c["span_sha256"]
             and value in page,
-            "Source passage verification failed",
+            f"{key} source passage verification failed",
         )
         return dict(claim=key, verified=True, locator=c["locator"])
     return dict(
         claim=key,
         verified=False,
         locator=c["locator"],
-        reason="Private excerpt unavailable. Reattach the pinned document and inspect the cited page.",
+        reason=(
+            "This older claim lacks a text range and private excerpt. Inspect the cited "
+            "page and replay the exact claim with its quote under approved mapping."
+            if available
+            else "Reattach the pinned PDF and recheck the cited page."
+        ),
     )

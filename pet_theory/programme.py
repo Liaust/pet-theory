@@ -1009,9 +1009,11 @@ def command(args, root, locked):
         new(root, args.interest, args.limit, guided=args.guided)
         print(root / "status.html")
         return
-    if a == "show" and (root / "SHA256SUMS").exists():
+    if a in ("show", "library") and (root / "SHA256SUMS").exists():
         from . import program_pack
 
+        if a == "library":
+            return shelf.browse(args, program_pack.bibliography(root))
         print(dump(program_pack.show(root, args.id)), end="")
         return
     if a in ("verify", "fork", "bundle"):

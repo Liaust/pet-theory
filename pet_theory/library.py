@@ -2,7 +2,7 @@
 
 import hashlib
 import re
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from .model import check, digest, dump, fields, read, text
 from .workspace import atomic, find
@@ -16,6 +16,7 @@ RELATIONS = (
     "equivalent",
 )
 DOI = re.compile(r"10\.\d{4,9}/[^\s?#\\]+")
+DOI_URL = re.compile(r"https?://(?:dx\.)?doi\.org(?::443)?/(?=10\.)", re.I)
 OPENALEX = re.compile(r"W[1-9][0-9]*")
 PIN = re.compile("[0-9a-f]{64}")
 WORK = re.compile(r"W[1-9][0-9]*")
@@ -43,12 +44,41 @@ def clean_url(value):
 
 def normal_doi(value):
     check(text(value), "Expected a DOI string")
-    value = re.sub(
-        r"^https?://(?:dx\.)?doi\.org/|^doi:\s*", "", value.strip(), flags=re.I
-    )
+    value = re.sub(r"^doi:\s*", "", value.strip(), flags=re.I)
+    if prefix := DOI_URL.match(value):
+        value = value[prefix.end() :]
     value = unquote(value).lower()
-    check(DOI.fullmatch(value), "Expected a DOI, without credentials or query string")
+    check(
+        text(value)
+        and DOI.fullmatch(value)
+        and not set(value.split("/")).intersection({".", ".."}),
+        "Expected a DOI, without credentials or query string",
+    )
     return value
+
+
+def openalex_id(value):
+    if isinstance(value, str):
+        link = re.fullmatch(r"https://openalex\.org(?::443)?/([^/]+)/?", value, re.I)
+        wid = (link[1] if link else value).upper()
+        if OPENALEX.fullmatch(wid):
+            return wid
+
+
+def linked_id(w):
+    """Check resolver links without rewriting previously released records."""
+    url = w["url"]
+    if DOI_URL.match(url):
+        key, value = "doi", normal_doi(url)
+    elif wid := openalex_id(url):
+        key, value = "openalex", wid
+    else:
+        return {}
+    check(
+        w.get(key, value) == value,
+        f"{w.get('id', 'Work')} {key} conflicts with the landing page",
+    )
+    return {key: value}
 
 
 def new():
@@ -75,6 +105,9 @@ def validate(data, *, public=False):
             check(
                 clean_url(w["url"]), "Use a public HTTPS landing page without a query"
             )
+            # Keep unrelated records accessible in older working libraries.
+            if public:
+                linked_id(w)
         if "doi" in w:
             check(normal_doi(w["doi"]) == w["doi"], "Expected a normalized DOI")
         if "openalex" in w:
@@ -167,43 +200,46 @@ def load(root):
     return validate(read(path)) if path.exists() else new()
 
 
-def public_view(data):
-    validate(data)
+def shareable_fields(data):
     # Omit private reading notes, lookup history, excerpts and unresolved external IDs.
-    return validate(
-        dict(
-            data,
-            works=[
-                {
-                    k: v
-                    for k, v in w.items()
-                    if k not in ("reviewed", "references", "online_review")
-                }
-                for w in data["works"]
-            ],
-        ),
-        public=True,
+    return dict(
+        data,
+        works=[
+            {
+                k: v
+                for k, v in w.items()
+                if k not in ("reviewed", "references", "online_review")
+            }
+            for w in data["works"]
+        ],
     )
+
+
+def public_view(data):
+    return validate(shareable_fields(validate(data)), public=True)
 
 
 def incoming(row):
     check(isinstance(row, dict) and text(row.get("title")), "A work needs a title")
     w = {"title": " ".join(row["title"].split())}
-    if row.get("doi"):
+    if "doi" in row:
         w["doi"] = normal_doi(row["doi"])
-    if row.get("openalex"):
-        check(text(row["openalex"]), "Expected an OpenAlex ID")
-        w["openalex"] = row["openalex"].removeprefix("https://openalex.org/")
-    if row.get("year"):
+    if "openalex" in row:
+        w["openalex"] = openalex_id(row["openalex"])
+        check(w["openalex"], "Expected an OpenAlex ID")
+    if "year" in row:
         w["year"] = row["year"]
     if clean_url(row.get("url")):
         w["url"] = row["url"]
+        w.update(linked_id(w))
     elif "doi" in w:
-        w["url"] = "https://doi.org/" + w["doi"]
-    if row.get("references"):
+        w["url"] = "https://doi.org/" + quote(w["doi"], safe="/:();")
+    elif "openalex" in w:
+        w["url"] = "https://openalex.org/" + w["openalex"]
+    if "references" in row:
         check(isinstance(row["references"], list), "References must be a list")
         w["references"] = sorted(
-            {v if OPENALEX.fullmatch(v) else normal_doi(v) for v in row["references"]}
+            {openalex_id(v) or normal_doi(v) for v in row["references"]}
         )
     return w
 
@@ -212,13 +248,30 @@ def add(data, records):
     """A stable identifier beats a title match. Never conflate different revisions."""
     result = []
     works = data["works"]
+    # Older records may only have a resolver URL. Derive a matching key
+    # without changing unrelated works or trusting conflicting identifiers.
+    inferred = {}
+    for old in works:
+        if "url" in old:
+            try:
+                inferred[old["id"]] = linked_id(old)
+            except ValueError:
+                continue
+
+    def matches_id(old, new):
+        extra = inferred.get(old["id"], {})
+        return any(
+            k in new and new[k] == old.get(k, extra.get(k)) for k in ("doi", "openalex")
+        )
+
     seq = max((int(w["id"][1:]) for w in works), default=0)
     for record in records:
         w = incoming(record)
         matches = [
             old
             for old in works
-            if any(k in w and w[k] == old.get(k) for k in ("doi", "openalex", "url"))
+            if matches_id(old, w)
+            or ("url" in w and w["url"] == old.get("url"))
             or (
                 w["title"] == old["title"]
                 and w.get("year") == old.get("year")
@@ -231,8 +284,9 @@ def add(data, records):
         )
         if matches:
             target = matches[0]
-            stable = any(k in w and w[k] == target.get(k) for k in ("doi", "openalex"))
-            if not stable:
+            if "url" in target:
+                linked_id(target)
+            if not matches_id(target, w):
                 check(
                     w["title"].casefold() == target["title"].casefold()
                     and (
@@ -254,6 +308,8 @@ def add(data, records):
                 )
             for k, v in w.items():
                 target.setdefault(k, v)
+            if "url" in target:
+                linked_id(target)
         else:
             seq += 1
             target = dict(w, id=f"W{seq}")

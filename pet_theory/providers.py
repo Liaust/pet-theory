@@ -11,7 +11,7 @@ from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from . import __version__
-from .library import OPENALEX, clean_url, normal_doi
+from .library import clean_url, normal_doi, openalex_id as _work_id
 from .model import check, text
 
 _OPENALEX = "https://api.openalex.org/works"
@@ -113,19 +113,8 @@ def _doi(value):
         value = normal_doi(value)
     except ValueError:
         return None
-    if (
-        text(value)
-        and len(value) <= 512
-        and not set(value.split("/")).intersection({".", ".."})
-    ):
+    if len(value) <= 512:
         return value
-
-
-def _work_id(value):
-    if isinstance(value, str):
-        wid = value.upper().removeprefix("HTTPS://OPENALEX.ORG/")
-        if OPENALEX.fullmatch(wid):
-            return wid
 
 
 def _link(value):
@@ -149,6 +138,8 @@ def _record(
     check(text(title), "Missing paper title. Check the source metadata.")
     row = {"title": " ".join(title.split())}
     if doi:
+        if linked := _doi(url):
+            check(doi == linked, "DOI conflicts with the landing page")
         row["doi"] = doi
         row["url"] = "https://doi.org/" + quote(doi, safe="/:();")
     elif openalex:

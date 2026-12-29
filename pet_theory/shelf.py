@@ -90,7 +90,7 @@ def register(cmd):
         "verify page excerpts and record claim paraphrases and interpretations",
         "file",
     )
-    cmd("check-anchor", "recheck a private passage on its pinned page", "id")
+    cmd("check-anchor", "recheck one claim (K) or all claims on a pinned PDF (W)", "id")
     use = cmd(
         "use", "reference one shared work from an assigned path", "id", "path", "source"
     )
@@ -159,28 +159,43 @@ def use_work(a, root, data, p, locked):
         study = studies[a.path]
         s = dict(id=a.source, title=w["title"], locator=a.locator, note=a.note)
         if "url" in w:
+            library.linked_id(w)
             s["url"] = w["url"]
-        if "sha256" in w:
-            library.local(root, w, verify=True)
-            s["sha256"] = w["sha256"]
-        check(
-            "url" in s or "sha256" in s,
-            "A path source needs a public link or a document digest",
-        )
         if a.claim:
             c = find(data["claims"], a.claim)
             check(c["work"] == w["id"], "Claim belongs to another paper")
-            check(
-                evidence.check_anchor(root, data, a.claim)["verified"],
-                "Reattach and verify the cited PDF first. For metadata alone omit --claim.",
-            )
+            anchor = evidence.check_anchor(root, data, a.claim)
+            if not anchor["verified"]:
+                raise ValueError(anchor["reason"] + " For metadata alone omit --claim.")
+            s["sha256"] = w["sha256"]
             s["locator"] = c["locator"] + " · " + a.locator
             s["note"] += " (passage SHA-256 " + c["span_sha256"] + ")"
+        elif library.local(root, w, verify=True):
+            s["sha256"] = w["sha256"]
+        check(
+            "url" in s or "sha256" in s,
+            "A path source needs a public link or a matching local PDF. Attach the PDF first.",
+        )
         if s not in study["sources"]:
             evidence.protect_excerpts(root, s)
             study["sources"].append(s)
             workspace.save(folder, study, "Source", a.source + " · " + w["title"])
     return s
+
+
+def browse(a, view):
+    check(
+        1 <= a.limit <= 200 and a.offset >= 0,
+        "Choose a limit between 1 and 200 and a nonnegative offset",
+    )
+    check(not (a.id and a.query), "Choose an ID or a search query")
+    result = library.explore(view, a.id, a.query)
+    totals = {k: len(v) for k, v in result.items() if isinstance(v, list)}
+    if a.offset or any(n > a.limit for n in totals.values()):
+        for key in totals:
+            result[key] = result[key][a.offset : a.offset + a.limit]
+        result["window"] = dict(totals=totals, offset=a.offset, limit=a.limit)
+    print(dump(result), end="")
 
 
 def command(a, root, p, studies, locked):
@@ -193,22 +208,23 @@ def command(a, root, p, studies, locked):
         print(dump(evidence.reading_summary(root)), end="")
         return
     if action == "library":
-        check(
-            1 <= a.limit <= 200 and a.offset >= 0,
-            "Choose a limit between 1 and 200 and a nonnegative offset",
-        )
-        check(not (a.id and a.query), "Choose an ID or a search query")
-        view = library.view(root, p, studies, data)
-        result = library.explore(view, a.id, a.query)
-        totals = {k: len(v) for k, v in result.items() if isinstance(v, list)}
-        if a.offset or any(n > a.limit for n in totals.values()):
-            for key in totals:
-                result[key] = result[key][a.offset : a.offset + a.limit]
-            result["window"] = dict(totals=totals, offset=a.offset, limit=a.limit)
-        print(dump(result), end="")
-        return
+        return browse(a, library.view(root, p, studies, data))
     if action == "check-anchor":
-        print(dump(evidence.check_anchor(root, data, a.id)), end="")
+        if library.WORK.fullmatch(a.id):
+            find(data["works"], a.id)
+            cache = {}
+            anchors = [
+                evidence.check_anchor(root, data, c["id"], cache)
+                for c in data["claims"]
+                if c["work"] == a.id
+            ]
+            check(anchors, "No claims mapped for this work")
+            result = dict(
+                work=a.id, verified=all(c["verified"] for c in anchors), anchors=anchors
+            )
+        else:
+            result = evidence.check_anchor(root, data, a.id)
+        print(dump(result), end="")
         return
     check(profile, "Record the researcher's choices with onboard first")
     if action not in ("plan-map", "pages", "passages"):

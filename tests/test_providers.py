@@ -255,11 +255,23 @@ class Providers(unittest.TestCase):
         self.http.side_effect = [
             Reply({"results": [], "meta": {"timed_out": True}}),
             Reply(work(1, doi="10.9999/b")),
+            Reply(
+                dict(
+                    status="ok",
+                    message=dict(
+                        title=["Disputed"],
+                        DOI="10.9999/a",
+                        URL="https://doi.org/10.9999/b",
+                    ),
+                )
+            ),
         ]
         with self.assertRaises(ValueError):
             providers.search("openalex", "query", 2)
         with self.assertRaises(ValueError):
             providers.lookup("openalex", "10.9999/a")
+        with self.assertRaisesRegex(ValueError, "DOI"):
+            providers.lookup("crossref", "10.9999/a")
 
     def test_bad_arguments_before_network(self):
         for n in (False, 0, 51, 1.5):
@@ -267,6 +279,7 @@ class Providers(unittest.TestCase):
                 providers.search("openalex", "query", n)
         for value in (
             "10.9999/../key",
+            "10.9999/%00hidden",
             "https://example.org/a",
             "10.1234/ok?token=secret",
         ):

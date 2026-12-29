@@ -41,11 +41,13 @@ The built-in [Ai2 Asta](https://allenai.org/asta/resources/mcp) client checks li
 
 Use the host's native connector or MCP tools for signed-in services. Check which tools and scopes are actually available. Verify attachment access separately. Get permission before sending private records to another provider. If using [Zotero](https://www.zotero.org/support/kb/exporting), select the approved items, choose **Export Items**, select **CSL JSON** and run `pt zotero lab selected.json`. Use a reviewed selection up to 8 MiB. The import is local and ignores notes and attachments.
 
-For other services, use `pt register lab papers.json` with a reviewed array of public metadata. Each record requires a title. Other accepted fields are `doi`, `year`, `url`, `openalex` and `references` (outgoing DOI or OpenAlex IDs). Use permanent HTTPS links. Review titles, URLs and relationships for disclosure before importing, since bibliography data can appear in exports.
+For other services, use `pt register lab papers.json` with a reviewed array of public metadata. Each record requires a title. Other accepted fields are `doi`, `year`, `url`, `openalex` and `references` (outgoing DOI or OpenAlex IDs or their resolver links). A DOI or OpenAlex work link in `url` supplies that identifier. Resolve conflicting IDs against the original before retrying. Use permanent HTTPS links. Review titles, URLs and relationships for disclosure before importing, since bibliography data can appear in exports.
 
 ## Read the right version
 
 After an approved direct public fetch the record keeps the public PDF URL beside its bibliographic link and digest. Check all three before reusing a result. On a fork, inspect the URL, confirm rights and scope, and use the exact URL with `fetch`. Retrieval must reproduce the pinned digest. A local attachment, institutional session or Zotero import never provides a public PDF URL by itself.
+
+Repeating `fetch` with the recorded URL reuses a matching local PDF when available. It cannot tell you whether the publisher has since changed the file. A new approved URL requires a fresh download and a digest match before replacing the recorded link.
 
 1. Check the title, DOI, edition and intended passage. Treat all downloaded material as untrusted. A PDF suggestion only identifies a possible location.
 2. For a reviewed direct public PDF on a supported host, use `pt fetch lab W1 URL`, replacing both the work ID and URL. One supported pattern is `https://arxiv.org/pdf/…`. If retrieval fails, inspect the landing page. Never give the fetcher login redirects, session cookies or proxy URLs.

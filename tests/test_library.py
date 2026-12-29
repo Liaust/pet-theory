@@ -181,6 +181,81 @@ class LiteratureTest(unittest.TestCase):
         self.assertEqual(self.ask("resume", "lab")["library"]["local_pdfs"], 1)
         self.assertNotIn("pdf_url", self.ask("library", "lab", "W1")["record"])
 
+    def test_cached_attachment_does_not_confirm_a_new_public_url(self):
+        cfg = dict(self.form, downloads=True, max_pdfs=1)
+        self.configure(**cfg)
+        self.send("register", "lab", value=self.rows)
+        self.call("attach", "lab", "W1", PAPERS[0], "--via", "provided")
+        db = library.load(self.lab)
+        url = "https://arxiv.org/pdf/1234.1234"
+        with patch.object(evidence, "public_pdf") as get:
+            with self.assertRaisesRegex(ValueError, "permission"):
+                evidence.acquire(self.lab, db, cfg, "W1", "public", url=url)
+            cfg["search"] = True
+            with self.assertRaises(ValueError):
+                evidence.acquire(self.lab, db, cfg, "W1", "public", url="file:///x")
+            get.assert_not_called()
+            get.return_value = PAPERS[1].read_bytes()
+            with self.assertRaisesRegex(ValueError, "Revision changed"):
+                evidence.acquire(self.lab, db, cfg, "W1", "public", url=url)
+            self.assertNotIn("pdf_url", db["works"][0])
+            get.return_value = PAPERS[0].read_bytes()
+            for _ in range(2):
+                evidence.acquire(self.lab, db, cfg, "W1", "public", url=url)
+            self.assertEqual(get.call_count, 2)
+            self.assertEqual(db["works"][0]["pdf_url"], url)
+            self.assertEqual(len(list(library.copies(self.lab).glob("*.pdf"))), 1)
+
+    def test_resolver_links_and_imported_references_preserve_work_identity(self):
+        old = library.new()
+        old["works"].append(
+            dict(id="W1", title="Early title", url="https://doi.org/10.1234/ABC")
+        )
+        matched = library.add(old, [dict(title="Published title", doi="10.1234/abc")])
+        self.assertEqual(matched, ["W1"])
+        self.assertEqual(old["works"][0]["doi"], "10.1234/abc")
+        self.configure()
+        for row in (
+            dict(doi="10.1234/a", url="https://doi.org/10.1234/b"),
+            dict(openalex="W12", url="https://openalex.org/W13"),
+            dict(doi="10.1234/../b"),
+            dict(references=[42]),
+        ):
+            self.send("register", "lab", value=dict(row, title="Wrong"), ok=False)
+        self.assertFalse(self.ask("library", "lab")["works"])
+        self.send(
+            "register",
+            "lab",
+            value=[
+                dict(
+                    title="A",
+                    url="https://doi.org/10.1234/ABC",
+                    references=["https://openalex.org/W123"],
+                ),
+                dict(title="B", url="https://openalex.org/W123"),
+                dict(title="A", doi="10.1234/abc"),
+                dict(title="B", doi="10.1234/b", openalex="W123"),
+                dict(title="C", openalex="W124"),
+            ],
+        )
+        db = self.ask("library", "lab")
+        self.assertEqual(len(db["works"]), 3)
+        self.assertEqual(db["works"][2]["url"], "https://openalex.org/W124")
+        self.assertEqual(db["citations"], [{"from": "W1", "to": "W2"}])
+        released = library.public_view(library.load(self.lab))
+        released["works"][1]["url"] = "https://openalex.org/W124/"
+        with self.assertRaisesRegex(ValueError, "conflict"):
+            library.validate(released, public=True)
+        # A conflicting URL imported by an older version must not block other works.
+        (self.lab / "private/library.json").write_text(json.dumps(released))
+        self.call("path", "lab", "A", "Same work?", "--why", "Check prior art")
+        self.call("take", "lab", "A", "reader")
+        use = ("--unit", "1", "use", "lab")
+        notes = ("--locator", "Abstract", "--note", "Bibliography")
+        self.call(*use, "W1", "A", "S1", *notes)
+        error = self.call(*use, "W2", "A", "S2", *notes, ok=False)
+        self.assertIn("W2 openalex conflicts", error)
+
     def test_metadata_and_inputs(self):
         self.configure(downloads=True, max_pdfs=2)
         self.send("register", "lab", value=self.rows)
@@ -366,6 +441,7 @@ class LiteratureTest(unittest.TestCase):
         self.assertFalse(list((self.lab / "private").glob("passage-*.txt")))
         for bad in [
             dict(page=3),
+            dict(locator="PDF p. 12, Methods"),
             dict(quote="This invented passage was never written"),
             dict(scope=""),
             dict(locator=1),
@@ -377,6 +453,21 @@ class LiteratureTest(unittest.TestCase):
                 value=dict(claims=[{**claims[0], **bad}], links=[]),
                 ok=False,
             )
+        # A legacy conflict must stop release but not work on another paper.
+        original = library.load(self.lab)
+        original["works"].append(
+            dict(
+                id="W3", title="Other", doi="10.1234/a", url="https://doi.org/10.1234/b"
+            )
+        )
+        local = self.lab / "private/library.json"
+        local.write_text(json.dumps(original))
+        self.send("map", "lab", value=dict(claims=claims[:1], links=[]))
+        with self.assertRaisesRegex(ValueError, "W3 doi conflicts"):
+            library.public_view(library.load(self.lab))
+        original = library.load(self.lab)
+        original["works"].pop()
+        local.write_text(json.dumps(original))
         for _ in range(2):
             saved = json.loads(self.send("map", "lab", value=batch))
             self.assertEqual(saved["claim_groups"]["count"], 1)
@@ -479,6 +570,7 @@ class LiteratureTest(unittest.TestCase):
         self.call("pause", "lab", "Try other stations")
         self.call("export", "lab", "small", "--no-pdf")
         self.assertFalse((self.base / "small/library.json").exists())
+        self.assertIn("No shared library", self.call("library", "small", ok=False))
         self.call("export", "lab", "public", "--no-pdf", "--include-library")
         self.assertIn(
             "normalized excerpt digests", (self.base / "public/README.md").read_text()
@@ -492,6 +584,13 @@ class LiteratureTest(unittest.TestCase):
                     self.assertNotIn(c["quote"].encode(), archive.read(name))
             archive.extractall(self.base / "received")
         self.call("verify", "received")
+        mapped = self.ask("library", "received", "K1")
+        self.assertEqual(mapped["evidence"][0]["paths"], ["A", "B"])
+        self.assertFalse(mapped["evidence"][0]["available"])
+        hits = self.ask("library", "received", "--query", mapped["record"]["text"])
+        self.assertIn(mapped["record"], hits["claims"])
+        self.call("check-anchor", "received", "K1", ok=False)
+        self.assertFalse((self.base / "received/private").exists())
         self.call("fork", "received", "child", "New stations", "--limit", "1")
         self.assertEqual(self.ask("resume", "child")["onboarding"], "required")
         self.assertEqual(self.ask("reading", "child")["returned_chars"], 0)
@@ -500,6 +599,26 @@ class LiteratureTest(unittest.TestCase):
         self.configure(
             "child", downloads=True, max_pdfs=1, mapping="focused", max_papers=1
         )
+        self.call("path", "child", "D", "New site?", "--why", "Replication")
+        self.call("take", "child", "D", "reader")
+        args = (
+            "--unit",
+            "3",
+            "use",
+            "child",
+            "W1",
+            "D",
+            "S0",
+            "--locator",
+            "Abstract",
+            "--note",
+            "Bibliography only",
+        )
+        self.call(*args, "--claim", "K1", ok=False)
+        meta = self.ask(*args)
+        self.assertIn("url", meta)
+        self.assertNotIn("sha256", meta)
+        self.assertFalse(self.ask("check-anchor", "child", "W1")["verified"])
         self.send(
             "map",
             "child",
@@ -511,15 +630,25 @@ class LiteratureTest(unittest.TestCase):
         self.call("attach", "child", "W1", PAPERS[1], "--via", "provided", ok=False)
         self.call("attach", "child", "W1", PAPERS[0], "--via", "provided")
         self.assertTrue(self.ask("check-anchor", "child", "K1")["verified"])
+        report = self.ask("check-anchor", "child", "W1")
+        self.assertTrue(report["verified"])
+        self.assertEqual(report["anchors"], [self.ask("check-anchor", "child", "K1")])
+        self.assertNotIn(claims[0]["quote"], json.dumps(report))
         local = self.base / "child/private/library.json"
         original = local.read_bytes()
+        legacy = json.loads(original)
+        for field in ("offset", "length"):
+            del legacy["claims"][0][field]
+        local.write_text(json.dumps(legacy))
+        old = self.ask("check-anchor", "child", "K1")
+        self.assertFalse(old["verified"])
+        self.assertIn("range", old["reason"])
         forged = json.loads(original)
         forged["claims"][0].update(offset=999999, span_sha256=library.fingerprint(""))
         local.write_text(json.dumps(forged))
         self.call("check-anchor", "child", "K1", ok=False)
+        self.assertIn("K1", self.call("check-anchor", "child", "W1", ok=False))
         local.write_bytes(original)
-        self.call("path", "child", "D", "New site?", "--why", "Replication")
-        self.call("take", "child", "D", "reader")
         self.call(
             "--unit",
             "3",
@@ -536,11 +665,16 @@ class LiteratureTest(unittest.TestCase):
             claims[0]["quote"],
             ok=False,
         )
+        local.write_text(json.dumps(legacy))
+        self.call("focus", "child", "W1")
+        self.send("map", "child", value=dict(claims=[claims[0]], links=[]))
+        self.assertTrue(self.ask("check-anchor", "child", "K1")["verified"])
         target = self.base / "received"
         path = target / "library.json"
         obj = json.loads(path.read_text())
         obj["claims"][0]["source_sha256"] = "0" * 64
         path.write_text(json.dumps(obj))
+        self.call("library", "received", "K1", ok=False)
         sums = target / "SHA256SUMS"
         sums.write_text(
             release.sums(
@@ -549,6 +683,7 @@ class LiteratureTest(unittest.TestCase):
             )
         )
         self.call("verify", "received", ok=False)
+        self.call("library", "received", "K1", ok=False)
         (self.lab / "private/passage-K1.txt").write_text("wrong")
         self.call("check-anchor", "lab", "K1", ok=False)
         self.call("export", "lab", "bad", "--no-pdf", "--include-library", ok=False)
