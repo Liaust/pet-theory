@@ -22,17 +22,18 @@ class Showcase(unittest.TestCase):
         self.assertIn("#start", self.links)
         self.assertIn(REPO, self.links)
         self.assertIn(f"{REPO}/blob/main/SETUP.md", self.links)
-        for page, name in ((self.html, "bits"), (self.rain, "measure")):
+        for page in (self.html, self.rain):
             self.assertIn("<code>$pet-theory</code>", page)
             self.assertIn("<code>/pet-theory</code>", page)
             self.assertNotRegex(page, r"<(?:form|textarea|select)\b|data-copy")
-            controls = re.findall(r"<input\b[^>]*>", page)
-            self.assertEqual(len(controls), 2)
-            for control in controls:
-                self.assertIn('type="radio"', control)
-                self.assertIn(f'name="{name}"', control)
-                target = re.search(r'value="([^"]+)"', control)[1]
-                self.assertRegex(page, rf'<figure\b[^>]*\bid="{re.escape(target)}"')
+        self.assertNotRegex(self.html, r"<input\b")
+        controls = re.findall(r"<input\b[^>]*>", self.rain)
+        self.assertEqual(len(controls), 2)
+        for control in controls:
+            self.assertIn('type="radio"', control)
+            self.assertIn('name="measure"', control)
+            target = re.search(r'value="([^"]+)"', control)[1]
+            self.assertRegex(self.rain, rf'<figure\b[^>]*\bid="{re.escape(target)}"')
 
     def test_only_the_literal_installer_can_be_copied(self):
         # The public site never assembles a brief or reads a visitor's clipboard.
@@ -67,18 +68,21 @@ class Showcase(unittest.TestCase):
             hashlib.sha256((SITE / "planar-bell.pdf").read_bytes()).hexdigest(),
             "88a48b3cc8a7f05ece22dfa32df5c86849f3433f1b85af0dbd71357e67e1f41a",
         )
-        for figure, groups, cost in (
-            ("eight", "8 whole slices", 0.052316728676),
-            ("sixteen", "16 half-slices", 0.049027516208),
-        ):
-            passes = cost <= 0.05
-            panel = self.html.split(f'<figure id="{figure}"')[1].split("</figure>")[0]
-            self.assertIn("Unchanged.", panel)
-            self.assertIn("Passes." if passes else "Fails.", panel)
-            verdict = "Pass" if passes else "Fail"
-            self.assertIn(
-                f'{groups}</th><td>{cost:.5f}</td><td>{verdict}</td>', self.html
-            )
+
+    def test_first_handoff_is_distinct_from_the_latest_pack(self):
+        # A–D were in the original ZIP. E was the first fresh investigator.
+        # F came later with reviewer input, and is in the downloadable pack.
+        records = f"{RESEARCH}/blob/main/packs/field/paths/E/files"
+        self.assertIn(f"{records}/origin.md", self.links)
+        self.assertIn(f"{records}/bounds.md#new-restriction-on-preparation", self.links)
+        rows = re.findall(
+            r'<th scope="row">([^<]+)</th><td>(\d+)</td><td>(\d+)</td>', self.html
+        )
+        self.assertEqual(rows, [
+            ("Research paths", "4", "5"),
+            ("Tests recorded", "12", "16"),
+            ("Provisional claims", "9", "11"),
+        ])
 
     def test_paper_cover_and_bounds_without_external_images(self):
         cover = re.search(
