@@ -67,9 +67,18 @@ class Showcase(unittest.TestCase):
             hashlib.sha256((SITE / "planar-bell.pdf").read_bytes()).hexdigest(),
             "88a48b3cc8a7f05ece22dfa32df5c86849f3433f1b85af0dbd71357e67e1f41a",
         )
-        for figure, cost in (("eight", 0.052316728676), ("sixteen", 0.049027516208)):
+        for figure, groups, cost in (
+            ("eight", "8 whole slices", 0.052316728676),
+            ("sixteen", "16 half-slices", 0.049027516208),
+        ):
+            passes = cost <= 0.05
             panel = self.html.split(f'<figure id="{figure}"')[1].split("</figure>")[0]
-            self.assertIn(f"{cost:.5f}", panel)
+            self.assertIn("Unchanged.", panel)
+            self.assertIn("Passes." if passes else "Fails.", panel)
+            verdict = "Pass" if passes else "Fail"
+            self.assertIn(
+                f'{groups}</th><td>{cost:.5f}</td><td>{verdict}</td>', self.html
+            )
 
     def test_paper_cover_and_bounds_without_external_images(self):
         cover = re.search(

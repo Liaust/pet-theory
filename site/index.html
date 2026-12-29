@@ -33,6 +33,7 @@
     <symbol id="arrow" viewBox="0 0 24 24">
       <path d="M2 12H21M12 3L21 12L12 21" fill="none" stroke="currentColor" stroke-width="2.6"/>
     </symbol>
+    <path id="spokes" d="M0 -101V101M-101 0H101M-71.42 -71.42L71.42 71.42M-71.42 71.42L71.42 -71.42"/>
   </svg>
 
   <header id="top">
@@ -109,19 +110,21 @@
       </div>
     </section>
 
-    <section id="uses" aria-labelledby="uses-title" class="range wrap">
-      <h2 id="uses-title">What can I ask?</h2>
-      <div class="prompts">
-        <a href="./rain.html">
-          <span class="label">Start with a hunch</span>
-          <strong>“I think the rain knows when I have a day off.”</strong>
-          <span class="text-link">Check 30 years of rainfall</span>
-        </a>
-        <a href="#study">
-          <span class="label">Or a precise challenge</span>
-          <strong>“Find a new result in superdeterminism. Start with ’t Hooft’s Cellular Automaton Interpretation of quantum mechanics.”</strong>
-          <span class="text-link">Follow the physics</span>
-        </a>
+    <section id="uses" aria-labelledby="uses-title" class="range">
+      <div class="wrap">
+        <h2 id="uses-title">What can I ask?</h2>
+        <div class="prompts">
+          <a href="./rain.html">
+            <span class="label">Start with a hunch</span>
+            <strong>“I think the rain knows when I have a day off.”</strong>
+            <span class="text-link">Check 30 years of rainfall</span>
+          </a>
+          <a href="#study">
+            <span class="label">Or a precise challenge</span>
+            <strong>“Find a new result in superdeterminism. Start with ’t Hooft’s Cellular Automaton Interpretation of quantum mechanics.”</strong>
+            <span class="text-link">Follow the physics</span>
+          </a>
+        </div>
       </div>
     </section>
 
@@ -215,79 +218,12 @@
       </div>
     </section>
 
-    <section id="field" aria-labelledby="field-title">
-      <div class="wrap">
-        <div class="folio"><p>Made with Pet Theory</p><p>02 / 02</p></div>
-        <div class="split">
-          <div>
-            <h2 id="field-title">What if we start over?</h2>
-            <p>That work inspired Pet Theory. We gave it the same topic without the paper. Six paths and 19 tests later, one detail stood out.</p>
-            <p>A simulator could forget one bit without changing a single prediction about light. Yet it failed a test it used to pass.</p>
-            <a class="text-link" href="https://github.com/Liaust/planar-bell-tradeoff/blob/main/FIELD.md">Check the calculations</a>
-          </div>
-          <div class="experiment">
-            <p class="example">The simulator tracks which of eight slices contains an angle. One extra bit tells it which half of that slice.</p>
-            <fieldset hidden>
-              <legend>Try it · The score must stay at or below 0.05</legend>
-              <div class="options">
-                <label><input type="radio" name="bits" value="sixteen" checked>Keep one bit</label>
-                <label><input type="radio" name="bits" value="eight">Forget it</label>
-              </div>
-            </fieldset>
-            <div aria-live="polite">
-              <figure id="sixteen" class="case">
-                <svg class="wheel" viewBox="-110 -110 220 220" role="img" aria-label="Source angle in 16 bins">
-                  <defs><path id="sector16" d="M0 0V-101A101 101 0 0 1 38.65 -93.31Z"/></defs>
-                  <use href="#sector16" transform="rotate(0)" fill="var(--sheet)"/>
-                  <use href="#sector16" transform="rotate(22.5)" fill="var(--orange)"/>
-                  <use href="#sector16" transform="rotate(45)" fill="var(--sheet)"/>
-                  <use href="#sector16" transform="rotate(67.5)" fill="var(--orange)"/>
-                  <use href="#sector16" transform="rotate(90)" fill="var(--sheet)"/>
-                  <use href="#sector16" transform="rotate(112.5)" fill="var(--orange)"/>
-                  <use href="#sector16" transform="rotate(135)" fill="var(--sheet)"/>
-                  <use href="#sector16" transform="rotate(157.5)" fill="var(--orange)"/>
-                  <use href="#sector16" transform="rotate(180)" fill="var(--sheet)"/>
-                  <use href="#sector16" transform="rotate(202.5)" fill="var(--orange)"/>
-                  <use href="#sector16" transform="rotate(225)" fill="var(--sheet)"/>
-                  <use href="#sector16" transform="rotate(247.5)" fill="var(--orange)"/>
-                  <use href="#sector16" transform="rotate(270)" fill="var(--sheet)"/>
-                  <use href="#sector16" transform="rotate(292.5)" fill="var(--orange)"/>
-                  <use href="#sector16" transform="rotate(315)" fill="var(--sheet)"/>
-                  <use href="#sector16" transform="rotate(337.5)" fill="var(--orange)"/>
-                  <circle r="49" fill="var(--sheet)"/><text y="17" text-anchor="middle" fill="currentColor">16</text>
-                </svg>
-                <figcaption><b>Passes.</b>16 half-slices<br>Score ≈ 0.04903</figcaption>
-              </figure>
-              <figure id="eight" class="case">
-                <svg class="wheel" viewBox="-110 -110 220 220" role="img" aria-label="Source angle in 8 bins">
-                  <defs><path id="sector8" d="M0 0V-101A101 101 0 0 1 71.42 -71.42Z"/></defs>
-                  <use href="#sector8" transform="rotate(0)" fill="var(--sheet)"/>
-                  <use href="#sector8" transform="rotate(45)" fill="var(--orange)"/>
-                  <use href="#sector8" transform="rotate(90)" fill="var(--sheet)"/>
-                  <use href="#sector8" transform="rotate(135)" fill="var(--orange)"/>
-                  <use href="#sector8" transform="rotate(180)" fill="var(--sheet)"/>
-                  <use href="#sector8" transform="rotate(225)" fill="var(--orange)"/>
-                  <use href="#sector8" transform="rotate(270)" fill="var(--sheet)"/>
-                  <use href="#sector8" transform="rotate(315)" fill="var(--orange)"/>
-                  <circle r="49" fill="var(--sheet)"/><text y="17" text-anchor="middle" fill="currentColor">8</text>
-                </svg>
-                <figcaption><b>Fails.</b>8 whole slices<br>Score ≈ 0.05232</figcaption>
-              </figure>
-            </div>
-            <details class="metric">
-              <summary>What does the test measure?</summary>
-              <p>The test looks for a link between two choices after accounting for what the simulator remembers. Merging the halves changes that link.</p>
-              <p>The score averages the negative part of the conditional covariance under an odds cap of 2.2. The limit is a proposed constraint. This simulation result is provisional.</p>
-            </details>
-          </div>
-        </div>
-      </div>
-    </section>
     <section id="packs" aria-labelledby="packs-title">
       <div class="wrap split">
         <div>
           <h2 id="packs-title">Why does science still end in a PDF?</h2>
-          <p>A Research Pack keeps the code, failed tests and open questions together. Two fresh agents used earlier packs to continue this investigation. Now you can, too.</p>
+          <p>A <strong>Research Pack</strong> keeps the evidence, code, failed tests and open questions in one folder. Give it to another agent and it can pick up where the last one stopped.</p>
+          <p>That preprint inspired Pet Theory. We gave the tool the same topic and withheld the paper. This pack covers six lines of inquiry, 19 tests and two handoffs.</p>
           <div class="actions">
             <a class="action" href="https://github.com/Liaust/planar-bell-tradeoff/releases/download/v1.0.0/field.zip">Download the pack (ZIP)</a>
             <a class="text-link" href="https://github.com/Liaust/planar-bell-tradeoff">View on GitHub</a>
@@ -302,12 +238,77 @@
           <a href="https://github.com/Liaust/planar-bell-tradeoff/blob/main/packs/field/programme.json"><span>05</span> Tests &amp; reviews <i>JSON</i></a>
         </div>
       </div>
-      <div class="future wrap">
+    </section>
+
+    <section id="field" aria-labelledby="field-title">
+      <div class="wrap">
+        <div class="folio"><p>Continued from a Research Pack</p><p>02 / 02</p></div>
+        <div class="split">
+          <div>
+            <h2 id="field-title">What can a simulator forget?</h2>
+            <p>One agent left a question in the pack. Could a simulator remember less about a light source and still pass the same tests?</p>
+            <p>The next agent tried it. Every prediction stayed the same. But the link between two measurement choices now exceeded the proposed limit.</p>
+            <a class="text-link" href="https://github.com/Liaust/planar-bell-tradeoff/blob/main/FIELD.md">Check the calculations</a>
+          </div>
+          <div class="experiment">
+            <p class="example">The dot marks the source angle. The simulator remembers only the orange area. Try merging the halves.</p>
+            <fieldset hidden>
+              <legend>How much detail should it keep?</legend>
+              <div class="options">
+                <label><input type="radio" name="bits" value="sixteen" checked>16 half-slices</label>
+                <label><input type="radio" name="bits" value="eight">8 whole slices</label>
+              </div>
+            </fieldset>
+            <div aria-live="polite">
+              <figure id="sixteen" class="case">
+                <svg class="wheel" viewBox="-110 -110 220 220" role="img" aria-label="The dot in one highlighted half of a slice">
+                  <path fill="var(--orange)" d="M0 0V-101A101 101 0 0 1 38.65 -93.31Z"/>
+                  <circle r="101"/>
+                  <use href="#spokes"/>
+                  <use href="#spokes" transform="rotate(22.5)" stroke-dasharray="4 4"/>
+                  <circle class="marker" cx="15" cy="-76" r="7"/>
+                  <circle r="41" fill="var(--sheet)"/>
+                  <text y="16" text-anchor="middle">16</text>
+                </svg>
+                <figcaption>Light predictions<b>Unchanged.</b>Proposed test<b>Passes.</b></figcaption>
+              </figure>
+              <figure id="eight" class="case">
+                <svg class="wheel" viewBox="-110 -110 220 220" role="img" aria-label="The dot in one highlighted whole slice">
+                  <path fill="var(--orange)" d="M0 0V-101A101 101 0 0 1 71.42 -71.42Z"/>
+                  <circle r="101"/>
+                  <use href="#spokes"/>
+                  <circle class="marker" cx="15" cy="-76" r="7"/>
+                  <circle r="41" fill="var(--sheet)"/>
+                  <text y="16" text-anchor="middle">8</text>
+                </svg>
+                <figcaption>Light predictions<b>Unchanged.</b>Proposed test<b>Fails.</b></figcaption>
+              </figure>
+            </div>
+            <details class="metric">
+              <summary>Why does the result change?</summary>
+              <p>The test compares choices within each group. Merging the halves changes which observations we compare. The score crosses the proposed limit of 0.05.</p>
+              <table class="bounds">
+                <thead><tr><th scope="col">Groups</th><th scope="col">Score</th><th scope="col">Result</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">16 half-slices</th><td>0.04903</td><td>Pass</td></tr>
+                  <tr><th scope="row">8 whole slices</th><td>0.05232</td><td>Fail</td></tr>
+                </tbody>
+              </table>
+              <p>The score averages the negative part of the conditional covariance under an odds cap of 2.2. This simulation result is provisional.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="future" aria-labelledby="future-title">
+      <div class="wrap">
         <p>“We leave this for future work.”</p>
-        <h3>That’s you.</h3>
+        <h2 id="future-title">That’s you.</h2>
         <a class="action" href="https://github.com/Liaust/planar-bell-tradeoff#continue-the-research">Continue the research</a>
       </div>
     </section>
+
     <section id="start" aria-labelledby="start-title">
       <div class="wrap split">
         <div>
