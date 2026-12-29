@@ -296,7 +296,7 @@ Start with pt weigh PROGRAMME --turn --brief{" --evidence" if review else ""}. T
 No recursive drivers, new spending, publication, account changes or extension of the budget.
 Perform ONE useful step. Follow the saved research preferences. driver.turns_after bounds further processes this launch, including reviews. units_left counts new assignments. If halted or recovery is needed, stop. Never retry unresolved assignments or start detached jobs.
 {task}
-For objective discover follow references/novelty.md and require a separate --novelty-check before promotion. Use references/institutional-access.md only for relevant work within approved access. Read only the sections needed for this step and use command-specific --help for missing syntax. Never skip decisive evidence.
+For objective discover follow references/novelty.md. Before moving on, ask if a narrower result changes a specific research decision under justified assumptions. If credible, seek independent challenge of that precise claim. Require a separate --novelty-check before promotion. Use references/institutional-access.md only for relevant work within approved access. Read only the sections needed for this step and use command-specific --help for missing syntax. Never skip decisive evidence.
 Return a brief factual report. The durable state belongs in the programme, not your message.
 """
 

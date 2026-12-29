@@ -8,6 +8,12 @@ Run the [discovery loop](discovery.md). When an earlier result settles the quest
 
 Before submitting a possible contribution, include the closest primary source, a fresh decisive test and the claims that cite that test in `--evidence`. A provisional claim must also cite that source. Record what you searched and what remains open.
 
+## Check what the result would change
+
+Before shelving a result because a larger application is unresolved, try to name a decision a researcher could make today. Could two implementations pass the usual check, yet only one preserve a property the original method requires? Can you supply the input that separates them? Look for an existing use of that requirement and check whether earlier work already settles this narrower question.
+
+Distinguish a restriction the field actually uses from one you added to make the example work. If the narrower result matters on its own, challenge it on its own terms. Preserve the broader gap. If its value depends on an unsupported assumption, test that assumption or pause. Use the existing review and next action to record the distinction.
+
 ## Arrange three independent checks
 
 For path A awaiting review on unit 1, use a fresh folder outside the programme.
