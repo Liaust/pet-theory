@@ -3,6 +3,7 @@
 from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
+import json
 import re
 import tempfile
 import uuid
@@ -747,8 +748,23 @@ def register(cmd):
         "weigh",
         "compare directions, evidence and pending objections without dispatching",
     )
-    compare.add_argument("--limit", type=int, default=3)
+    compare.add_argument(
+        "--limit", type=int, help="page size (default 3, or 1 for --brief returns)"
+    )
     compare.add_argument("--offset", type=int, default=0)
+    compare.add_argument(
+        "--brief",
+        action="store_true",
+        help=(
+            "compact JSON, page with --offset and --limit. "
+            "Include cited records with --evidence"
+        ),
+    )
+    compare.add_argument(
+        "--evidence",
+        action="store_true",
+        help="include the cited records once for each pending review on this page",
+    )
     compare.add_argument(
         "--turn",
         action="store_true",
@@ -1002,6 +1018,8 @@ def command(args, root, locked):
                 args.limit is not None, "Set --limit to the number of additional units"
             )
             program_pack.fork(root, args.out, args.question, args.limit)
+        elif a == "verify" and args.trace is not None:
+            print(dump(program_pack.trace(root, args.trace)), end="")
         elif a == "verify" and args.receipts:
             print(dump(program_pack.receipts(root)), end="")
         elif a == "verify":
@@ -1025,6 +1043,7 @@ def command(args, root, locked):
             )
             profile = onboarding.load(root)
             host = state(root)
+            limit = 3 if args.limit is None else args.limit
             result = directions.compare(
                 root,
                 p,
@@ -1032,8 +1051,10 @@ def command(args, root, locked):
                 summary(p, studies),
                 host,
                 profile,
-                args.limit,
+                limit,
                 args.offset,
+                one_return=args.brief and args.limit is None,
+                evidence=args.evidence,
             )
             if args.turn:
                 from .evidence import allowance
@@ -1043,7 +1064,7 @@ def command(args, root, locked):
                     start = args.offset
                     result["recovery"] = [
                         recovery(root, p, find(p["paths"], key), studies[key])
-                        for key in result["assigned"][start : start + args.limit]
+                        for key in result["assigned"][start : start + limit]
                     ]
                 if profile:
                     result["allowance"] = allowance(root, profile)
@@ -1055,7 +1076,17 @@ def command(args, root, locked):
                 or profile["output"] != "reader"
             ):
                 result["instructions"] = onboarding.instructions(profile)
-            print(dump(result), end="")
+            if args.brief:
+                print(
+                    json.dumps(
+                        result,
+                        separators=(",", ":"),
+                        ensure_ascii=False,
+                        allow_nan=False,
+                    )
+                )
+            else:
+                print(dump(result), end="")
             return
 
         if args.unit is not None and (

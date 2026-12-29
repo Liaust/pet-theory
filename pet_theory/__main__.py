@@ -8,7 +8,7 @@ import shutil
 import sys
 
 from . import __version__, release, programme, driver, onboarding, shelf
-from .model import check, digest, dump, read, text, validate, neighborhood
+from .model import REPLAY, check, digest, dump, read, text, validate, neighborhood
 from .workspace import artifact, atomic, find, next_step, progress, run, save, start
 
 
@@ -44,6 +44,10 @@ def add(p, kind, value):
         check(isinstance(row, dict), f"Invalid {kind} object")
         if row in p[kind]:
             continue
+        if kind == "links" and str(row.get("relation")).startswith("replay:"):
+            check(
+                row["relation"] in REPLAY, f"Choose a replay link from {sorted(REPLAY)}"
+            )
         if kind == "tests":
             check(
                 row.get("status") in ("planned", "observed", "inconclusive", "failed"),
@@ -263,10 +267,18 @@ def main(argv=None):
     cmd(
         "manuscript", "prepare a paper from settled paths or check a draft"
     ).add_argument("--check", type=Path, metavar="FILE")
-    cmd("verify", "check an unpacked pack without executing its contents").add_argument(
+    inspection = cmd(
+        "verify", "check an unpacked pack without executing its contents"
+    ).add_mutually_exclusive_group()
+    inspection.add_argument(
         "--receipts",
         action="store_true",
         help="list recorded runs, inputs and outputs as JSON after verification",
+    )
+    inspection.add_argument(
+        "--trace",
+        metavar="ID",
+        help="trace evidence and reproduction links for a claim or test (A:C1 or A:T1 in a programme, C1 or T1 in a study)",
     )
     cmd("bundle", "create a ZIP of a verified pack", "out")
     cmd("fork", "continue a pack into a new workspace", "out", "question").add_argument(
@@ -330,7 +342,9 @@ def main(argv=None):
         print(root / "status.html")
     elif args.action == "verify":
         study = release.verify(root)
-        if args.receipts:
+        if args.trace is not None:
+            print(dump(release.trace(study["id"], study, args.trace)), end="")
+        elif args.receipts:
             print(dump(release.inventory(study["id"], {"": study})), end="")
         else:
             print(f"Verified files and links for {study['id']}")

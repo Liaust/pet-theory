@@ -219,6 +219,15 @@ def receipts(root):
     return release.inventory(p["id"], studies)
 
 
+def trace(root, key):
+    p, studies, _ = _verified(root)
+    path, sep, local = key.partition(":")
+    check(
+        sep and path in studies, "Choose a programme claim or test, e.g. A:C1 or A:T1"
+    )
+    return release.trace(p["id"], studies[path], local, path)
+
+
 def show(root, key):
     p, studies, _ = _verified(root)
     return programme.show(p, studies, key)
@@ -285,8 +294,11 @@ select Pet Theory and point it to this folder. Ask it to verify the pack and
 show the open questions before choosing a follow-up. Use the installed tools.
 
 From a trusted Pet Theory checkout, adapt these paths, the question and
-the number of additional work units you have authorized.
+the number of additional work units you have authorized. Replace A:C1 with
+a claim or test from the path you want to inspect. A receipt covers the
+recorded command alone. Check each input's origin before relying on a comparison.
 
+    python3 -m pet_theory verify ../dossier --trace A:C1
     python3 -m pet_theory verify ../dossier --receipts
     python3 -m pet_theory fork ../dossier ../followup "What would change the result?" --limit 1
     python3 -m pet_theory resume ../followup

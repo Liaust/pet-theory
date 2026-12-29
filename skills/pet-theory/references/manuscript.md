@@ -7,7 +7,7 @@ Write a programme paper only when there is a specific result worth communicating
 ## Before writing
 
 1. Read the actual sources, controls, failed approaches and reviews. Check for an equivalent prior result, including under different terminology. For a proposed contribution, [seek a separate challenge](challenge.md). Narrow or drop any claim the evidence cannot defend.
-2. Resolve outstanding work and use `finish`, `stop` or `pause` with the appropriate closing note. Keep the claims and tests in their own path notebooks. The report retains the directions the paper omits.
+2. Before closing a path with a central calculation, [link its final recipe and any external inputs](field-guide.md#leave-a-reproducible-calculation) to the results they cover. Resolve outstanding work and use `finish`, `stop` or `pause` with the appropriate closing note. Keep claims and tests in their own path notebooks.
 3. Run `pt manuscript lab`. Read the scope and limitations. Copy only its `template` object into `lab/private/draft.json`. Leave the version and programme digest intact. Read `pt show lab A` and the cited notebooks as needed.
 
 ## Draft and check
@@ -19,11 +19,11 @@ Cite existing records in the prose of the abstract, sections, limitations or que
 ```sh
 pt manuscript lab --check lab/private/draft.json
 pt export lab dossier --paper lab/private/draft.json
-pt verify dossier
+pt verify dossier --trace B:C2
 pt bundle dossier dossier.zip
 ```
 
-Add `--include-library` after checking the disclosure scope if the library belongs in the pack. With `--no-pdf`, the two offline readers and their data remain available.
+Replace `B:C2` with the paper's central claim. Check each decisive test against its actual inputs, guide and omissions. For a comparison, trace the generation of both inputs. Add `--include-library` after checking the disclosure scope if the library belongs in the pack. With `--no-pdf`, the two offline readers and their data remain available.
 
 ## Preprint and proof references
 

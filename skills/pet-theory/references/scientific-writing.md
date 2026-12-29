@@ -50,7 +50,7 @@ Map each supported claim to its actual declaration and source in `formal`. Use p
 ## Read the finished pages
 
 1. Read title and abstract alone. Could a careful reader infer more than the strongest supported claim? Narrow them.
-2. Follow the pivotal sentence to the original passage or calculation. Compare units, signs, denominators, quantifiers and uncertainty. Reproduce the central calculation in an inspected fresh copy with permission. State any independent checks still missing.
+2. Follow each central claim to the original passage or calculation. Compare units, signs, denominators, quantifiers and uncertainty. Use [the verified trace](field-guide.md#deliver-or-continue) on the delivered pack. With permission, reproduce the calculation in an inspected fresh copy. State whether you started with original observations, a derived table or saved outputs. Report any inputs you could not obtain and any step you only compared.
 3. With a fresh reader when available, try to defeat the strongest conclusion. Address the objection in the paper or narrow the claim. Reopen scientific work under the agreed budget if the evidence must change.
 4. Inspect the PDF pages, equations, footnotes, links, citations, bibliography, page breaks and final limitations. Compare the readable preprint with `paper.html` and the source records. Resolve broken glyphs, stranded headings, missing references and divergent numbers before handoff.
 5. Give the reader the paper, the verified pack and the one next question worth pursuing. Preserve negative paths and unresolved objections. Make no external submission without the owner's authorization.

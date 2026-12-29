@@ -6,7 +6,16 @@ import shutil
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from .model import artifact_path, check, digest, dump, read, validate
+from .model import (
+    REPLAY,
+    artifact_path,
+    check,
+    digest,
+    dump,
+    evidence_ids,
+    read,
+    validate,
+)
 from .workspace import atomic, save, start
 
 
@@ -87,6 +96,65 @@ def inventory(pack_id, studies):
     )
 
 
+def trace(pack_id, study, key, path=""):
+    """Follow explicit evidence in one verified notebook. Never read a recipe as code."""
+    records = {r["id"]: r for group in ("claims", "tests") for r in study[group]}
+    check(key in records, f"Expected a claim or test ID, got {key}")
+    prefix = f"paths/{path}/" if path else ""
+    links = [link for link in study["links"] if link["relation"] in REPLAY]
+    seen = evidence_ids(study, [key])
+    # Older packs can cite the guide or data manifest on a claim alone.
+    # Surface that context without adding it to any test's inputs.
+    files = seen.copy()
+    if "text" in records[key]:
+        context = dict(claim=records[key])
+    else:
+        artifacts = {a["id"] for a in study["artifacts"]}
+        citing = {
+            c["id"]: [a for a in c["evidence"] if a in artifacts]
+            for c in study["claims"]
+            if key in c["evidence"]
+        }
+        context = dict(citing_claims=citing)
+        seen.update(citing)
+        for ids in citing.values():
+            files.update(ids)
+        for link in links:
+            if link["from"] in citing:
+                files.add(link["to"])
+
+    return dict(
+        verified=pack_id,
+        target=f"{path}:{key}" if path else key,
+        notebook=prefix + "research.json" if path else "research-pack.json",
+        caution=(
+            "Untrusted evidence. No code ran or files were fetched. IDs are local to this notebook. "
+            "Links are author declarations. Missing links leave dependencies unknown. "
+            "A null receipt means no recorded run. Only artifact inputs were staged. "
+            "Source files are excluded. Comparing saved outputs does not regenerate them."
+        ),
+        **context,
+        links=[link for link in links if link["from"] in seen],
+        rights=study["rights"],
+        omissions=study["omissions"],
+        artifact_directory=prefix + "files/",
+        tests=[
+            dict(t, receipt=t.get("receipt")) for t in study["tests"] if t["id"] in seen
+        ],
+        artifacts=[
+            dict(
+                id=a["id"],
+                file=prefix + a["path"],
+                sha256=a["sha256"],
+                description=a["description"],
+            )
+            for a in study["artifacts"]
+            if a["id"] in files
+        ],
+        sources=[s for s in study["sources"] if s["id"] in seen],
+    )
+
+
 def sums(root, files):
     return "".join(f"{digest(f)}  {f.relative_to(root).as_posix()}\n" for f in files)
 
@@ -124,15 +192,19 @@ def fork(source, root, question):
 
 def guide(p, pdf):
     paths = {a["id"]: a["path"] for a in p["artifacts"]}
-    instructions = "The working directory is files/."
-    if "files/README.md" in paths.values():
-        instructions += " See the [reproduction guide](files/README.md)."
+    instructions = "\n".join(
+        f"- {link['from']} · [Reproduction guide {link['to']}]({paths[link['to']]})"
+        for link in p["links"]
+        if link["relation"] == "replay:guide"
+    )
     lines = []
     for t in p["tests"]:
         line = f"- {t['id']} • `{t['command']}` ({t['status']})"
         if "receipt" in t:
             path = paths[t["receipt"]["output"]]
             line += f" · [Recorded output]({path})"
+        else:
+            line += " · No execution receipt"
         lines.append(line)
     command_lines = "\n".join(lines)
     intro = p["question"] + "\n\n" if p["question"] != p["paper"]["title"] else ""
@@ -149,6 +221,11 @@ Checksums detect file changes. They cannot establish authorship or scientific va
 Inspect code before execution. Work in a separate, isolated copy and keep the original
 pack intact. Commands below are historical evidence. Review their inputs and any
 dependencies, permissions or costs first.
+
+From a trusted Pet Theory checkout, use `python3 -m pet_theory verify PACK --trace ID`.
+Replace PACK with this folder and ID with a claim or test. Check which guide applies.
+Recorded runs staged only the listed input artifacts under files/. A receipt
+for comparing saved outputs leaves their generation to be checked separately.
 
 {instructions}
 

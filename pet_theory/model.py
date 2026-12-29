@@ -17,12 +17,16 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def read(path):
+def parse_json(raw, source):
     def unique(pairs):
-        check(len(dict(pairs)) == len(pairs), f"Duplicate key in {path}")
+        check(len(dict(pairs)) == len(pairs), f"Duplicate key in {source}")
         return dict(pairs)
 
-    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique)
+    return json.loads(raw, object_pairs_hook=unique)
+
+
+def read(path):
+    return parse_json(Path(path).read_text(encoding="utf-8"), path)
 
 
 def dump(value):
@@ -63,6 +67,61 @@ def artifact_path(root, name):
 
 
 GROUPS = ("sources", "tests", "claims", "artifacts")
+REPLAY = {"replay:guide", "replay:external", "replay:generated-by", "replay:compares"}
+
+
+def _check_replay(study, by_id):
+    tests = {t["id"]: t for t in study["tests"]}
+    guides = {}
+    producers = {
+        t["receipt"]["output"]: t["id"] for t in tests.values() if "receipt" in t
+    }
+    for link in study["links"]:
+        start, end, relation = link["from"], link["to"], link["relation"]
+        if relation not in REPLAY:
+            continue
+        kinds = by_id[start], by_id[end]
+        error = f"Invalid {relation} link from {start} to {end}"
+        if relation == "replay:guide":
+            check(kinds[0] in ("tests", "claims"), error)
+            check(kinds[1] == "artifacts", error)
+            check(
+                guides.setdefault(start, end) == end, f"Conflicting guides for {start}"
+            )
+        elif relation == "replay:external":
+            check(kinds[0] == "tests" and kinds[1] in ("sources", "artifacts"), error)
+        elif relation == "replay:generated-by":
+            check(kinds == ("artifacts", "tests"), error)
+            check(start not in tests[end].get("receipt", {}).get("inputs", []), error)
+            check(
+                producers.setdefault(start, end) == end,
+                f"Conflicting generators for {start}",
+            )
+        else:
+            check(kinds == ("tests", "artifacts"), error)
+            t = tests[start]
+            check(end in t.get("receipt", {}).get("inputs", t["evidence"]), error)
+
+
+def evidence_ids(study, keys):
+    """Deduplicate cited evidence and follow outputs back to their generators."""
+    records = {r["id"]: r for group in ("claims", "tests") for r in study[group]}
+    edges = {k: row["evidence"].copy() for k, row in records.items()}
+    for t in study["tests"]:
+        if "receipt" in t:
+            edges.setdefault(t["receipt"]["output"], []).append(t["id"])
+    for link in study["links"]:
+        if link["relation"] not in REPLAY:
+            continue
+        edges.setdefault(link["from"], []).append(link["to"])
+
+    seen, pending = set(), list(keys)
+    while pending:
+        row = pending.pop()
+        if row not in seen:
+            seen.add(row)
+            pending.extend(edges.get(row, ()))
+    return seen
 
 
 def neighborhood(study, key):
@@ -238,6 +297,8 @@ def validate(p, root, *, release=False):
             and link["from"] != link["to"],
             "Invalid relationship endpoints",
         )
+    if p["links"]:
+        _check_replay(p, by_id)
     if "paper" in p:
         doc = p["paper"]
         paper_fields(doc)

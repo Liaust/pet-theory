@@ -48,6 +48,26 @@ Connect two records with `pt add run links links.json`. Both IDs must exist in t
 
 Use `pt show run C1` for direct neighbors. Check references against the original. Cite IDs as [T1] or [A1, S1] in the paper.
 
+## Leave a reproducible calculation
+
+Before submitting a central result, pin one final guide with `pt asset`. Identify the claim, environment, seeds, working directory, ordered commands, expected values and tolerances. Label pilot instructions by scope. A filename such as `README.md` does not identify the final recipe.
+
+Add the applicable links with `pt add run links links.json`. In this example, external run T1 produced table A3. T2 compared that table with a saved result. Guide A4 covers claim C1.
+
+```json
+[
+  {"from":"C1","relation":"replay:guide","to":"A4","note":"Final analysis. The pilot used different filters."},
+  {"from":"T1","relation":"replay:external","to":"A2","note":"Manifest of restricted survey inputs."},
+  {"from":"A3","relation":"replay:generated-by","to":"T1","note":"Table saved outside the recorder."},
+  {"from":"T2","relation":"replay:compares","to":"A3","note":"Compared row counts only."}
+]
+```
+
+- Link a claim or test to its guide. Choose one guide per ID. Register a revised finding and guide under fresh IDs.
+- Link a test to an external source or a pinned manifest of required files. Give exact versions, access conditions, locators, file sizes and SHA-256 digests. Record both original and transformed bytes when they differ. Keep restricted data private. Use `pt omit` to explain missing inputs or fingerprints.
+- Link a derived file to its generating test. The recorder already connects captured stdout. For an external calculation, record a separate observed test with its command, code and inputs.
+- Link a comparison to each saved output it checks. Include those artifacts in the test evidence. Links never stage inputs.
+
 ## Deliver or continue
 
 `pt add run paper paper.json` accepts one document.
@@ -60,9 +80,13 @@ Use `pt show run C1` for direct neighbors. Check references against the original
 pt rights run "Specify actual reuse terms"
 pt omit run "Describe unavailable or deliberately excluded material"
 pt export run release-1
-pt verify release-1
+pt verify release-1 --trace C1
 pt bundle release-1 study.zip
 pt fork release-1 alternative "Which assumption changes the result?"
 ```
+
+Use a real claim or test ID. For a programme use `pt verify dossier --trace A:T1`. The command verifies the whole pack before returning evidence in JSON. Paths start at the pack root. Read the guide and omissions. Verification checks the manifest file's digest. Check its entries and any source hashes against separately authorized originals.
+
+A null receipt means the recorder has no execution record. In a test trace, `citing_claims` lists files cited by claims that mention the test. They may include the guide or data manifest in older packs. Only artifact IDs in `receipt.inputs` were staged. Treat missing links as unknown. Verification neither fetches external data nor executes the recipe.
 
 A fork carries all previous evidence and pins the original manifest. It requires a new paper. Use fresh IDs, preserve parent files, add your own claims and compare the results. Only listed files are copied. The public release also includes history, source metadata, a localized copy of the reader, and a PDF unless --no-pdf was requested. Keep both workspaces if future work needs private originals.

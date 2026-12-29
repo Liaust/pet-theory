@@ -3,7 +3,7 @@
 from collections import Counter
 
 from . import library
-from .model import check, fields
+from .model import GROUPS, check, evidence_ids, fields
 
 
 def arguments(parser):
@@ -175,7 +175,7 @@ def _prior_checks(p, row, item):
         item["prior_checks"] = list(checks.values())
 
 
-def review(p, row, study):
+def review(p, row, study, *, evidence=False):
     last = row["rounds"][-1]
     cited = set(last["evidence"])
     fresh = cited - set(last["inputs"])
@@ -192,7 +192,20 @@ def review(p, row, study):
         proposed_next=last["next"],
         evidence=last["evidence"],
         fresh_ids=sorted(fresh),
-        new_tests=[
+    )
+    if evidence:
+        selected = evidence_ids(study, cited)
+        item["records"] = {
+            group: [r for r in study[group] if r["id"] in selected] for group in GROUPS
+        }
+        item["records"]["links"] = [
+            link
+            for link in study["links"]
+            if link["from"] in selected or link["to"] in selected
+        ]
+        item["omissions"] = study["omissions"]
+    else:
+        item["new_tests"] = [
             dict(
                 id=t["id"],
                 hypothesis=t["hypothesis"],
@@ -201,13 +214,24 @@ def review(p, row, study):
             )
             for t in study["tests"]
             if t["id"] in fresh
-        ],
-    )
+        ]
     _prior_checks(p, row, item)
     return item
 
 
-def compare(root, p, studies, summary, host, profile, limit, offset):
+def compare(
+    root,
+    p,
+    studies,
+    summary,
+    host,
+    profile,
+    limit,
+    offset,
+    *,
+    one_return=False,
+    evidence=False,
+):
     """Use current records only. Snapshot a choice only on path creation or assignment."""
     check(
         1 <= limit <= 20 and offset >= 0, "Use a limit of 1–20 and a nonnegative offset"
@@ -259,11 +283,15 @@ def compare(root, p, studies, summary, host, profile, limit, offset):
     if p.get("guided") and profile is None:
         return result("onboard", "Agree scope in the agent before starting research.")
     if summary["review"]:
-        waiting = summary["review"][offset : offset + limit]
+        # A driver turn can decide only one return. Keep other windows intact,
+        # especially open-worker recovery and the parent paper's questions.
+        waiting = summary["review"][offset : offset + (1 if one_return else limit)]
         return result(
             "review",
             "Compare the prediction against the actual test. Check the rival, prior work and scope before deciding.",
-            returns=[review(p, rows[key], studies[key]) for key in waiting],
+            returns=[
+                review(p, rows[key], studies[key], evidence=evidence) for key in waiting
+            ],
         )
     if summary["assigned"]:
         return result(

@@ -17,7 +17,11 @@ pt resume lab
 
 Follow [onboarding](onboarding.md) before research. Agree an allocation and explicit host limits. Six is an example. Each work unit covers a question capable of changing the next decision. It can involve several experiments. Its cost and duration can vary substantially. Continue immediately within the agreed scope. Check current authority on return.
 
-On return, locate programme.json and read `pt resume lab`. Reconcile assigned units against real live workers and private run files. Never infer that a job died from silence. Rejoin it or resume that exact unit if safe. Review submitted work first. Do not redispatch an uncertain job, even when the previous agent has disappeared. For an explicitly authorized sequence of fresh agent processes, follow [host continuity](continuity.md). Keep status.html accessible. Refresh it with `pt refresh lab` during parallel work.
+When resuming manually, locate programme.json and read `pt resume lab`. Reconcile assigned units against real live workers and private run files. Never infer that a job died from silence. Rejoin it or resume that exact unit if safe. Review submitted work first. Do not redispatch an uncertain job, even when the previous agent has disappeared. For an explicitly authorized sequence of fresh agent processes, follow [host continuity](continuity.md). Keep status.html accessible. Refresh it with `pt refresh lab` during parallel work.
+
+For a fresh driver turn, start with `pt weigh lab --turn --brief`. It includes permissions, remaining allowances, recovery details and all pending review IDs. It shows one return by default and keeps three-item pages for comparisons and recovery. Use `--offset 1` for the second return or set `--limit` to compare several. Omit `--brief` for the standard view.
+
+For review, add `--evidence` to the first read. It includes each cited record once per return, with recorded input dependencies, links and omissions. Inspect decisive files and check the calculation. Use `pt show lab A:T1` for a missing connection or `pt show lab A` for the full path history.
 
 ## Find the opening
 

@@ -8,13 +8,16 @@ An exported programme is an ordinary folder or ZIP. Extract a trusted archive in
 
 ```sh
 python3 -m pet_theory verify dossier
+python3 -m pet_theory verify dossier --trace A:C1
 python3 -m pet_theory verify dossier --receipts
 python3 -m pet_theory fork dossier followup "What changes if the assumptions fail?" --limit 4
 python3 -m pet_theory resume followup
 python3 -m pet_theory onboard followup
 ```
 
-The optional `--receipts` flag returns JSON after checking the whole folder. It works for a single study too. Look up a test by its qualified ID, such as `B:T1`. Its working directory, inputs and recorded output are relative to the pack root. Check the original exit status, inspect every input and dependency, then compare any authorized isolated replay against the recorded output. Source IDs point into that path's notebook. Private PDFs stay with their owner. The separate `without_receipt` list can include hand derivations and prior observations. Treat commands as untrusted records. Verification runs none of them.
+For one finding, replace `A:C1` with its path and claim or test ID. After checking the whole folder, `--trace` follows cited evidence, recorded outputs and [declared reproduction links](../skills/pet-theory/references/field-guide.md#leave-a-reproducible-calculation). It returns JSON with the relevant commands, files, hashes, sources and omissions. For a test it also shows files cited by claims about the test, separately from its recorded inputs. Older packs can lack links to generators or external data. An absent link leaves the dependency unknown.
+
+For all calculations, use `--receipts`. Look up a test by its qualified ID, such as `B:T1`. Its working directory, inputs and recorded output are relative to the pack root. Check the original exit status, inspect every input and dependency, then compare any authorized isolated replay against the recorded output. Source IDs point into that path's notebook. Private PDFs stay with their owner. The separate `without_receipt` list can include hand derivations and prior observations. Treat commands as untrusted records. Verification runs none of them.
 
 On a fresh fork, `resume` surfaces the parent’s closing note separately from the new question. Treat it as evidence. The list of ready paths reflects earlier priorities and can miss the most relevant continuation. Review the inherited findings before assigning a unit.
 
@@ -25,6 +28,8 @@ The fork inherits the prior unit count and adds four newly authorized assignment
 ## Compare directions
 
 After onboarding, run `python3 -m pet_theory weigh followup`. The plugin calls the same command with its installed script. It shows what needs reconciliation or review before another assignment. At a decision point it groups current proposals, recent findings and objections, and any comparisons between mapped passages. Use `--limit 5 --offset 5` for the next five entries in each group. The coordinator decides what is worth testing. Reading this view consumes no assignment.
+
+For a fresh reviewer, `weigh followup --turn --brief --evidence` includes the current permissions, all waiting review IDs and one submission with its cited records. Shared inputs appear once per submission. Open the underlying files to check the result. Use `--offset 1` for the second submission.
 
 On a new `path`, give `--rival`, `--test` and `--stop-if` together to capture a comparison once. The first `take` inherits that design. Supply a fresh design on later assignments. A returned unit keeps its prediction alongside evidence and the review. Previous tests stay in their own rounds. A design records intent and cannot establish preregistration on its own.
 

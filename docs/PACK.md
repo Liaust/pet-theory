@@ -13,6 +13,8 @@ Start with [the example manifest](../site/study/research-pack.json). Treat every
 3. Check provenance. Compare the manifest digest with one obtained from a trusted copy. Check files against `SHA256SUMS`. A modified pack can carry new checksums. A match alone offers no proof of authorship, scientific quality or safe code.
 4. Inspect the analysis, dependencies and raw output. If safe, reproduce in a fresh isolated copy. Report any difference before changing the method. Carry forward the old question and digest, give new evidence fresh IDs and compare answers.
 
+From a trusted checkout, `python3 -m pet_theory verify PACK --trace C1` checks the unpacked folder and returns a claim's evidence as JSON. Use a test ID such as `T1` for one calculation. The optional [reproduction links](../skills/pet-theory/references/field-guide.md#leave-a-reproducible-calculation) identify a guide, an external input, a generator or a comparison. The verifier follows these declarations without executing code or fetching data. Check the commands yourself. A successful comparison of saved files tells you little about how they were generated.
+
 ## Files
 
 | Path | Contents |
