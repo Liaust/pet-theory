@@ -1,6 +1,6 @@
 # Set up Pet Theory
 
-Choose [terminal setup](#terminal-setup) in one research folder or install the plugin once in [Codex CLI](#codex-cli) or [Claude Code](#claude-code). Both routes use the same skill. Choose one method per host to avoid duplicate skills.
+Choose [terminal setup](#terminal-setup) in one research folder or install the plugin once in [Codex CLI](#codex-cli) or [Claude Code](#claude-code). Both routes use the same skill. Choose one method per host to avoid duplicate skills. Use a dedicated research folder outside the software checkout and the plugin cache. A local install in your home directory itself would affect other projects.
 
 You'll need Python 3.11 or later on Linux, macOS or WSL. The plugin commands also need Git and a host that allows third-party marketplaces. Pet Theory uses your agent's model and tools. It requires no separate API key or background service.
 
@@ -19,7 +19,7 @@ For a Python-only installation from a reviewed checkout, run `python3 -IB /path/
 3. Use **Sources** to set a private PDF allowance or ask for an institutional reminder. **Reading** covers optional claim mapping and a LaTeX preprint. Review the token estimate before deeper mapping. **Work** sets the budget and autonomy. **Reasoning** sets model and effort requests by role, subject to your host. **Lab habits** can send a favorite theory to Reviewer 2 or invite a detour down a rabbit hole. [See the tradeoffs](skills/pet-theory/references/onboarding.md).
 4. Open this same folder in your agent. Select `$pet-theory` in Codex or `/pet-theory` in Claude Code. Try “Pick up my lab. What would you test first?” To revise the plan, try “Switch to Forced Novelty, ask me about university access when needed and prepare a preprint if warranted.”
 
-No topic yet? Your choices are suggestions until you confirm them with a topic. `.pet-theory/setup.json` holds the pending form or a pointer to your lab. The approved profile lives at `lab/private/onboarding.json` by default. Keep the whole project private and share only a reviewed export. A fork needs new permissions. To resume, open the same folder and invoke the skill. Repeating setup shows existing state. For upgrades see [project installation](#install-in-one-project).
+No topic yet? Your choices stay pending until you confirm them with a topic. You can revise them in conversation first. For upgrades see [project installation](#install-in-one-project).
 
 ## Codex CLI
 
@@ -51,7 +51,13 @@ You can invoke the skill on its own. Your agent should ask what you're curious a
 
 The agent checks local tools and [proposes a first pass](skills/pet-theory/references/onboarding.md). Decide what it can access, whether it can run code or use other agents, and how far it should go. Keep sign-ins in your own browser. Review the [reading estimate](skills/pet-theory/references/library.md) before approving detailed claim mapping. A [foreground run](skills/pet-theory/references/continuity.md) needs separate permission.
 
-Keep research outside the software checkout and plugin cache. The plugin caches the public repository. Its example studies stay there. A new project starts empty and uses none of that data. To resume, reopen your research folder and invoke the same skill.
+The plugin's examples stay in the software cache. A new project starts empty. If you chose to approve each assignment, your agent saves the proposed test first. You can return to it later without spending an assignment.
+
+## Resume or revise your lab
+
+Open the same research folder and invoke the skill. Try “What test is waiting for me?” or “Turn off downloads and keep my other settings.” A change of settings keeps your work and the number of assignments already used. If setup finds earlier work without a project pointer, tell the agent which folder to resume. Verify and fork a received pack separately. A fork needs fresh permissions.
+
+For either setup route, `.pet-theory/setup.json` holds the pending form or points to your lab. Your approved profile lives in `lab/private/onboarding.json` by default. Keep the project private and share only a reviewed export.
 
 ## Install in one project
 

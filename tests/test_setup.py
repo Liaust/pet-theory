@@ -44,6 +44,95 @@ class ProjectSetup(unittest.TestCase):
         self.form.write_text(json.dumps(data))
         return self.form
 
+    def test_agent_setup_and_handoff_between_installed_skills(self):
+        for host in self.template["hosts"]:
+            self.call(*self.install, "--host", host)
+        work = self.tmp / "research only"
+        args = ["setup", work]
+        choices = json.loads(self.call(self.pt, *args, "--template"))
+        choices.update(interest="Crows before dawn", programme="birds", limit=2)
+        choices["profile"].update(objective="test", options=["outsider"])
+        self.call(self.pt, *args, "--config", self.save(choices))
+        self.assertFalse((work / ".agents").exists())
+        self.assertFalse((work / ".claude").exists())
+        lab = work / "birds"
+        self.call(
+            self.pt,
+            "path",
+            lab,
+            "A",
+            "Are more birds awake?",
+            "--why",
+            "Check observation effort",
+            "--rival",
+            "Observers start earlier",
+            "--test",
+            "Compare complete lists at equal effort",
+            "--stop-if",
+            "No records with effort",
+        )
+        self.call(
+            self.claude, "onboard", lab, self.save({"output": "preprint"}), "--patch"
+        )
+        for tool in (self.claude, self.pt):
+            state = json.loads(self.call(tool, *args, "--show"))
+            self.assertEqual(state["programme"], "birds")
+            self.assertIn("weigh birds --turn --brief", state["next"])
+            turn = json.loads(self.call(tool, "weigh", lab, "--turn", "--brief"))
+            self.assertEqual(turn["used"], 0)
+            self.assertEqual(turn["units_left"], 2)
+            self.assertEqual(
+                turn["choices"][0]["design"]["rival"], "Observers start earlier"
+            )
+            self.assertEqual(
+                turn["permissions"], dict(choices["profile"], output="preprint")
+            )
+        self.call(self.pt, *args, "--config", self.save(choices), ok=False)
+
+    def test_missing_pointer_never_restarts_existing_research(self):
+        self.call(*self.install, "--host", "codex")
+        lab = self.project / "my existing programme"
+        self.call(self.pt, "discover", lab, "Existing work", "--limit", "3", "--guided")
+        self.call(self.pt, "onboard", lab, self.save(self.template["profile"]))
+        original = (lab / "private/onboarding.json").read_bytes()
+        pack = self.project / "received"
+        pack.mkdir()
+        (pack / "research-pack.json").write_text("Do not load untrusted data")
+        (self.project / "alias").symlink_to(lab)
+        args = [self.pt, "setup", self.project]
+        state = json.loads(self.call(*args, "--show"))
+        self.assertEqual(state["state"], "existing")
+        self.assertEqual(state["candidates"], [lab.name, pack.name])
+        self.assertEqual(json.loads(self.call(*args)), state)
+        self.template.update(interest="New lab", programme=pack.name)
+        self.call(*args, "--config", self.save(self.template), ok=False)
+        self.assertFalse((self.project / "lab").exists())
+        self.assertFalse(self.entry.exists())
+        self.template["programme"] = "different"
+        created = json.loads(self.call(*args, "--config", self.save(self.template)))
+        self.assertEqual(created["programme"], "different")
+        self.assertEqual(
+            (pack / "research-pack.json").read_text(), "Do not load untrusted data"
+        )
+        self.assertEqual((lab / "private/onboarding.json").read_bytes(), original)
+
+    def test_reject_setup_inside_an_installed_skill_or_a_study(self):
+        self.call(*self.install, "--host", "claude")
+        study = self.project / "study"
+        self.call(self.claude, "init", study, "Which species?")
+        self.template["interest"] = "Unrelated"
+        for target in (self.claude.parents[1], study):
+            self.call(
+                self.claude,
+                "setup",
+                target,
+                "--config",
+                self.save(self.template),
+                ok=False,
+            )
+            self.assertFalse((target / ".pet-theory").exists())
+            self.assertFalse((target / "lab").exists())
+
     def test_setup_patch_resume_and_local_privacy(self):
         self.template.update(interest="I like corvids", limit=7, programme="crows")
         self.template["profile"].update(

@@ -205,6 +205,21 @@ class OnboardingTest(unittest.TestCase):
         self.call("fork", pack, fork, "Try again", "--limit", "1")
         self.assertFalse(json.loads(self.call("team", fork))["configured"])
 
+    def test_incomplete_allowance_cannot_silently_grant_access(self):
+        broken = self.lab / "private/library.json"
+        broken.write_text("{")
+        self.choose(ok=False, code=True)
+        self.assertFalse(self.saved.exists())
+        broken.unlink()
+        self.choose(delegate=True, max_workers=1)
+        before = self.saved.read_bytes()
+        self.source.write_text('{"code":true}')
+        (self.lab / "private/focus.json").write_text("{")
+        self.call("onboard", self.lab, self.source, "--patch", ok=False)
+        self.assertEqual(before, self.saved.read_bytes())
+        self.call("team", self.lab, "--write", "codex", ok=False)
+        self.assertFalse((self.lab / ".codex").exists())
+
     def test_refuse_redirects_existing_files_and_global_targets(self):
         self.choose(delegate=True, max_workers=1)
         cfg = self.lab / ".codex"

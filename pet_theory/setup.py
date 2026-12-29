@@ -10,6 +10,8 @@ from . import onboarding, programme
 from .model import check, dump, read, text
 from .workspace import atomic
 
+RECORDS = ("programme.json", "research.json", "research-pack.json")
+
 
 def arguments(parser):
     source = parser.add_mutually_exclusive_group()
@@ -77,13 +79,38 @@ def validate(form):
     return dict(form, profile=onboarding.validate(form["profile"]))
 
 
-def location(project):
-    folder = project / ".pet-theory"
-    entry = folder / "setup.json"
+def project_directory(project):
+    """Keep local installs and research out of the user's home root and the skill."""
     check(
         not project.is_symlink() and (not project.exists() or project.is_dir()),
         "Choose a project directory",
     )
+    target = project.resolve()
+    runtime = Path(__file__).resolve().parents[1]
+    software = (
+        runtime.parents[1] if runtime.parts[-2:] == ("scripts", "runtime") else runtime
+    )
+    check(
+        target != Path.home().resolve() and not target.is_relative_to(software),
+        "Choose a separate research folder outside the Pet Theory software. "
+        "Using your home directory would install skills globally.",
+    )
+    check(
+        not (project / "SHA256SUMS").exists()
+        and not (project / "research-pack.json").exists()
+        and not any(
+            (parent / "SHA256SUMS").is_file()
+            and any((parent / marker).is_file() for marker in RECORDS)
+            for parent in target.parents
+        ),
+        "Use a separate project directory outside the release. Verify and fork a pack first.",
+    )
+
+
+def location(project):
+    project_directory(project)
+    folder = project / ".pet-theory"
+    entry = folder / "setup.json"
     check(
         not folder.is_symlink()
         and (not folder.exists() or folder.is_dir())
@@ -92,9 +119,9 @@ def location(project):
         "Invalid project setup path",
     )
     check(
-        not (project / "SHA256SUMS").exists()
-        and not (project / "programme.json").exists(),
-        "Use a separate project directory outside a pack or working programme",
+        not (project / "programme.json").exists()
+        and not (project / "research.json").exists(),
+        "Use a separate project directory outside a study or working programme",
     )
     return entry
 
@@ -102,6 +129,24 @@ def location(project):
 def inspect(project):
     entry = location(project)
     if not entry.exists():
+        # A standalone programme or fork has no project pointer. Never infer trust
+        # or choose between labs from their names or modification times.
+        children = project.iterdir() if project.exists() else ()
+        candidates = sorted(
+            child.name
+            for child in children
+            if not child.is_symlink()
+            and child.is_dir()
+            and any((child / record).is_file() for record in RECORDS)
+        )
+        if candidates:
+            return dict(
+                state="existing",
+                candidates=candidates,
+                next="Check the intended folder. Resume a working study or programme, "
+                "or verify and fork a pack. For new research use a separate folder "
+                "or supply --config with an unused programme name.",
+            )
         return dict(
             state="new",
             next="Ask for a broad interest, a precise question or a pack to continue.",
@@ -129,7 +174,8 @@ def inspect(project):
         programme=folder.name,
         interest=record["interest"],
         status=record["status"],
-        next="Use resume and weigh --turn on this programme. Review current permissions before work.",
+        next=f"Use pt weigh {folder.name} --turn --brief to check permissions and "
+        f"the next decision. For recovery use pt resume {folder.name}.",
     )
 
 
@@ -199,9 +245,8 @@ def command(args, project, installer=None):
     else:
         from .wizard import collect
 
-        if inspect(project)["state"] != "new":
-            result = inspect(project)
-        else:
+        result = inspect(project)
+        if result["state"] == "new":
             form = collect(defaults(), installed=installer is None)
             result = configure(project, form, installer=installer)
             print("\nPet Theory is ready in", project.resolve())

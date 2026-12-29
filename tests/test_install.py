@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -62,3 +63,42 @@ class Installation(unittest.TestCase):
             )
             self.assertNotEqual(run.returncode, 0)
             self.assertFalse((target / "skills").exists())
+
+    def test_project_install_avoids_global_settings_and_release_packs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            shared = Path(tmp) / "shared"
+            pack = Path(tmp) / "pack"
+            pack.mkdir()
+            (pack / "SHA256SUMS").write_text("preserve")
+            (pack / "programme.json").write_text("{}")
+            for host, project in (
+                ("codex", pack / "paths" / "new"),
+                ("codex", home),
+                ("claude", home),
+                ("claude", shared),
+                ("codex", pack),
+            ):
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        "-IB",
+                        ROOT / "install.py",
+                        "--host",
+                        host,
+                        "--project",
+                        project,
+                    ],
+                    env={
+                        **os.environ,
+                        "HOME": str(home),
+                        "CLAUDE_CONFIG_DIR": str(shared / ".claude"),
+                    },
+                    capture_output=True,
+                )
+                self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(home.exists())
+            self.assertFalse(shared.exists())
+            self.assertEqual(
+                {p.name for p in pack.iterdir()}, {"SHA256SUMS", "programme.json"}
+            )

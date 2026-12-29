@@ -1116,10 +1116,12 @@ def command(args, root, locked):
                     )
                     onboarding.command(args, root)
                     if a == "onboard":
+                        before = (p.get("guided"), p["next"])
                         p["guided"] = True
                         if p["status"] == "active":
                             p["next"] = summary(p, studies)["next"]
-                        save(root, p)
+                        if before != (p["guided"], p["next"]):
+                            save(root, p)
             else:
                 onboarding.command(args, root)
             return

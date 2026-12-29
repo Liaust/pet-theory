@@ -319,6 +319,7 @@ def write_roles(root, host, roles):
 
 
 def command(args, root):
+    from . import library
     from .evidence import allowance
 
     programme = read(root / "programme.json")
@@ -343,8 +344,7 @@ def command(args, root):
             changes = read(args.file)
             check(isinstance(changes, dict) and changes, "Supply nonempty choices")
             choices = validate({**current, **changes} if args.patch else changes)
-            store(root, programme["id"], choices)
-            result.update(configured=True, current=load(root))
+            result.update(configured=True, current=choices)
         result.update(
             questions=QUESTIONS,
             objectives=OBJECTIVES,
@@ -386,11 +386,16 @@ def command(args, root):
             fallback="Use only available, authorized settings. Report actual model and effort or unknown. Work sequentially when necessary and label self-review.",
             limits="The host controls spend, time, tokens and concurrency. Respect the stricter limits. No workers launched.",
         )
-        if args.write:
-            check(profile["delegate"], "Record delegation permission first")
-            result["created"] = write_roles(root, args.write, roles)
     result["instructions"] = instructions(result["current"])
     result["allowance"] = (
         allowance(root, result["current"]) if result["current"] else None
     )
+    # Validate inputs used by the report and programme save before any grant.
+    if args.action == "onboard" and args.file:
+        library.load(root)
+        store(root, programme["id"], result["current"])
+        result["current"] = load(root)
+    elif args.action == "team" and args.write:
+        check(profile["delegate"], "Record delegation permission first")
+        result["created"] = write_roles(root, args.write, roles)
     print(dump(result), end="")

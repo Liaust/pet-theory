@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -25,14 +26,20 @@ def destination(project, host):
         target /= part
         if target.is_symlink() or (target.exists() and not target.is_dir()):
             raise SystemExit(f"Refusing an unsafe install path at {target}")
+    config = os.getenv("CODEX_HOME" if host == "codex" else "CLAUDE_CONFIG_DIR")
+    if config and target.is_relative_to(Path(config).resolve()):
+        raise SystemExit("Install in a project outside your global agent settings.")
     return target / "pet-theory"
 
 
 def install(project, hosts, *, quiet=True):
+    from pet_theory import setup
+
     if sys.version_info < (3, 11) or sys.platform == "win32":
         raise SystemExit("Use Python 3.11+ on Linux, macOS or WSL.")
-    project.mkdir(exist_ok=True, parents=True)
+    setup.project_directory(project)
     destinations = [destination(project, host) for host in hosts]
+    project.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=project) as tmp:
         stage = Path(tmp) / "pet-theory"
         shutil.copytree(
@@ -80,7 +87,7 @@ def install(project, hosts, *, quiet=True):
                 copy.rename(skill)
     if not quiet:
         print(
-            f"Ready at {destinations[0]}. Open SKILL.md or start a fresh agent session in {project}."
+            f"Ready at {destinations[0]}. Open SKILL.md or start a fresh agent session in {project.resolve()}."
         )
 
 
@@ -105,10 +112,6 @@ if __name__ == "__main__":
         or args.confirm
     ):
         cli.error("--host installs only. For setup choose the host inside the form.")
-    if not (args.show or args.template) and args.project.resolve() == ROOT:
-        cli.error(
-            "Choose a research project outside the Pet Theory source checkout with --project"
-        )
     try:
         if args.host:
             install(args.project, [args.host], quiet=False)
