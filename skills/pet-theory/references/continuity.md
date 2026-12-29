@@ -31,7 +31,7 @@ The CLI refuses a programme restart, permission changes or a release during a ho
 
 ## Optional controls for one launch
 
-Set either option before the programme name. For example, with explicit approval for two turns and a trusted synchronous local host:
+Set these options before the programme name. This example assumes explicit approval for two turns and a trusted synchronous local host.
 
 ```sh
 pt drive --turns 2 --recover-submissions --token-budget 50000 \
@@ -41,13 +41,13 @@ pt drive --turns 2 --recover-submissions --token-budget 50000 \
 
 **Token budget.** The driver counts uncached input plus output from the host's final usage report. It records cache reads separately in the private receipt. During a metered turn, `driver.tokens_before` shows the allowance at launch. A turn can exceed that amount. The final receipt and `pt resume` show any excess in `tokens_over`. If the total reaches the threshold, the driver starts no further process. Missing, invalid or ambiguous usage stops a metered launch even after a successful submission. Cached tokens, tools and other services can still cost money.
 
-**Continue an existing allocation.** After a stop, inspect `pt resume lab`. Check the latest `driver.turn`, `turns_left`, and for metered runs `tokens_left`. Resolve uncertain work first. If still authorized, repeat your original command replacing `--turns N` with `--resume TURN_ID`. Omit both token flags. The remaining balance and minimum for new work carry over. A waiting submission goes to review first.
+**Continue an existing allocation.** After a stop, inspect `pt resume lab`. Check the latest `driver.turn`, `turns_left`, and for metered runs `tokens_left`. Resolve uncertain work first. If still authorized, repeat your original command replacing `--turns N` with `--resume TURN_ID`. Omit all token flags. The remaining balance and both minimums carry over. A waiting submission goes to review first.
 
 Use the same working directory, programme location, host arguments, scope, recovery setting and profile. Check the actual host, environment and permissions yourself. The driver compares invocation details, programme state and both local receipts. It cannot detect changes inside an executable or a full rollback of local files. A newer turn, edited programme, old receipt without this information or unknown metered balance prevents reuse. A fresh `--turns` starts a new allocation and needs separate authority.
 
 Use Codex `--json` with a single final `turn.completed` or [Claude Code](https://code.claude.com/docs/en/headless) `-p --output-format json` with a single final `result`. For [Claude usage](https://platform.claude.com/docs/en/agent-sdk/cost-tracking), cache writes count as new input. Keep host diagnostics on stderr. Only complete JSON events on individual lines up to 8 MiB are supported. The driver trusts the host's counters.
 
-**Leave room for review.** With a token budget, add `--min-work-tokens N` to skip new work when fewer than N tokens remain. Estimate N from the cost of a test and its review in this project. A pending review can still start below N while turns and a positive budget remain. This checks the balance between processes. A single expensive test can still leave a submission awaiting review.
+**Leave room for review.** With a token budget, add `--min-work-tokens N` to skip new assignments below N tokens. Estimate N from the cost of a test and its review in this project. Set `--min-review-tokens M` separately to leave a submission pending when fewer than M tokens remain. Without that option a review can start with any positive balance. For example, if previous reviews took about 55,000 tokens, a minimum of 60,000 would defer a review with 36,000 remaining. A minimum is a check before launch. A single process can still exceed the balance.
 
 **Recover a submission.** By default a failed host stops the driver for inspection. With `--recover-submissions` a surviving driver can accept a nonzero exit after the worker saved one complete submission and its local process group exited. The driver retains the exit code and records reconciliation. If a turn and budget remain, the next process reviews that same unit. Recovery never repeats the assignment or grants extra turns.
 

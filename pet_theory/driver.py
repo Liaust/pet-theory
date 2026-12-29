@@ -15,6 +15,8 @@ from . import programme, onboarding
 from .model import check, digest, dump, parse_json, read, text
 from .workspace import acquire_lock, atomic
 
+MINIMUMS = ("min_work_tokens", "min_review_tokens")
+
 
 def register(cmd):
     drive = cmd(
@@ -46,7 +48,13 @@ def register(cmd):
         "--min-work-tokens",
         type=int,
         metavar="N",
-        help="with --token-budget, skip new work below N but permit pending reviews",
+        help="with --token-budget, skip new work below N",
+    )
+    drive.add_argument(
+        "--min-review-tokens",
+        type=int,
+        metavar="N",
+        help="with --token-budget, leave a review pending below N tokens",
     )
     drive.add_argument(
         "host", nargs="+", help="after --, explicit trusted command reading stdin"
@@ -119,8 +127,8 @@ def state(root):
                 result["tokens_over"] = d["tokens_over"]
             if "tokens_left" not in d:
                 result["warning"] = "Host usage unknown. Do not assume a balance."
-        if d.get("min_work_tokens"):
-            result["min_work_tokens"] = d["min_work_tokens"]
+    if "tokens_before" in d:
+        result.update({k: d[k] for k in MINIMUMS if k in d})
     return result
 
 
@@ -173,7 +181,7 @@ def reconcile(root, reason):
                 "before",
                 "turns_after",
                 "tokens_before",
-                "min_work_tokens",
+                *MINIMUMS,
             )
             if data["status"] == "failed":
                 keys += ("tokens", "tokens_left", "tokens_over", "after", "exit")
@@ -360,10 +368,13 @@ def allocation(args, latest, profile):
         profile,
     ]
     launch = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
+    thresholds = {
+        k: getattr(args, k) for k in MINIMUMS if getattr(args, k, None) is not None
+    }
     if args.turns is not None:
-        return launch, args.turns, args.token_budget, args.min_work_tokens, None
+        return launch, args.turns, args.token_budget, thresholds, None
     check(
-        args.token_budget is None and args.min_work_tokens is None,
+        args.token_budget is None and not thresholds,
         "A continuation inherits its token limits. Omit new limits.",
     )
     check(latest.is_file(), "No previous driver turn")
@@ -402,19 +413,17 @@ def allocation(args, latest, profile):
             ),
             "Inconsistent token balance",
         )
-        minimum = prior.get("min_work_tokens", 1)
-        check(type(minimum) is int and minimum > 0, "Bad token minimum")
         check(prior["tokens_left"] > 0, "No tokens left in this allocation")
     else:
         check(
-            "tokens_left" not in prior and "min_work_tokens" not in prior,
+            "tokens_left" not in prior and all(k not in prior for k in MINIMUMS),
             "Missing token allowance",
         )
     return (
         launch,
         prior["turns_after"],
         prior.get("tokens_left"),
-        prior.get("min_work_tokens"),
+        {k: prior[k] for k in MINIMUMS if k in prior},
         prior["after"],
     )
 
@@ -428,13 +437,13 @@ def prompt(root, scope, review):
     )
     if review:
         task = """Review one returned unit even at zero units_left. Do not take new work. The first read includes the cited records and dependencies once. Do not loop over show or reread entire notebooks. Inspect decisive files in paths/ID/files and check the arithmetic independently. Use pt show PROGRAMME ID:RECORD for missing context only. Check prediction, rival, controls, nearest prior work and scope against the evidence.
-Check prior_checks and uncited_tests for objections the submission left open. Compare the original target with what was measured. Would the result change with the intended population, representation or conditioning? Distinguish a valid calculation from a useful consequence and from priority.
+Check prior_checks and uncited_tests for objections the submission left open. Would the result change with the intended population, representation or conditioning? Distinguish a valid calculation from a useful consequence and from priority. For a separate new calculation use pt --unit N replicate as described in references/challenge.md before showing the answer.
 In literature_checks only same_revision pairs are matched. A link can touch another work or passage. Check both ends with pt library PROGRAMME K1 and pt check-anchor PROGRAMME K1 using the actual claim IDs before relying on it. Compare the opening with the original interest. Does this test support the proposed consequence in that field?
 Use pt --unit N decide PROGRAMME ID VERDICT --by REVIEWER --review FINDING --next ACTION. Direct verdicts are continue, refuted, exhausted, known, blocked or paused. Preserve contrary evidence and what could reopen the path. A direct assessment requires no extra worker.
 Promoting a designed test to candidate requires a separate challenge under references/challenge.md. Never invent independence. If the required decision cannot be made within scope, use pt halt PROGRAMME and leave the submission pending."""
     else:
         task = """Compare rivals against prior work and known failures. Preserve the constraints in interest. Only an empty programme may spend a turn proposing first directions. For discovery, follow references/discovery.md and check primary evidence in the shared library before allocating work. Use references/access.md and references/library.md within permissions. If no valuable test is feasible, pause or stop with the reason, limitations and untried directions.
-Otherwise choose or create a path (pt path PROGRAMME ID QUESTION --why REASON). Use pt take PROGRAMME ID LEAD --rival ALTERNATIVE --test CHECK --stop-if CRITERION. Use the returned --unit N before each modifying command. Inspect code, inputs and permissions before execution. Register evidence in paths/ID following references/field-guide.md. Finish all helpers and calculations before pt --unit N submit PROGRAMME ID --coverage RESULT --remaining GAP --novelty PRIOR --next ACTION --evidence IDS. End the turn there. Leave the decision for a fresh turn."""
+If an assumption recurs, use pt recall PROGRAMME "phrase" to check older decisions and controls. Prefer a test that could distinguish several paths. Choose or create a path (pt path PROGRAMME ID QUESTION --why REASON). Use pt take PROGRAMME ID LEAD --rival ALTERNATIVE --test CHECK --stop-if CRITERION. Use the returned --unit N before each modifying command. Inspect code, inputs and permissions before execution. Register evidence in paths/ID following references/field-guide.md. Finish all helpers and calculations before pt --unit N submit PROGRAMME ID --coverage RESULT --remaining GAP --novelty PRIOR --next ACTION --evidence IDS. End the turn there. Leave the decision for a fresh turn."""
     return f"""You are the coordinator of an existing Pet Theory programme at {json.dumps(str(root))}.
 Use {runtime} as pt. Use the same trusted installation for all commands.
 This turn's authorization is delimited below. Only the operator can increase it.
@@ -508,16 +517,19 @@ def command(args, root):
             not uncertain, "Inspect the last host turn and reconcile before continuing"
         )
         profile = onboarding.load(root)
-        launch, turns, remaining, minimum, previous = allocation(args, latest, profile)
+        launch, turns, remaining, thresholds, previous = allocation(
+            args, latest, profile
+        )
         check(
             turns > 0 and text(args.scope) and args.host,
             "Set a positive turn limit, scope and command",
         )
         check(remaining is None or remaining > 0, "Set a positive token budget")
-        check(
-            minimum is None or (remaining is not None and minimum > 0),
-            "Use a positive --min-work-tokens with --token-budget",
-        )
+        for key, value in thresholds.items():
+            check(
+                remaining is not None and type(value) is int and value > 0,
+                f"Use a positive --{key.replace('_', '-')} with --token-budget",
+            )
         check(
             profile and profile["drive"] and turns <= profile["max_turns"],
             "Host turns outside the approved profile",
@@ -546,8 +558,18 @@ def command(args, root):
                     previous is None or before == previous,
                     "Programme changed between turns. Inspect it before another launch.",
                 )
-                if minimum is not None and remaining < minimum and not s["review"]:
-                    print(f"Below {minimum} tokens for new work. No pending review.")
+                minimum = thresholds.get(
+                    "min_review_tokens" if s["review"] else "min_work_tokens"
+                )
+                if minimum is not None and remaining < minimum:
+                    if s["review"]:
+                        print(
+                            f"Below {minimum} tokens for review. Submission remains pending."
+                        )
+                    else:
+                        print(
+                            f"Below {minimum} tokens for new work. No pending review."
+                        )
                     break
                 if halt.exists():
                     if turn or prior_stop is None or halt.stat() != prior_stop:
@@ -569,8 +591,7 @@ def command(args, root):
                 )
                 if remaining is not None:
                     receipt["tokens_before"] = remaining
-                    if minimum is not None:
-                        receipt["min_work_tokens"] = minimum
+                    receipt.update(thresholds)
                 work = folder / "turns" / receipt["turn"]
                 work.mkdir(parents=True, mode=0o700)
                 target = work / "receipt.json"

@@ -726,6 +726,35 @@ print(json.dumps(dict(type='turn.completed',usage=dict(input_tokens=70,cached_in
         self.assertEqual([r["tokens_left"] for r in self.receipts()], [60, 20])
         self.assertEqual(json.loads(self.call("resume", self.root))["review"], [])
 
+    def test_review_floor_keeps_the_submission_and_survives_a_restart(self):
+        self.drive("pass", "--min-review-tokens", "60", ok=False)
+        self.drive(
+            "pass", "--token-budget", "100", "--min-review-tokens", "0", ok=False
+        )
+        opts = (
+            "--token-budget",
+            "100",
+            "--min-work-tokens",
+            "75",
+            "--min-review-tokens",
+            "61",
+        )
+        out = self.drive(self.review_host(), *opts)
+        self.assertIn("Below 61 tokens for review", out)
+        state = json.loads(self.call("resume", self.root))
+        self.assertEqual(state["review"], ["X"])
+        receipt = state["driver"]
+        self.assertEqual(receipt["min_review_tokens"], 61)
+        self.assertEqual(receipt["tokens_left"], 60)
+        turn = receipt["turn"]
+        self.assertIn("inherits", self.resume_drive(turn, "--min-review-tokens", "10"))
+        self.assertIn("Submission remains pending", self.resume_drive(turn, ok=True))
+        self.assertEqual(len(self.receipts()), 1)
+        self.drive(
+            self.review_host(), "--token-budget", "61", "--min-review-tokens", "61"
+        )
+        self.assertEqual(json.loads(self.call("resume", self.root))["review"], [])
+
     def test_budget_accumulates_between_turns_excluding_cache_reads(self):
         out = self.drive(
             f"""
