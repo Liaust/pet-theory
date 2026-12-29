@@ -4,9 +4,9 @@
 
 **Science belongs to everyone. Including you.**
 
-“I like the night sky” is a complete brief. Pet Theory helps your AI agent find an open question, pursue competing ideas, look for earlier work and try to break its own results. A person without a research agenda can take part in the search for an original contribution.
+Pet Theory is an open-source research lab for your AI agent. “I like the night sky” is a complete brief. You can also bring a problem you’ve worked on for years and [set the constraints](#what-makes-a-direction-worth-pursuing) before you know which approach to try.
 
-Follow the investigation in a local path map. Take home the evidence, code, tests, objections and the next question. Some investigations earn a paper. Others end with a useful account of what failed and what remains open.
+Your agent can search the literature for an open question, test competing ideas and ask another investigator to challenge the result. Follow the work on a local map. A research pack keeps the evidence and code alongside the objections, dead ends and next question.
 
 [Set up your agent](SETUP.md) · [Explore a field](docs/PROGRAMMES.md) · [Read a paper](site/study/paper.pdf) · [Take the study](https://raw.githubusercontent.com/Liaust/pet-theory/main/site/study.zip)
 
@@ -18,13 +18,13 @@ Have Node, npm, Git and Python 3.11+? Run the [terminal installer](SETUP.md#term
 npx github:Liaust/pet-theory
 ```
 
-Choose Codex, Claude Code or both. Bring a curiosity or leave it blank. Reviewer 2 will show you the settings before anything is saved. Your agent can change them later. No research runs during installation.
+Choose Codex, Claude Code or both. Enter an interest or a precise question, or leave the topic blank. Reviewer 2 will show you the settings before anything is saved. Your agent can change them later. No research runs during installation.
 
 Try **Forced Novelty** to keep looking past familiar answers. The agent has to design a test, face a skeptic, compare the closest work and get an independent recheck before reporting a candidate. If the search runs out of room, take home the paths that failed and what remains worth trying. No guarantee of priority.
 
 ## Start in your agent
 
-Install the plugin for [Codex](SETUP.md#codex-cli) or [Claude Code](SETUP.md#claude-code). Open an empty folder in your agent and select Pet Theory. It will ask what you're curious about. You can also give it a pack to continue. The whole conversation happens there, including setup and decisions about cost and access.
+Install the plugin for [Codex](SETUP.md#codex-cli) or [Claude Code](SETUP.md#claude-code). Open an empty folder in your agent and select Pet Theory. Tell it what interests you, describe the test you need or give it a pack to continue. The whole conversation happens there, including setup and decisions about cost and access.
 
 In Codex CLI, run these two commands in your terminal.
 
@@ -71,7 +71,15 @@ Want to check a finding? Ask your agent to trace a claim in the pack. It can sho
 
 ## What makes a direction worth pursuing?
 
-The agent looks for the strongest existing answer and a competing explanation. It chooses the smallest credible test where the two disagree and records what would change its mind. After the result, it can redirect, ask for a different check or stop with a precise limit. The [discovery guide](skills/pet-theory/references/discovery.md) explains how to work from competing predictions, failed attempts and unresolved objections.
+Imagine you model how dye moves through water. A wall cuts across your simulation grid, leaving a sliver of water in one cell. You give your agent a brief with strict limits and no proposed method.
+
+> Look for an original contribution to finite-volume advection on cut cells. Use explicit updates, conserve mass and keep concentrations nonnegative. Hold the grid spacing and time step fixed as the sliver shrinks.
+
+Your agent could compare how the closest papers handle tiny cells. Suppose an existing method already meets every requirement. Reviewer 2 still wants to know what happens to a narrow streak of dye. A method can conserve every drop and blur the streak beyond recognition.
+
+Decide how much error in peak concentration you can tolerate. Send a pulse of dye along a straight wall at constant speed. Shift the wall between runs to shrink the sliver. For each run, average the exact solution over the same cells and compare the two peaks.
+
+If the error exceeds your tolerance, keep the failed run. Another investigator can [pick up the pack](docs/PROGRAMMES.md) and test whether the error depends on the wall angle. A reproducible case that exposes an overlooked accuracy limit could be a contribution. The [next checks](skills/pet-theory/references/discovery.md) include looking for the same limit in earlier work and ruling out a bug in the calculation.
 
 ## Prove us wrong
 

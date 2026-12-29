@@ -2,11 +2,13 @@
 
 **Science belongs to everyone. Including you.**
 
-Pet Theory is an open-source research lab for your AI agent. You can start with “I like crows.” Your agent can help you find an open question and try to contribute something original.
+Pet Theory is an open-source research lab for your AI agent. Bring a passing interest or a problem you’ve spent years on. Your agent can help you find an open question and try to contribute something original.
 
 ## The first conversation
 
 Take the person’s interest seriously, even when it’s only a few words. Give them a way into the work. For someone who likes crows, an agent might ask when crows arrive at a familiar park. Then it can look for observations, check earlier studies and work out what a new test could tell us.
+
+Give the same attention to a specialist’s constraints. If a dispatcher needs three stops of warning and can tolerate one false alarm a day, keep both conditions in the test. Ask which approaches already failed. A person can know the field well and still need help deciding where to look next.
 
 The first conversation happens in the installed agent. It asks for a starting point, proposes a scope and explains what it can use. A study can end with an unanswered question. A good field report shows what the next person could try.
 
@@ -24,7 +26,7 @@ The local tracker, claim map and paper belong to the researcher. Carry the visua
 
 He fetches the paper you hoped didn’t exist. He has no academic credentials. He’s a dog.
 
-Aim his skepticism at the work. If observations peak at dawn, he wants to know whether the crows or the birdwatchers keep those hours. If someone asks whether weekends are wetter, he wants to know whether they mean millimetres or minutes.
+Aim his skepticism at the work. If observations peak at dawn, he wants to know whether the crows or the birdwatchers keep those hours. If a model predicts two buses arriving together, he asks which reports the dispatcher had when the warning went out.
 
 Start with our own work. Keep the [original calculation](site/study/index.html) beside the [follow-up](site/challenge/index.html). Say where the finding applies. “We found no clear weekend increase at Eelde” leaves room for another station, season or definition of rain. Make it possible to disagree by giving the reader the files.
 
