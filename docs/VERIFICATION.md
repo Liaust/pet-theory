@@ -16,6 +16,8 @@ The [graph experiment](GRAPH-TRIAL.md) compares fresh readers on ten PDFs. We al
 
 The [three-team experiment](WORKFLOW-TRIAL.md) followed ordinary evidence, focused mapping and an upfront map through three questions on 14 different papers. We checked all 267 physical pages in each installed library against individual page extractions. New investigators could use their team's previous calculations and had access to the same originals. The comparison measures host tokens and specific research decisions on one corpus.
 
+The [adaptive trial](ADAPTIVE-TRIAL.md) measured six investigations and their reviews on two disputes in quantum foundations. Six calculations reproduced byte for byte in separate packs. The comparison covers one handoff per condition and dispute. It also documents an erroneous link that passed the page check.
+
 ## Setup, discovery review and preprints
 
 The terminal checks cover real Linux terminals, fast input, interruption, cancellation before writes and plain numbered input. A project installed from the npm archive opened in both host layouts. Tests exercise delayed topics, reduced permissions, revised profiles, conflicting installations, local file protection and fresh fork permissions. The institutional reminder grants no library session. No live institutional sign-in was attempted.

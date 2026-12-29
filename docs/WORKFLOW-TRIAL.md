@@ -57,6 +57,8 @@ Keep the papers and calculations available across handoffs. When several paths n
 
 The [earlier reading study](GRAPH-TRIAL.md) asks how to make individual maps cheaper. This one asks if they repay their cost during research. The answers can differ.
 
+The [next experiment](ADAPTIVE-TRIAL.md) waited until the investigator found a disputed assumption, then compared the existing handoff, a short note and a small graph through independent review.
+
 ## What each team could use
 
 We installed the same project-local skill and Python runtime in three empty folders and attached the same 14 public PDFs. The files total 267 physical pages and just over a million normalized characters. Investigators could open the PDFs and text by page, use local Python and read their team’s earlier memos and scripts. Each received the current question without future briefs, web access or prior chat history. Fresh sessions do not erase a model's training data. The corpus was new to this experiment.
