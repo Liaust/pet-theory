@@ -423,7 +423,8 @@ summary:hover { text-decoration: underline; text-underline-offset: .15em }
 .records { margin-top: 1.3em; font-size: clamp(14px,1.18vw,19px); letter-spacing: -.025em; font-weight: 700 }
 .records a { padding-block: .6em }
 .records a:hover { text-decoration-thickness: .16em }
-#packs, .future { background: var(--ink); color: var(--paper); border-bottom-color: var(--orange) }
+#packs, .future { background: var(--ink); color: var(--paper) }
+#packs { border-bottom-color: var(--orange) }
 #packs .action, .future .action { color: var(--ink); background: var(--orange); border-color: var(--orange) }
 #packs .action:focus-visible, .future .action:focus-visible { outline-color: var(--paper) }
 .dark #field { background: var(--cover) }
@@ -447,7 +448,7 @@ summary:hover { text-decoration: underline; text-underline-offset: .15em }
 .folder a:hover, .folder a:focus-visible { transform: translateX(3%); z-index: 1; text-decoration: underline }
 .folder a span, .folder i { font: 700 var(--small) var(--mono); letter-spacing: 0 }
 .folder i { margin-left: auto }
-.future { text-align: center; padding-block: var(--pad) }
+.future { text-align: center; padding-block: var(--pad); border-bottom: 0 }
 .future p { font: italic 500 clamp(23px,3.8vw,60px)/1.15 Georgia, serif }
 .future h2 { font-size: min(14vw, 226px); color: var(--orange); margin: .15em auto .22em; letter-spacing: -.01em }
 .future .action { font-size: clamp(16px,1.5vw,24px); font-weight: 700 }
