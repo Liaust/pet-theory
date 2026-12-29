@@ -140,7 +140,7 @@ def _study(path, study, anchor, public):
     for r in path.get("rounds", [])[:-1]:
         content += f"""<details><summary>Earlier unit {int(r["unit"])} · {escape(r["state"])}</summary>
         <p>{escape(r["coverage"])}</p><p><b>Novelty check</b> {escape(r["novelty"])}</p>
-        <p><b>Still open</b> {escape(r["remaining"])}</p>
+        <p><b>Open at submission</b> {escape(r["remaining"])}</p>
         <p><b>Review</b> {escape(r["review"])}</p>
         {_challenge(r)}
         <p class="refs">{references(r["evidence"])}</p></details>"""
@@ -202,7 +202,7 @@ def _detail(path, study, public, targets, children, digests, units):
         )
     for field, term in (
         ("coverage", "What we checked"),
-        ("remaining", "Still open"),
+        ("remaining", "Open at submission"),
         ("novelty", "Novelty check"),
         (
             "review",
@@ -353,6 +353,7 @@ font-src data:; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; base-ur
 <div class="strip">
 {f"<p><b>{heading}</b> {next_step}</p>" if next_step else ""}
 <div class="edition"><span>{"Shared snapshot" if public else "Working copy"}</span>{stamp}
+<span class="print"> · {escape(program["id"])}</span>
 {'<label hidden><input type="checkbox" checked> Refresh when idle (30s)</label>' if watch else ""}</div></div>
 {body}
 <section id="decisions"><h2>Programme decisions</h2>{_timeline(history)}</section>
@@ -596,7 +597,7 @@ summary:hover,code {color:var(--blue)}
 }
 @media print {
     body {width:auto; color:black; background:white; font-size:10pt}
-    nav,.cover img,.edition label,.links,header a,footer a,.return,.back,a[download],.log,#decisions {display:none}
+    nav,.cover img,.edition label,.links,header a,footer,.return,.back,a[download],.log,#decisions {display:none}
     .print {display:inline!important}
     .explorer,.strip,.cover {display:block; padding:0 0 1em; background:none}
     .edition {max-width:none; display:block; margin-top:1em}

@@ -289,7 +289,9 @@ class _Reader:
                         f"<p><b>Independent check</b> {self.cite(key + ':' + note['replication'])} "
                         f"{escape(note['method'])} {escape(note['finding'])} {escape(note['comparison'])}</p>"
                     )
-                lines.append(f"<p><b>Still open</b> {escape(r['remaining'])}</p>")
+                lines.append(
+                    f"<p><b>Open at submission</b> {escape(r['remaining'])}</p>"
+                )
             items.append(
                 "<article><div></div><div>" + "".join(lines) + "</div></article>"
             )

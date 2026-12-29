@@ -286,6 +286,13 @@ class ProgrammePack(unittest.TestCase):
                 ["pdftotext", self.pack / path, "-"], text=True, timeout=15
             )
             self.assertIn(phrase.casefold(), " ".join(data.split()).casefold())
+            if path == "report.pdf":
+                first_page = data.split("\f")[0]
+                self.assertIn(
+                    json.loads((self.pack / "programme.json").read_text())["id"],
+                    first_page,
+                )
+                self.assertIn("Open at submission", data)
             self.assertNotIn(str(self.base), data)
             if shutil.which("pdfinfo"):
                 links = subprocess.check_output(
