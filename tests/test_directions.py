@@ -136,7 +136,15 @@ class Discovery(unittest.TestCase):
         self.assertEqual(waiting["step"], "review")
         self.assertEqual(waiting["returns"][0]["design"], design)
         self.assertEqual(
-            waiting["returns"][0]["new_tests"], [dict(id="T1", status="inconclusive")]
+            waiting["returns"][0]["new_tests"],
+            [
+                dict(
+                    id="T1",
+                    hypothesis="Late",
+                    status="inconclusive",
+                    result="No timestamp",
+                )
+            ],
         )
         decision = [
             "--by",

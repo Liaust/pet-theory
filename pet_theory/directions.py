@@ -193,7 +193,12 @@ def review(p, row, study):
         evidence=last["evidence"],
         fresh_ids=sorted(fresh),
         new_tests=[
-            dict(id=t["id"], status=t["status"])
+            dict(
+                id=t["id"],
+                hypothesis=t["hypothesis"],
+                status=t["status"],
+                result=t.get("result"),
+            )
             for t in study["tests"]
             if t["id"] in fresh
         ],

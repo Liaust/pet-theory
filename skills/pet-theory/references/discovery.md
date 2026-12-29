@@ -37,6 +37,8 @@ When a review on A motivates a test on an existing B, use `pt take lab B lead-b 
 
 A `recheck` flag means a newer unit or changed evidence needs inspection. With `ambiguous_origin`, multiple parent reviews share the same notebook revision. Check their sequence before attributing an objection to the branch. Use `pt show lab A` for the rounds and `pt show lab A:S1` for a source on A. Earlier objections may already be resolved.
 
+Read each status in `new_tests` against its own hypothesis and reported result. A contradicted prediction can expose the limit of one proposed extension while leaving an earlier result intact. Inspect the method, inputs and output before deciding.
+
 `same_test_wording` matches a proposed test or next action to a prior design, ignoring case and whitespace. Check what actually ran. A repeat can resolve a failure or test independence. Otherwise change the control, input or assumption that prevented a decision. A paraphrase can escape this check.
 
 ## Run and challenge
