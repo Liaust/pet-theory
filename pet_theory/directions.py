@@ -181,8 +181,11 @@ def _prior_checks(p, row, item):
                     remember("learned_from", peer, source)
                 if peer["rounds"][-1]["unit"] != source["unit"]:
                     remember("changed_link", peer, source)
-            if peer["id"] == row["id"] and "challenge" in source:
-                remember("challenge", peer, source)
+            if peer["id"] == row["id"]:
+                if "challenge" in source:
+                    remember("challenge", peer, source)
+                if row["status"] == "review":
+                    remember("previous_decision", peer, source)
             design = source.get("design")
             if wording and design and _wording(design["test"]) == wording:
                 remember("same_test_wording", peer, source)
@@ -195,9 +198,39 @@ def _prior_checks(p, row, item):
             continue
         if unit not in checks:
             checks[unit] = dict(_lesson(peer, source), via=[])
+        if reason == "previous_decision":
+            checks[unit]["requested_next"] = source["next"]
         checks[unit]["via"].append(reason)
     if checks:
         item["prior_checks"] = list(checks.values())
+
+
+def _other_tests(study, selected):
+    """Keep local checks outside the citation graph separate from submitted evidence."""
+    others = [t for t in reversed(study["tests"]) if t["id"] not in selected]
+    if not others:
+        return None
+    # Reserve one of three places for an explicit contradiction, even if old.
+    sample = others[:3]
+    contrary = next((t for t in others if t["status"] == "contradicted"), None)
+    if contrary and contrary not in sample:
+        sample[-1] = contrary
+
+    def excerpt(value):
+        return value if not value or len(value) <= 180 else value[:179] + "…"
+
+    return dict(
+        count=len(others),
+        sample=[
+            dict(
+                id=t["id"],
+                status=t["status"],
+                hypothesis=excerpt(t["hypothesis"]),
+                result=excerpt(t.get("result")),
+            )
+            for t in sample
+        ],
+    )
 
 
 def review(p, row, study, *, literature=None):
@@ -230,6 +263,8 @@ def review(p, row, study, *, literature=None):
             if link["from"] in selected or link["to"] in selected
         ]
         item["omissions"] = study["omissions"]
+        if others := _other_tests(study, selected):
+            item["uncited_tests"] = others
         if checks := literature_checks(literature, item["records"]["sources"]):
             item["literature_checks"] = checks
     else:

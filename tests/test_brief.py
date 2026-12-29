@@ -67,6 +67,58 @@ class Brief(unittest.TestCase):
             "permissions", json.loads(self.call("weigh", "lab", "--brief"))
         )
 
+    def test_return_restores_direct_objection_and_separates_uncited_controls(self):
+        onboarding.store(self.root, self.p["id"], dict(onboarding.TEMPLATE))
+        row = programme.path(self.root, self.p, "A", "Switch?", "Better rate")
+        folder = self.root / "paths/A"
+        study = read(folder / "research.json")
+        programme.take(self.p, row, study, "lead")
+        study["sources"].append(
+            dict(
+                id="S",
+                title="Table",
+                locator="Rows 1–2",
+                note="Control 16/20, 14/40. Treatment 28/40, 5/20.",
+            )
+        )
+        test = dict(
+            id="T1",
+            hypothesis="Each group improves",
+            method="Group rates",
+            evidence=["S"],
+            status="observed",
+            command="By hand",
+            result="Each rate fell by ten points.",
+        )
+        study["tests"].append(test)
+        workspace.save(folder, study, "Group check", "T1")
+        programme.submit(row, study, ["T1"], "Rates fell", "Weights", "Unknown", "Pool")
+        programme.decide(
+            row, study, "continue", "critic", "Different group sizes", "Standardize"
+        )
+        programme.take(self.p, row, study, "lead")
+        study["tests"].append(
+            dict(
+                test,
+                id="T2",
+                hypothesis="Pool improves",
+                method="Pool rates",
+                result="Five point gain.",
+            )
+        )
+        workspace.save(folder, study, "Pool check", "T2")
+        programme.submit(row, study, ["T2"], "Gain", "New data", "Unknown", "Switch")
+        programme.save(self.root, self.p)
+        item = self.turn("--brief", "--evidence")["returns"][0]
+        (prior,) = item["prior_checks"]
+        self.assertEqual(prior["via"], ["previous_decision"])
+        self.assertEqual(prior["objection"], "Different group sizes")
+        self.assertEqual(prior["requested_next"], "Standardize")
+        self.assertEqual(item["uncited_tests"]["sample"][0]["result"], test["result"])
+        self.assertEqual([t["id"] for t in item["records"]["tests"]], ["T2"])
+        self.assertEqual(item["fresh_ids"], ["T2"])
+        self.assertNotIn("uncited_tests", self.turn()["returns"][0])
+
     def pending_work(self):
         profile = dict(
             onboarding.TEMPLATE,

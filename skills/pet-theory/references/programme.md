@@ -73,6 +73,8 @@ pt --unit 1 submit lab A --coverage "Domain actually checked and finding" --rema
 
 ## Challenge, redirect, repeat
 
+For a returned unit use `pt weigh lab --turn --brief --evidence`. In `prior_checks`, compare the previous decision and its requested next step with what actually ran. `uncited_tests` counts tests on this path outside the submitted evidence and its dependencies. It previews up to three in reverse entry order, reserving a place for a contradicted hypothesis. Read any decisive record in full with `pt show lab A:T1`. A contradiction may concern a rival or an earlier design. Check what it rules out before using it. Inspect the notebook when the sample is insufficient.
+
 Before promoting a designed test to a candidate, follow the [separate review procedure](challenge.md). A fresh reviewer can check just the submission and its registered files. Record negative and inconclusive challenges too. Reserve `--by` and `--review` for direct decisions.
 
 Wait for the result of review before writing a [programme manuscript](manuscript.md). This can combine positive and negative findings across several paths. For a useful report alone use the ordinary export below.

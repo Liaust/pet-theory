@@ -417,6 +417,21 @@ class Discovery(unittest.TestCase):
         self.assertEqual(returned["prior_checks"], [prior])
         self.assertEqual(returned["fresh_ids"], [])
 
+    def test_uncited_sample_keeps_an_old_contradiction_and_bounds_text(self):
+        tests = [
+            dict(id=str(n), hypothesis="H" * 181, status="observed", result="R" * 181)
+            for n in range(10)
+        ]
+        tests[0]["status"] = "contradicted"
+        tests[-1]["status"] = "contradicted"
+        others = directions._other_tests({"tests": tests}, {"9"})
+        self.assertEqual(others["count"], 9)
+        self.assertEqual([t["id"] for t in others["sample"]], ["8", "7", "0"])
+        self.assertEqual(others["sample"][-1]["result"], "R" * 179 + "…")
+        self.assertIsNone(
+            directions._other_tests({"tests": tests}, {str(n) for n in range(10)})
+        )
+
     def test_interpretations_are_search_leads(self):
         claims = [
             dict(

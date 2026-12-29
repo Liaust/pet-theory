@@ -30,6 +30,8 @@ Check disclosure before sharing anything. Use three distinct reviewers who have 
 
 ## Decide what survived
 
+Check the result at the level where someone would use it. A pooled gain may reverse in every subgroup. Two mechanisms may differ in simulation yet produce identical recorded data. If a change of variables, averaging or conditioning matters, try to construct a case where it changes the decision. State which evidence fixes that choice. A proof that the available observations cannot decide the question can itself change what a researcher should measure next.
+
 Try to remove the new step. With only the nearest prior result, what could a researcher already calculate, rule out or test under the same conditions? In `importance` name the specific inference or decision that changes and the evidence for it. In `scope` state exactly where it holds. If the only difference is notation, a convenient example or a parameter nobody needs, keep searching. If applying the result to the original problem needs another assumption, test that assumption or narrow the claim and leave the larger question open.
 
 Inspect the evidence behind all three returns. Use the actual reviewer labels for `reviewer`, `historian` and `replicator`. The software checks labels and evidence links. It cannot authenticate reviewers, evaluate a search or verify the reported match.
