@@ -24,10 +24,12 @@ Before researching, follow [onboarding](references/onboarding.md). Offer one pla
 
 Use [authorized sources](references/access.md) and [one shared library](references/library.md). Load [institutional access](references/institutional-access.md) when a missing passage matters and access or a reminder was selected. Citation links help discovery. Claim mapping can cost substantial tokens. Estimate it on the actual documents, reserve only approved papers and stop at the agreed limit. Always retain ordinary evidence and exact locators. Use actual research records to generate the tracker. Record consequential changes and next actions concisely. Never invent retrospective motives or write a transcript of private deliberations.
 
+When an onboarded programme requires approval for each assignment, save the first proposed experiment with [`pt path`](references/discovery.md) before asking. A new session should be able to explain what awaits approval. Wait for consent before `take`. A saved proposal grants no permission.
+
 ## Deliver
 
 Use the [challenge guide](references/challenge.md) for a potential contribution and the [Forced Novelty procedure](references/novelty.md) whenever selected. Before drafting or revising any paper, follow [scientific writing](references/scientific-writing.md). For a programme, [write across paths](references/manuscript.md). Keep the report and the paper distinct. Drafting alone spends no additional research assignment.
 
-Show the person the tracker, evidence, uncertainty, untested alternatives and how another agent can continue. Export an honest field report when the search yields no defensible contribution. A paper needs a specific defensible result, which may be negative. Inspect outputs, omissions, rights and private material before handoff. Verify the release and reproduce a central calculation in a fresh copy. Never publish without the owner's authorization.
+Show the person the tracker, evidence, uncertainty and untested alternatives. If the test narrowed, say which part of the original question remains open. Give the next investigator a test and the observable result that would change the conclusion, including the relevant error bound when known. Export an honest field report when the search yields no defensible contribution. A paper needs a specific defensible result, which may be negative. Inspect outputs, omissions, rights and private material before handoff. Verify the release and reproduce a central calculation in a fresh copy. Never publish without the owner's authorization.
 
 After delivery offer optional Lean formalization where a precise mathematical statement exists. Explain the cost and scope before doing any work. A checked theorem alone cannot establish that the model applies.

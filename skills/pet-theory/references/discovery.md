@@ -18,7 +18,7 @@ For each serious alternative, ask what observation would change the next action.
 
 Make the choice concrete. Suppose nearby weather stations disagree each afternoon. Shade predicts a drop when the shadow reaches the sensor. A clock error also shifts the recorded time of sunrise. If both would fit a week of afternoon readings, check sunrise against an independent clock first. A matching offset makes recalibration the next move. If the clocks agree, test shade with an exposed control.
 
-Record alternatives once using `path`. If the clocks agree, give the shade test three short details before starting.
+Record alternatives once using `path`. For the recommended first experiment, include the opening in `--why` with a short source reference when available, the rival, test and stopping condition. If autonomy is `ask`, stop after `weigh` and ask for approval. A fresh session can recover the proposal from `choices` in `pt weigh lab --turn --brief` without spending a unit. Confirm which test was approved before taking it.
 
 ```sh
 pt path lab A "Does station shade explain the afternoon difference?" --why "Nearby stations agree at night. Daytime exposure differs." --rival "The stations measure genuinely different air temperatures." --test "Compare simultaneous readings before and after the shadow crosses only one sensor." --stop-if "The same jump appears at an unshaded control."

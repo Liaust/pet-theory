@@ -374,7 +374,11 @@ def compare(
             "These links are interpretations. Recheck both sources before treating a difference as a research gap."
         )
     if profile and profile["autonomy"] == "ask":
-        hints.append("Confirm this assignment with the researcher before taking it.")
+        hints.append(
+            "Save the first proposal with pt path --why --rival --test --stop-if before asking. Wait for approval before pt take."
+            if not rows
+            else "Confirm this assignment with the researcher before taking it."
+        )
     return result(
         "compare" if ready else "discover",
         "Rule out known answers. Which affordable test would lead to different next steps depending on its result?"

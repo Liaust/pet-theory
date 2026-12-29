@@ -68,7 +68,9 @@ class Discovery(unittest.TestCase):
     def test_choice_survives_review_and_handoff(self):
         self.assertEqual(self.weigh()["step"], "onboard")
         self.onboard()
-        self.assertEqual(self.weigh()["step"], "discover")
+        first_turn = self.weigh("--turn", "--brief")
+        self.assertEqual(first_turn["step"], "discover")
+        self.assertIn("pt path", " ".join(first_turn["reminders"]))
         self.assertIn(
             "Survey prior work", json.loads(self.run_pt("resume", "lab"))["next"]
         )
@@ -78,6 +80,11 @@ class Discovery(unittest.TestCase):
         self.run_pt(*proposal, "--test", "Partial plan", ok=False)
         self.assertFalse((self.root / "lab/paths/A").exists())
         self.run_pt(*proposal, *DESIGN)
+        pending = self.weigh("--turn", "--brief")
+        self.assertEqual(pending["used"], 0)
+        self.assertEqual(pending["assigned"], [])
+        self.assertEqual(pending["choices"][0]["design"]["test"], DESIGN[3])
+        self.assertNotIn("pt path", " ".join(pending["reminders"]))
         self.run_pt("path", "lab", "B", "Cloud cover?", "--why", "Different mechanism")
         before = (self.root / "lab/programme.json").read_bytes()
         choices = self.weigh("--limit", "1")
