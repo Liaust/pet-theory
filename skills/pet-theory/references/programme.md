@@ -95,6 +95,10 @@ After **each** review reconsider the programme. Exploit the strongest lead, inve
 
 ## Pause, close or hand off
 
+Write the closing note for someone who has only the pack. It appears at the front of the report and travels with the programme. Lead with the strongest result the evidence supports, name the condition that limits it and give the path and record IDs needed to check it. Then give one test that could change the decision. Say why work stopped. A host failure or a budget limit leaves the science open.
+
+When there is no paper, use the handoff message to explain one worked example in plain language. Point to a failed test or an objection that changed the investigation. Distinguish what the next person can reproduce from what remains a hypothesis. Reuse the records. No extra notebook or narrative for every step is needed.
+
 Only the coordinator exports the programme. A default export leaves the library behind. To include a reviewed map, obtain permission and follow [the library handoff](library.md). Include the strongest contrary evidence and any corrections. Clearly separate prior suggestions on settled paths from the programme's current next step.
 
 If a plan became obsolete before execution, use `pt --unit 1 withdraw lab/paths/A T1 "Reason"` to preserve it as unexecuted. If a draft lacks evidence or does not yet deserve release, use `pt --unit 1 shelve lab/paths/A "Reason"` to keep it in private history. To pause, suspend new assignments, reconcile live work and settle outstanding units. For a confirmed abandoned assignment first inspect the worker and side effects, resolve interrupted calculations under their own IDs, then `pt --unit 1 interrupt lab A --confirmed-idle "What was checked and what remains"`. A retry needs a new attempt. When unable to reconcile, leave the live record intact and report uncertainty.
