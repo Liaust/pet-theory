@@ -122,6 +122,21 @@ class ProgrammeTest(unittest.TestCase):
             ),
         )
 
+    def test_show_evidence_before_a_lead_submits(self):
+        self.call("take", self.root, "A", "lead")
+        self.evidence()
+        local = json.loads(self.call("show", self.a, "T1"))
+        view = json.loads(self.call("show", self.root, "A:T1"))
+        self.assertEqual(view["record"], local["record"])
+        self.assertEqual(view["reviewed_in"], [])
+        self.submit("T1", "C1")
+        self.decide("continue")
+        self.call("take", self.root, "A", "successor")
+        view = json.loads(self.call("show", self.root, "A:T1"))
+        self.assertEqual(view["reviewed_in"], [1])
+        self.assertEqual(view["status"], "assigned")
+        self.assertEqual(self.state()["used"], 2)
+
     def test_budget_and_stale_assignment(self):
         self.add("a", ok=False)
         self.add("../outside", ok=False)

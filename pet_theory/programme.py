@@ -987,7 +987,11 @@ def show(p, studies, key):
     return dict(
         path=path,
         status=row["status"],
-        reviewed_in=[r["unit"] for r in row["rounds"] if local in r["evidence"]],
+        reviewed_in=[
+            r["unit"]
+            for r in row["rounds"]
+            if r["state"] != "assigned" and local in r["evidence"]
+        ],
         **model.neighborhood(studies[path], local),
     )
 
