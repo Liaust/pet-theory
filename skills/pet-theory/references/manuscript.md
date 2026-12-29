@@ -16,7 +16,9 @@ For a proposed contribution, compare the original interest with the reviewed `sc
 
 Write the document in `paper`. Give a clear title, an accurate byline with agent work disclosed, a precise abstract, titled sections with paragraph text in `body`, limitations and questions that a new investigator can actually test. Describe the data or assumptions, methods, results and strongest contrary evidence. Distinguish exploration, a confirmatory test and a proof. State what is already known, what you established and the boundary of the novelty search. Avoid claiming publication priority from a search or a software check.
 
-Cite existing records in the prose of the abstract, sections, limitations or questions. For example, “The first test lacked a time control [A:T1]. After calibration, the difference disappeared [B:C2, B:S1].” Reserve square brackets around IDs for citations. Each ID needs the path prefix. A claim must have been submitted for review. Include a direct source citation and at least one definite claim with a decisive test reviewed in the same unit. The reader follows its evidence automatically. Use the actual IDs from the investigation. Do not invent missing references or add a new finding in the manuscript.
+In the abstract or body, cite a source and a reviewed claim directly. The claim must link to a decisive test submitted in the same unit. For example, “The first test lacked a time control [A:T1]. After calibration, the difference disappeared [B:C2, B:S1].” The reader follows the claim's evidence automatically.
+
+You can add further citations in limitations and questions. Reserve square brackets around IDs for citations. Each ID needs the path prefix. Each claim must have been submitted for review. Do not invent missing references or add a new finding in the manuscript.
 
 ```sh
 pt manuscript lab --check lab/private/draft.json

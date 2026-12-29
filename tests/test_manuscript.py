@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from pet_theory import release, program_pack, typeset
+from pet_theory import manuscript, programme, program_pack, release, typeset
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -338,6 +338,43 @@ class Manuscript(unittest.TestCase):
                 ok=False,
             ),
         )
+
+    def test_require_the_main_argument_to_cite_its_claim_and_source(self):
+        paper = self.draft["paper"]
+        paper.update(
+            abstract="We found a difference.", questions=["Repeat [A:C1, A:S1]?"]
+        )
+        for key in ("A:C1", "A:S1"):
+            paper["sections"][0]["body"] = f"Two counts [{key}]."
+            draft = self.write("draft.json", self.draft)
+            self.assertIn(
+                "abstract or body",
+                self.run_pt("manuscript", "lab", "--check", draft, ok=False),
+            )
+            self.run_pt("export", "lab", "out", "--paper", draft, "--no-pdf", ok=False)
+            self.assertFalse((self.work / "out").exists())
+
+        # A previous edition could cite its result only in an open question.
+        original = self.work / "out"
+        paper["sections"][0]["body"] = "Two counts [A:C1, A:S1]."
+        self.run_pt(
+            "export",
+            "lab",
+            "out",
+            "--paper",
+            self.write("draft.json", self.draft),
+            "--no-pdf",
+        )
+        paper["sections"][0]["body"] = "Two counts [A:S1]."
+        p, studies = programme.load(original)
+        view = manuscript.assemble(original, p, studies, self.draft, existing=True)
+        manuscript.render(original, view, self.draft, pdf=False)
+        paths = sorted(
+            p for p in original.rglob("*") if p.is_file() and p.name != "SHA256SUMS"
+        )
+        (original / "SHA256SUMS").write_text(release.sums(original, paths))
+        self.run_pt("verify", "out")
+        self.run_pt("fork", "out", "child", "Three?", "--limit", "1")
 
     @unittest.skipUnless(
         shutil.which("chromium") and shutil.which("pdftotext"), "Requires PDF tools"

@@ -16,7 +16,17 @@ from .model import (
     read,
     validate,
 )
-from .workspace import atomic, save, start
+from .workspace import save, start
+
+
+def check_pdf(path):
+    with path.open("rb") as f:
+        header = f.read(5)
+        f.seek(max(0, path.stat().st_size - 4096))
+        check(
+            header == b"%PDF-" and f.read().rstrip().endswith(b"%%EOF"),
+            f"Invalid PDF: {path.name}",
+        )
 
 
 def verify(root):
@@ -49,6 +59,7 @@ def verify(root):
         )
         expected.add("research.json")
     if (root / "paper.pdf").is_file():
+        check_pdf(root / "paper.pdf")
         expected.add("paper.pdf")
     check(
         {f.relative_to(root).as_posix() for f in paths} == expected,
@@ -96,13 +107,13 @@ def inventory(pack_id, studies):
     )
 
 
-def trace(pack_id, study, key, path=""):
+def trace(pack_id, study, key, path="", *, related_tests=()):
     """Follow explicit evidence in one verified notebook. Never read a recipe as code."""
     records = {r["id"]: r for group in ("claims", "tests") for r in study[group]}
     check(key in records, f"Expected a claim or test ID, got {key}")
     prefix = f"paths/{path}/" if path else ""
     links = [link for link in study["links"] if link["relation"] in REPLAY]
-    seen = evidence_ids(study, [key])
+    seen = evidence_ids(study, [key, *related_tests])
     # Older packs can cite the guide or data manifest on a claim alone.
     # Surface that context without adding it to any test's inputs.
     files = seen.copy()
@@ -166,28 +177,72 @@ def copy_files(source, dest, p):
         shutil.copyfile(artifact_path(source, a["path"]), target)
 
 
-def fork(source, root, question):
+def _destination(source, out, *, empty=False):
     check(
-        not root.resolve().is_relative_to(source.resolve()),
-        "Fork outside the original pack",
+        not out.resolve().is_relative_to(source.resolve()),
+        "Choose a location outside the original",
     )
+    check(
+        not out.is_symlink()
+        and (not out.exists() or (empty and out.is_dir() and not any(out.iterdir()))),
+        "Choose an unused destination",
+    )
+    out = out.resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    return out
+
+
+def install_fork(stage, root):
+    """Keep an existing empty destination, including its permissions and open handles."""
+    if not root.exists() and not root.is_symlink():
+        stage.rename(root)
+        return
+    check(
+        not root.is_symlink() and root.is_dir() and not any(root.iterdir()),
+        "Fork destination changed",
+    )
+    moved = []
+    try:
+        for item in list(stage.iterdir()):
+            dest = root / item.name
+            check(
+                not dest.exists() and not dest.is_symlink(), "Fork destination changed"
+            )
+            item.rename(dest)
+            moved.append(dest)
+    except BaseException:
+        for dest in reversed(moved):
+            dest.rename(stage / dest.name)
+        raise
+
+
+def fork(source, root, question):
     p = verify(source)
-    old = dict(
-        id=p["id"], question=p["question"], sha256=digest(source / "research-pack.json")
-    )
-    original = dump(p)
-    start(root, question, p)
-    copy_files(source, root, p)
-    atomic(root / "private/parent.json", original)
-    del p["paper"]
-    p["parent"] = old
-    save(root, p, "Fork", "Parent " + old["id"] + " / " + old["sha256"])
-    save(
-        root,
-        p,
-        "Next",
-        "Inspect the baseline code and rights. Replicate in isolation, then change one assumption with new IDs.",
-    )
+    root = _destination(source, root, empty=True)
+    with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
+        stage = Path(tmp) / "workspace"
+        child = start(stage, question, p.copy())
+        copy_files(source, stage, p)
+        parent = stage / "private/parent.json"
+        shutil.copyfile(source / "research-pack.json", parent)
+        check(read(parent) == p, "Parent manifest changed during fork")
+        del child["paper"]
+        child["parent"] = dict(
+            id=p["id"], question=p["question"], sha256=digest(parent)
+        )
+        save(
+            stage,
+            child,
+            "Fork",
+            "Parent " + p["id"] + " / " + child["parent"]["sha256"],
+        )
+        save(
+            stage,
+            child,
+            "Next",
+            "Inspect the baseline code and rights. Replicate in isolation, then change one assumption with new IDs.",
+        )
+        install_fork(stage, root)
 
 
 def guide(p, pdf):
@@ -248,12 +303,7 @@ def export(root, p, out, pdf):
     from .reader import render
 
     validate(p, root, release=True)
-    check(not out.exists() and not out.is_symlink(), "Choose a new release path")
-    check(
-        not out.resolve().is_relative_to(root.resolve()),
-        "Release outside the workspace",
-    )
-    out.parent.mkdir(parents=True, exist_ok=True)
+    out = _destination(root, out)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         stage = Path(tmp) / "pack"
         stage.mkdir()
@@ -262,7 +312,7 @@ def export(root, p, out, pdf):
         (stage / "README.md").write_text(guide(p, pdf), encoding="utf-8")
         render(p, stage, pdf=pdf)
         if pdf:
-            check((stage / "paper.pdf").read_bytes()[:5] == b"%PDF-", "No PDF produced")
+            check((stage / "paper.pdf").is_file(), "No PDF produced")
         files = sorted(f for f in stage.rglob("*") if f.is_file())
         (stage / "SHA256SUMS").write_text(sums(stage, files), encoding="utf-8")
         verify(stage)
@@ -272,11 +322,7 @@ def export(root, p, out, pdf):
 def bundle(source, out):
     """Package verified release files only. Local repository metadata stays private."""
     pack = verify(source)
-    check(
-        not out.resolve().is_relative_to(source.resolve()),
-        "Write the ZIP outside the pack",
-    )
-    check(not out.exists() and not out.is_symlink(), "Choose a new ZIP path")
+    out = _destination(source, out)
     paths = ["index.html", "README.md", "research-pack.json", "SHA256SUMS"]
     if (source / "research.json").is_file():
         paths.append("research.json")

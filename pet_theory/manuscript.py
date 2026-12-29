@@ -36,7 +36,7 @@ def prepare(root, p, studies, file=None):
                 questions=[""],
             ),
         ),
-        guidance="Read references/scientific-writing.md and the underlying records and objections. Write only the template. Cite [path:ID] for reviewed claims, their tests and prior work. Leave formal empty unless mapping existing Lean declarations.",
+        guidance="Read references/scientific-writing.md and the underlying records and objections. Write only the template. Cite a reviewed claim and prior work as [path:ID] in the abstract or body. Leave formal empty unless mapping existing Lean declarations.",
         discovery_required=p.get("discovery", False),
         candidates={
             key: dict(
@@ -116,7 +116,7 @@ def _formal(rows, cited, index):
     return rows
 
 
-def assemble(root, p, studies, doc):
+def assemble(root, p, studies, doc, *, existing=False):
     """Resolve citations and their evidence without merging path-local namespaces."""
     fields(doc, "version programme_sha256", optional="paper formal")
     check(
@@ -138,10 +138,9 @@ def assemble(root, p, studies, doc):
     records = {kind: [] for kind in model.GROUPS}
     reviews = {}
     seen = set()
-    tested = False
+    tested = set()
 
     def resolve(key):
-        nonlocal tested
         if key in seen:
             return
         check(key in index, f"Unresolved programme citation [{key}]")
@@ -172,7 +171,7 @@ def assemble(root, p, studies, doc):
                 # The lead's notebook remains provisional. The coordinator's
                 # later decision is visible alongside that original assessment.
                 record["status"] = "provisional · candidate after challenge"
-                tested = True
+                tested.add(key)
             # A later submission can dispute the old finding using new tests.
             # Include those checks without changing the original evidence links.
             for followup in rounds[1:]:
@@ -188,7 +187,7 @@ def assemble(root, p, studies, doc):
                     and item["status"] in ("supported", "observed", "contradicted")
                     and any(trial["id"] in r["evidence"] for r in rounds)
                 ):
-                    tested = True
+                    tested.add(key)
         if kind == "tests" and "receipt" in item:
             record["receipt"] = dict(
                 item["receipt"], output=f"{path}:{item['receipt']['output']}"
@@ -200,8 +199,14 @@ def assemble(root, p, studies, doc):
     formal = _formal(doc.get("formal", []), cited, index)
     for mapping in formal:
         resolve(mapping["artifact"])
+    # Older editions allowed the only result or source in the limitations
+    # or open questions. Keep those editions verifiable and forkable.
+    main = (
+        set(cited)
+        if existing and not p.get("discovery")
+        else set(_cited(dict(paper, limitations=[], questions=[])))
+    )
     if p.get("discovery"):
-        main = set(_cited(dict(paper, limitations=[], questions=[])))
         check(
             p["status"] == "complete"
             and any(
@@ -211,12 +216,12 @@ def assemble(root, p, studies, doc):
             "Forced Novelty needs a completed programme. Cite the surviving claim and its nearest work in the main text, or export a report without --paper.",
         )
     check(
-        tested,
-        "Cite a reviewed claim and its linked completed test from the same submission",
+        tested.intersection(main),
+        "In the abstract or body, cite a reviewed claim linked to a completed test from the same submission",
     )
     check(
-        any(index[key][1] == "sources" for key in cited),
-        "Cite the closest source in the paper",
+        any(index[key][1] == "sources" for key in main),
+        "Cite the closest source in the abstract or body",
     )
     return dict(
         id=p["id"],

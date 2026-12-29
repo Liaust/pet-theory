@@ -9,6 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from . import programme, reader, release, workspace, library, atlas, manuscript, typeset
 from .model import check, digest, text, validate, read, dump
+from .release import _destination
 
 
 def _snapshot(root):
@@ -127,7 +128,9 @@ def _verified(root):
     reports = [root / "report.pdf"] if root / "report.pdf" in files else []
     revision = None
     if root / "paper.json" in files:
-        view = manuscript.assemble(root, p, studies, read(root / "paper.json"))
+        view = manuscript.assemble(
+            root, p, studies, read(root / "paper.json"), existing=True
+        )
         expected.update({root / "paper.json", root / "paper.html"})
         if reports:
             reports.append(root / "paper.pdf")
@@ -198,8 +201,7 @@ def _verified(root):
         expected.update(local)
     check(files == expected, "Unexpected or missing dossier file")
     for report in reports:
-        with report.open("rb") as f:
-            check(f.read(5) == b"%PDF-", f"Invalid PDF: {report.name}")
+        release.check_pdf(report)
     if root / "pack.json" in expected:
         check(
             (root / "pack.json").read_bytes()
@@ -225,12 +227,45 @@ def trace(root, key):
     check(
         sep and path in studies, "Choose a programme claim or test, e.g. A:C1 or A:T1"
     )
-    return release.trace(p["id"], studies[path], local, path)
+    study = studies[path]
+    row = workspace.find(p["paths"], path)
+    rounds = [r for r in row["rounds"] if local in r["evidence"]]
+    # A later submission can dispute a claim without editing its original
+    # evidence. Expose those tests separately from the claim's own citations.
+    related = set()
+    if any(c["id"] == local for c in study["claims"]):
+        tests = {t["id"] for t in study["tests"]}
+        for r in rounds[1:]:
+            related.update(tests.intersection(r["evidence"]))
+    result = release.trace(p["id"], study, local, path, related_tests=related)
+    result["path_status"] = row["status"]
+    fields = (
+        "unit",
+        "state",
+        "by",
+        "review",
+        "next",
+        "evidence",
+        "challenge",
+        "novelty_check",
+    )
+    result["reviews"] = [{k: r[k] for k in fields if k in r} for r in rounds]
+    return result
 
 
 def show(root, key):
     p, studies, _ = _verified(root)
     return programme.show(p, studies, key)
+
+
+def bibliography(root):
+    p, studies, files = _verified(root)
+    path = root / "library.json"
+    check(
+        path in files,
+        "No shared library in this pack. Use recall for notebook sources.",
+    )
+    return library.view(None, p, studies, library.validate(read(path), public=True))
 
 
 def _guide(
@@ -327,21 +362,6 @@ and reattach authorized PDFs before relying on mapped passages.
             ]
         )
     return "\n".join(lines)
-
-
-def _destination(source, out, *, empty=False):
-    check(
-        not out.resolve().is_relative_to(source.resolve()),
-        "Choose a location outside the original",
-    )
-    check(
-        not out.is_symlink()
-        and (not out.exists() or (empty and out.is_dir() and not any(out.iterdir()))),
-        "Choose an unused destination",
-    )
-    out = out.resolve()
-    out.parent.mkdir(parents=True, exist_ok=True)
-    return out
 
 
 def export(
@@ -483,4 +503,4 @@ def fork(source, root, question, limit):
             data = library.validate(read(source / "library.json"), public=True)
             workspace.atomic(stage / "private/library.json", dump(data))
         programme.save(stage, child)
-        stage.rename(root)
+        release.install_fork(stage, root)

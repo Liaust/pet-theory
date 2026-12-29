@@ -189,6 +189,49 @@ class ProgrammePack(unittest.TestCase):
                     program_pack.export(self.root, self.pack, pdf=False)
         self.assertFalse(self.pack.exists())
 
+    def test_standalone_fork_pins_unmodified_manifest_bytes(self):
+        self.settle(paper=True)
+        program_pack.export(self.root, self.pack, pdf=False)
+        source = self.pack / "paths/A"
+        original = source / "research-pack.json"
+        self.assertNotEqual(original.read_text(), model.dump(self.doc))
+        self.child.mkdir(mode=0o700)
+        prior = self.child.stat()
+        release.fork(source, self.child, "Does this generalize?")
+        self.assertTrue(os.path.samestat(prior, self.child.stat()))
+        self.assertEqual(self.child.stat().st_mode, prior.st_mode)
+        parent = self.child / "private/parent.json"
+        inherited = model.read(self.child / "research.json")
+        self.assertEqual(parent.read_bytes(), original.read_bytes())
+        self.assertEqual(model.digest(parent), inherited["parent"]["sha256"])
+        self.assertNotIn("paper", inherited)
+        self.assertEqual(self.p, program_pack.verify(self.pack))
+
+    def test_programme_fork_into_current_directory_preserves_handles(self):
+        self.settle()
+        program_pack.export(self.root, self.pack, pdf=False)
+        self.child.mkdir(mode=0o700)
+        prior = self.child.stat()
+        program_pack.fork(self.pack, self.child, "New?", 1)
+        self.assertTrue(os.path.samestat(prior, self.child.stat()))
+        self.assertEqual(self.child.stat().st_mode, prior.st_mode)
+        self.assertTrue((self.child / "programme.json").is_file())
+
+    def test_standalone_fork_is_atomic_and_refuses_symlink_destination(self):
+        self.settle(paper=True)
+        program_pack.export(self.root, self.pack, pdf=False)
+        source = self.pack / "paths/A"
+        with patch.object(release, "copy_files", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                release.fork(source, self.child, "More?")
+        self.assertFalse(self.child.exists())
+        self.child.mkdir()
+        alias = self.base / "alias"
+        alias.symlink_to(self.child)
+        with self.assertRaises(ValueError):
+            release.fork(source, alias, "More?")
+        self.assertEqual(list(self.child.iterdir()), [])
+
     def test_check_metadata_before_copying(self):
         self.settle()
         manifest = self.root / "programme.json"
@@ -218,6 +261,15 @@ class ProgrammePack(unittest.TestCase):
         reseal(self.pack)
         with self.assertRaisesRegex(ValueError, "Invalid PDF"):
             program_pack.verify(self.pack)
+
+    def test_bad_standalone_paper_fails_even_after_resealing(self):
+        self.settle(paper=True)
+        release.export(self.study, self.doc, self.pack, pdf=False)
+        for malformed in ("missing PDF header", "%PDF-1.6\ntruncated"):
+            (self.pack / "paper.pdf").write_text(malformed)
+            reseal(self.pack)
+            with self.assertRaisesRegex(ValueError, "Invalid PDF"):
+                release.verify(self.pack)
 
     def test_refuse_traversal_and_nonregular_entries(self):
         self.settle()

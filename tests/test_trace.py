@@ -214,6 +214,86 @@ class Trace(unittest.TestCase):
             before, {f: f.read_bytes() for f in self.pack.rglob("*") if f.is_file()}
         )
 
+    def test_trace_distinguishes_a_later_challenge_from_the_original_claim(self):
+        self.p["limit"] = 2
+        programme.submit(
+            self.row, self.study, ["Answer", "Check"], "One", "Other", "Known", "Check"
+        )
+        programme.decide(
+            self.row, self.study, "continue", "Lead", "Check again", "More"
+        )
+        programme.take(self.p, self.row, self.study, "Lead")
+        self.study["tests"].append(
+            dict(
+                id="Control",
+                hypothesis="Equal after deduplication",
+                method="Count distinct rows",
+                command="Inspect manually",
+                status="observed",
+                result="Distinct counts differ",
+                evidence=["Table", "Old"],
+            )
+        )
+        workspace.save(self.root, self.study, "Checked", "Duplicates")
+        programme.submit(
+            self.row, self.study, ["Answer", "Control"], "Two", "More", "Prior", "Next"
+        )
+        review = dict(
+            path="A",
+            unit=2,
+            digest=self.row["digest"],
+            reviewer="Independent",
+            objection="Duplicate rows",
+            method="Recount",
+            finding="Counts differ",
+            prior_work="Pilot",
+            outcome="fails",
+            evidence=["Answer", "Control"],
+        )
+        self.row["rounds"][-1]["challenge"] = review
+        programme.decide(
+            self.row, self.study, "paused", "Independent", "Counts differ", "Next"
+        )
+        self.p.update(status="paused", next="Next")
+        programme.save(self.lab, self.p)
+        program_pack.export(self.lab, self.pack, pdf=False)
+        trace = self.cli("verify", "pack", "--trace", "A:Answer")
+        self.assertEqual(trace["claim"], self.study["claims"][0])
+        self.assertEqual(trace["path_status"], "paused")
+        self.assertEqual([r["unit"] for r in trace["reviews"]], [1, 2])
+        self.assertEqual(trace["reviews"][1]["challenge"], review)
+        self.assertEqual(trace["tests"][-1]["id"], "Control")
+        self.assertIn("Old", [a["id"] for a in trace["artifacts"]])
+        original = self.cli("verify", "pack", "--trace", "A:Check")
+        self.assertEqual([r["unit"] for r in original["reviews"]], [1])
+        self.assertNotIn("Control", [t["id"] for t in original["tests"]])
+
+    def test_verify_rejects_impossible_receipts_even_without_replay_links(self):
+        self.study["links"] = []
+        release.export(self.root, self.study, self.pack, pdf=False)
+        manifest = self.pack / "research-pack.json"
+        sums = self.pack / "SHA256SUMS"
+        files = sorted(f for f in self.pack.rglob("*") if f.is_file() and f != sums)
+        for inputs, output in (
+            (["Table"], "Count"),  # Two runs claim the same output.
+            (["Result"], "Result"),  # A run stages its own output.
+        ):
+            self.study["tests"][-1].update(
+                evidence=inputs + [output],
+                receipt=dict(inputs=inputs, output=output, python="3.11", exit=0),
+            )
+            manifest.write_text(model.dump(self.study))
+            sums.write_text(release.sums(self.pack, files))
+            self.cli("verify", "pack", "--receipts", ok=False)
+
+        # A longer cycle through two distinct receipts is impossible too.
+        self.study["tests"][-1]["evidence"] = ["Count", "Result"]
+        self.study["tests"][-1]["receipt"]["inputs"] = ["Count"]
+        self.study["tests"][1]["evidence"] = ["Result", "Count"]
+        self.study["tests"][1]["receipt"]["inputs"] = ["Result"]
+        with self.assertRaisesRegex(ValueError, "cycle"):
+            model.validate(self.study, self.root)
+
     def test_legacy_test_context_is_not_an_input(self):
         self.study["links"] = [link("Check", "uses", "Build")]
         release.export(self.root, self.study, self.pack, pdf=False)

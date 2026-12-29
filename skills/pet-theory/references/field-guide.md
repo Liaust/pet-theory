@@ -89,4 +89,6 @@ Use a real claim or test ID. For a programme use `pt verify dossier --trace A:T1
 
 A null receipt means the recorder has no execution record. In a test trace, `citing_claims` lists files cited by claims that mention the test. They may include the guide or data manifest in older packs. Only artifact IDs in `receipt.inputs` were staged. Treat missing links as unknown. Verification neither fetches external data nor executes the recipe.
 
+For a programme, `reviews` lists decisions on submissions naming this ID and includes any recorded challenge. An empty list means no submission named that ID directly. A claim trace keeps the original `claim.evidence` and also follows tests submitted alongside the claim in later reviews. Check whether a later test narrowed or contradicted the finding. The `path_status` applies to the whole path. Check which claims the reviewer examined with `pt show dossier A`.
+
 A fork carries all previous evidence and pins the original manifest. It requires a new paper. Use fresh IDs, preserve parent files, add your own claims and compare the results. Only listed files are copied. The public release also includes history, source metadata, a localized copy of the reader, and a PDF unless --no-pdf was requested. Keep both workspaces if future work needs private originals.

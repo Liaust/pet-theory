@@ -1,5 +1,6 @@
 """Format v1. Only declared release fields can cross the private workspace boundary."""
 
+from graphlib import CycleError, TopologicalSorter
 import hashlib
 import json
 import re
@@ -73,9 +74,15 @@ REPLAY = {"replay:guide", "replay:external", "replay:generated-by", "replay:comp
 def _check_replay(study, by_id):
     tests = {t["id"]: t for t in study["tests"]}
     guides = {}
-    producers = {
-        t["receipt"]["output"]: t["id"] for t in tests.values() if "receipt" in t
-    }
+    producers = {}
+    dependencies = TopologicalSorter()
+    for key, t in tests.items():
+        if "receipt" in t:
+            receipt = t["receipt"]
+            output = receipt["output"]
+            check(output not in producers, f"Conflicting generators for {output}")
+            producers[output] = key
+            dependencies.add(key, *receipt["inputs"])
     for link in study["links"]:
         start, end, relation = link["from"], link["to"], link["relation"]
         if relation not in REPLAY:
@@ -92,7 +99,6 @@ def _check_replay(study, by_id):
             check(kinds[0] == "tests" and kinds[1] in ("sources", "artifacts"), error)
         elif relation == "replay:generated-by":
             check(kinds == ("artifacts", "tests"), error)
-            check(start not in tests[end].get("receipt", {}).get("inputs", []), error)
             check(
                 producers.setdefault(start, end) == end,
                 f"Conflicting generators for {start}",
@@ -101,6 +107,17 @@ def _check_replay(study, by_id):
             check(kinds == ("tests", "artifacts"), error)
             t = tests[start]
             check(end in t.get("receipt", {}).get("inputs", t["evidence"]), error)
+
+    # A test's evidence can include its own results. Only receipt inputs
+    # are known to be required before execution.
+    for output, producer in producers.items():
+        dependencies.add(output, producer)
+    try:
+        dependencies.prepare()
+    except CycleError as exc:
+        raise ValueError(
+            "Replay dependency cycle: " + " -> ".join(exc.args[1])
+        ) from None
 
 
 def evidence_ids(study, keys):
@@ -297,8 +314,7 @@ def validate(p, root, *, release=False):
             and link["from"] != link["to"],
             "Invalid relationship endpoints",
         )
-    if p["links"]:
-        _check_replay(p, by_id)
+    _check_replay(p, by_id)
     if "paper" in p:
         doc = p["paper"]
         paper_fields(doc)
