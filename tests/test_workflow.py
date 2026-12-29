@@ -89,6 +89,20 @@ class Workflow(unittest.TestCase):
         self.cli("asset", self.root, "A2", "link", "Oops", expected=2)
         self.cli("asset", self.root, "A2", "../research.json", "Oops", expected=2)
 
+    def test_empty_figure_can_be_regenerated_before_pinning(self):
+        record = self.root / "research.json"
+        before = record.read_bytes()
+        for name in ("plot.svg", "plot.PNG", "plot.pdf"):
+            (self.root / "files" / name).touch()
+            self.cli("asset", self.root, "A2", name, "Figure", expected=2)
+            self.assertEqual(record.read_bytes(), before)
+        (self.root / "files/plot.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>'
+        )
+        self.cli("asset", self.root, "A2", "plot.svg", "Figure")
+        (self.root / "files/empty.txt").touch()
+        self.cli("asset", self.root, "A3", "empty.txt", "Expected empty output")
+
     def test_release(self):
         self.cli("checkpoint", self.root, "Try the control")
         self.assertIn("Try the control", self.cli("resume", self.root))

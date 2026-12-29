@@ -123,6 +123,12 @@ def save(root, p, event, detail):
 
 def artifact(root, name, rel, description):
     path = artifact_path(root, "files/" + rel)
+    figures = {".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf"}
+    if path.suffix.lower() in figures:
+        check(
+            path.stat().st_size > 0,
+            f"Empty figure or PDF: {rel}. Regenerate and inspect it before pinning.",
+        )
     return dict(
         id=name, path="files/" + rel, description=description, sha256=digest(path)
     )
