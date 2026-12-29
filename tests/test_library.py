@@ -220,6 +220,14 @@ class LiteratureTest(unittest.TestCase):
             2,
         )
 
+    def test_control_byte_in_a_diagram_does_not_shift_physical_pages(self):
+        body = "Table 1\n\x00H\x00\f label\n\f\fResults here\n\f\f"
+        self.assertEqual(
+            evidence.split_pages(body),
+            ["Table 1 \x00H\x00 label", "", "Results here", ""],
+        )
+        self.assertEqual(evidence.split_pages("p1\n\fp2\n"), ["p1", "p2"])
+
     def test_context_pages_follow_labels_and_expose_gaps_without_a_model(self):
         body = "Results for spacing. See Fig. 2 and Table 1."
         caption = "FIGURE 2: baseline."

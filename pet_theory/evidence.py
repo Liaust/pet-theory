@@ -156,7 +156,15 @@ def pages(root, w):
         check(content.strip(), "No readable text. This document may need OCR.")
         atomic(cache, content)
         atomic(seal, digest(cache))
-    return [" ".join(page.split()) for page in content.rstrip("\f").split("\f")]
+    return split_pages(content)
+
+
+def split_pages(content):
+    """Keep physical page numbers when Poppler emits a control byte in a glyph."""
+    # A NUL followed by form feed can occur inside a diagram label. A real
+    # page ends after a line break or another page (an empty page).
+    content = content.replace("\x00\f", "\x00 ")
+    return [" ".join(page.split()) for page in content.removesuffix("\f").split("\f")]
 
 
 def page_at(pages, number):
