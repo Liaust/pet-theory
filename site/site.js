@@ -58,21 +58,22 @@ for (const field of document.querySelectorAll("fieldset")) {
   field.hidden = false;
 }
 
-const copy = document.getElementById("copy-command");
-if (copy && navigator.clipboard?.writeText) {
+const copy = document.getElementById("copy-message");
+const message = document.getElementById("install-message");
+if (copy && message && navigator.clipboard?.writeText) {
   copy.hidden = false;
+  const label = copy.textContent;
   let reset;
   copy.addEventListener("click", async () => {
-    const command = document.getElementById("install-command");
     try {
-      await navigator.clipboard.writeText(command.textContent);
+      await navigator.clipboard.writeText(message.textContent);
       copy.textContent = "Copied";
     } catch {
-      window.getSelection()?.selectAllChildren(command);
-      copy.textContent = "Selected";
+      window.getSelection()?.selectAllChildren(message);
+      copy.textContent = "Copy manually";
     }
     clearTimeout(reset);
-    reset = setTimeout(() => { copy.textContent = "Copy"; }, 2300);
+    reset = setTimeout(() => { copy.textContent = label; }, 2300);
   });
 }
 

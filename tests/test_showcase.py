@@ -23,8 +23,9 @@ class Showcase(unittest.TestCase):
         self.assertIn(REPO, self.links)
         self.assertIn(f"{REPO}/blob/main/SETUP.md", self.links)
         for page in (self.html, self.rain):
-            self.assertIn("<code>$pet-theory</code>", page)
-            self.assertIn("<code>/pet-theory</code>", page)
+            self.assertIn("Codex", page)
+            self.assertIn("Claude Code", page)
+            self.assertNotIn("npx github:", page)
             self.assertNotRegex(page, r"<(?:form|textarea|select)\b|data-copy")
         self.assertNotRegex(self.html, r"<input\b")
         controls = re.findall(r"<input\b[^>]*>", self.rain)
@@ -35,21 +36,25 @@ class Showcase(unittest.TestCase):
             target = re.search(r'value="([^"]+)"', control)[1]
             self.assertRegex(self.rain, rf'<figure\b[^>]*\bid="{re.escape(target)}"')
 
-    def test_only_the_literal_installer_can_be_copied(self):
+    def test_visible_agent_message_is_the_only_clipboard_payload(self):
         # The public site never assembles a brief or reads a visitor's clipboard.
         script = (SITE / "site.js").read_text(encoding="utf-8")
+        message = "Install Pet Theory from https://github.com/Liaust/pet-theory using INSTALLATION.md, then help me set up my research workspace."
+        self.assertIn(message, (SITE.parent / "README.md").read_text())
         for page in (self.html, self.rain):
             self.assertEqual(
-                re.findall(r'<code id="install-command">([^<]+)</code>', page),
-                ["npx github:Liaust/pet-theory"],
+                re.findall(r'<p id="install-message">([^<]+)</p>', page),
+                [message],
             )
+            self.assertIn("Copy message</button>", page)
+            self.assertIn(f"{REPO}/blob/main/SETUP.md", page)
         self.assertIn('copy.addEventListener("click"', script)
         self.assertIn(
-            'const command = document.getElementById("install-command")', script
+            'const message = document.getElementById("install-message")', script
         )
         self.assertEqual(
             re.findall(r"navigator\.clipboard\.(\w+)\(([^)]*)\)", script),
-            [("writeText", "command.textContent")],
+            [("writeText", "message.textContent")],
         )
         self.assertNotRegex(script, r"clipboard.*read(?:Text)?\(")
 

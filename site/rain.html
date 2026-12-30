@@ -129,21 +129,17 @@
     <section id="start" aria-labelledby="start-title">
       <div class="wrap split">
         <div>
-          <h2 id="start-title">Get Pet Theory.</h2>
-          <p>In a terminal, run this inside an empty folder. Choose Codex or Claude Code.</p>
-          <div class="installer">
-            <code id="install-command">npx github:Liaust/pet-theory</code>
-            <button type="button" id="copy-command" hidden aria-live="polite">Copy</button>
-          </div>
-          <p class="requirements">Requires Node, npm, Git and Python 3.11+.</p>
-          <div class="actions">
-            <a class="text-link" href="https://github.com/Liaust/pet-theory/blob/main/SETUP.md">Installation guide</a>
-          </div>
+          <h2 id="start-title">Give your<br>agent a lab.</h2>
+          <p>Open Codex or Claude Code in an empty folder and paste this message.</p>
+          <p class="hint">Give your agent the downloaded Research Pack and ask, “Does the weekend pattern change in summer?”</p>
         </div>
-        <div>
-          <h3>Open that folder in your agent.</h3>
-          <p>Choose <code>$pet-theory</code> in Codex or <code>/pet-theory</code> in Claude Code. Point it to the downloaded pack.</p>
-          <p>“Does the weekend pattern change in summer?”</p>
+        <div class="installer">
+          <p id="install-message">Install Pet Theory from https://github.com/Liaust/pet-theory using INSTALLATION.md, then help me set up my research workspace.</p>
+          <div class="actions">
+            <button type="button" class="action" id="copy-message" hidden aria-live="polite">Copy message</button>
+            <a class="text-link" href="https://github.com/Liaust/pet-theory">GitHub</a>
+            <a class="text-link" href="https://github.com/Liaust/pet-theory/blob/main/SETUP.md">Manual setup</a>
+          </div>
         </div>
       </div>
     </section>
