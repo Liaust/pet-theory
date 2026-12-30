@@ -8,40 +8,23 @@ Pet Theory is an open-source research lab for your AI agent. “I like the night
 
 Your agent can search the literature for an open question, test competing ideas and ask another investigator to challenge the result. Follow the work on a local map. A research pack keeps the evidence and code alongside the objections, dead ends and next question.
 
-[Set up your agent](SETUP.md) · [Explore a field](docs/PROGRAMMES.md) · [Read a paper](site/study/paper.pdf) · [Take the study](https://raw.githubusercontent.com/Liaust/pet-theory/main/site/study.zip)
+[Agent installation guide](INSTALLATION.md) · [Explore a field](docs/PROGRAMMES.md) · [Read a paper](site/study/paper.pdf) · [Take the study](https://raw.githubusercontent.com/Liaust/pet-theory/main/site/study.zip)
 
-## Start in an empty folder
+## Give your agent a lab
 
-Have Node, npm, Git and Python 3.11+? Run the [terminal installer](SETUP.md#terminal-setup) in your research folder.
+Open Codex or Claude Code in an empty folder and send this message.
 
-```sh
-npx github:Liaust/pet-theory
+```text
+Install Pet Theory from https://github.com/Liaust/pet-theory using INSTALLATION.md, then help me set up my research workspace.
 ```
 
-Choose Codex, Claude Code or both. Enter an interest or a precise question, or leave the topic blank. Reviewer 2 will show you the settings before anything is saved. Your agent can change them later. No research runs during installation.
+Your agent installs Pet Theory in this project and asks what you're curious about. You can also bring a Research Pack to continue. Choose which sources it can use, how much work it can do and where to stop. You can change those choices in conversation.
+
+**Installing for someone?** Follow [INSTALLATION.md](INSTALLATION.md) in the current conversation. For terminal setup, marketplace plugins or upgrades, see [manual installation](SETUP.md).
 
 Try **Forced Novelty** to keep looking past familiar answers. The agent has to design a test, face a skeptic, compare the closest work and get an independent recheck before reporting a candidate. If the search runs out of room, take home the paths that failed and what remains worth trying. No guarantee of priority.
 
-## Start in your agent
-
-Install the plugin for [Codex](SETUP.md#codex-cli) or [Claude Code](SETUP.md#claude-code). Open an empty folder in your agent and select Pet Theory. Tell it what interests you, describe the test you need or give it a pack to continue. The whole conversation happens there, including setup and decisions about cost and access.
-
-In Codex CLI, run these two commands in your terminal.
-
-```sh
-codex plugin marketplace add Liaust/pet-theory
-codex plugin add pet-theory@liaust-pet-theory
-```
-
-In Claude Code, use the in-session install command.
-
-```text
-/plugin install pet-theory --marketplace Liaust/pet-theory
-```
-
-The [single-project installer](SETUP.md#install-in-one-project) also works without a marketplace. Both routes use the same skill and Python 3.11+ runtime on Linux, macOS or WSL. Chromium or Google Chrome prints the PDF. For an HTML-only handoff, export with `--no-pdf`.
-
-Your agent supplies research tools, model access and judgment. Pet Theory installs no background service. Review generated code before running it.
+Pet Theory uses Python 3.11+ on Linux, macOS or WSL. Your agent supplies the model and tools. PDF export uses Chromium or Google Chrome. There is no background service. Review generated code before running it.
 
 ## From an objection to a paper
 

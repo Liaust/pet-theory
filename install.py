@@ -87,7 +87,9 @@ def install(project, hosts, *, quiet=True):
                 copy.rename(skill)
     if not quiet:
         print(
-            f"Ready at {destinations[0]}. Open SKILL.md or start a fresh agent session in {project.resolve()}."
+            f"Installed {destinations[0] / 'SKILL.md'}\n"
+            f"Read that skill now and continue setup in {project.resolve()}. "
+            "No research permissions were granted."
         )
 
 

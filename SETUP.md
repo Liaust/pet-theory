@@ -1,5 +1,9 @@
 # Set up Pet Theory
 
+**Start in your agent.** [Copy the message](README.md#give-your-agent-a-lab) into Codex or Claude Code in a fresh project. The [agent installation guide](INSTALLATION.md) covers local installation, verification and the first conversation.
+
+## Manual installation
+
 Choose [terminal setup](#terminal-setup) in one research folder or install the plugin once in [Codex CLI](#codex-cli) or [Claude Code](#claude-code). Both routes use the same skill. Choose one method per host to avoid duplicate skills. Use a dedicated research folder outside the software checkout and the plugin cache. A local install in your home directory itself would affect other projects.
 
 You'll need Python 3.11 or later on Linux, macOS or WSL. The plugin commands also need Git and a host that allows third-party marketplaces. Pet Theory uses your agent's model and tools. It requires no separate API key or background service.

@@ -1,5 +1,7 @@
+import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -9,6 +11,55 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Installation(unittest.TestCase):
+    def test_agent_handoff_from_the_published_instructions(self):
+        guide = (ROOT / "INSTALLATION.md").read_text()
+        for host, directory in (("codex", ".agents"), ("claude", ".claude")):
+            with self.subTest(host=host), tempfile.TemporaryDirectory() as tmp:
+                project = Path(tmp) / "my research"
+                project.mkdir()
+                self.assertIn(f'--host {host} --project "$project"', guide)
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        "-IB",
+                        ROOT / "install.py",
+                        "--host",
+                        host,
+                        "--project",
+                        project,
+                    ],
+                    cwd=project,
+                    input="",
+                    text=True,
+                    capture_output=True,
+                    check=True,
+                )
+                skill = project / directory / "skills/pet-theory"
+                self.assertIn(str(skill / "SKILL.md"), result.stdout)
+                tool = [sys.executable, "-IB", skill / "scripts/pet.py"]
+                doctor = json.loads(
+                    subprocess.check_output([*tool, "doctor"], cwd=project)
+                )
+                self.assertTrue(doctor["workspace_supported"])
+                state = json.loads(
+                    subprocess.check_output(
+                        [*tool, "setup", ".", "--show"], cwd=project
+                    )
+                )
+                self.assertEqual(state["state"], "new")
+                self.assertIn("references/onboarding.md", state["next"])
+                self.assertEqual(list(project.iterdir()), [project / directory])
+                # Check the shipped skill, without relying on the checkout's docs.
+                linked = set(
+                    re.findall(
+                        r"\]\(references/([\w-]+\.md)\)",
+                        (skill / "SKILL.md").read_text(),
+                    )
+                )
+                self.assertEqual(
+                    linked, {doc.name for doc in (skill / "references").glob("*.md")}
+                )
+
     def test_isolated(self):
         for host, directory in (("codex", ".agents"), ("claude", ".claude")):
             with self.subTest(host=host), tempfile.TemporaryDirectory() as tmp:

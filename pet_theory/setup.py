@@ -149,7 +149,7 @@ def inspect(project):
             )
         return dict(
             state="new",
-            next="Ask for a broad interest, a precise question or a pack to continue.",
+            next="Follow references/onboarding.md in the installed skill. Ask for a broad interest, a precise question or a pack to continue. Agree on sources, institutional access and limits before starting.",
         )
     data = read(entry)
     check(isinstance(data, dict), "Invalid setup entry")
@@ -157,7 +157,7 @@ def inspect(project):
         return dict(
             state="pending",
             suggestions=validate(data["pending"]),
-            next="Ask for a topic, confirm the suggested scope and limits, then use setup --start with --confirm. Suggestions grant nothing.",
+            next="Follow references/onboarding.md. Ask for a topic, confirm the suggested sources, access and limits, then use setup --start with --confirm. Suggestions grant nothing.",
         )
     check(set(data) == {"programme", "id"}, "Invalid project pointer")
     folder = project / name(data["programme"])

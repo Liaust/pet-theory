@@ -12,6 +12,7 @@ from .model import check, dump, read
 from .workspace import atomic
 
 ACTIONS = {"onboard", "team"}
+SEARCH_PROVIDERS = ("openalex", "crossref", "asta")
 PERMISSIONS = (
     "search",
     "downloads",
@@ -23,6 +24,7 @@ PERMISSIONS = (
 )
 TEMPLATE = dict(
     dict.fromkeys(PERMISSIONS, False),
+    search_providers=list(SEARCH_PROVIDERS),
     browser="none",
     mapping="essential",
     max_papers=0,
@@ -55,7 +57,8 @@ OPTIONS = {
 QUESTIONS = [
     "Explore, test a hunch, answer a question or pursue an original contribution under Forced Novelty?",
     "Should I ask about institutional access when it matters? This reminder grants no browser access.",
-    "May I search public sources and read the selected Zotero library? Choose each separately.",
+    "May I send public queries to OpenAlex and Crossref? May I also use Ai2 Asta MCP for papers and snippets?",
+    "Do you have institutional access or a selected Zotero library? Which other research connectors may I use?",
     "May I keep private PDF copies, including local attachments? How many in this programme?",
     "For institutional papers, should I skip them, hand you the citation, or use a browser you select?",
     "May I run inspected local test code? Delegate work? How many workers at once?",
@@ -101,8 +104,11 @@ def register(cmd):
 
 
 def validate(profile):
-    # Legacy profiles predate preferences. Never infer new permissions on upgrade.
-    if isinstance(profile, dict) and profile.keys() == TEMPLATE.keys() - PREFERENCES:
+    # Older profiles had one search switch for all three indexes. Preserve it.
+    if isinstance(profile, dict) and profile.keys() in (
+        TEMPLATE.keys() - {"search_providers"},
+        TEMPLATE.keys() - {"search_providers"} - PREFERENCES,
+    ):
         profile = {**TEMPLATE, **profile}
     check(
         isinstance(profile, dict) and profile.keys() == TEMPLATE.keys(),
@@ -110,6 +116,14 @@ def validate(profile):
     )
     for key in (*PERMISSIONS, "institution_hint"):
         check(type(profile[key]) is bool, f"Use true or false for {key}")
+    selected = profile["search_providers"]
+    check(
+        isinstance(selected, list)
+        and selected
+        and all(provider in SEARCH_PROVIDERS for provider in selected)
+        and len(set(selected)) == len(selected),
+        "Choose distinct search providers from openalex, crossref and asta. Turn search off for local work.",
+    )
     check(
         isinstance(profile["options"], list)
         and all(isinstance(k, str) and k in OPTIONS for k in profile["options"])
@@ -354,7 +368,7 @@ def command(args, root):
                 TEMPLATE, search=True, downloads=True, max_pdfs=3, autonomy="session"
             ),
             suggested_scope=(
-                "Balanced, solo, this session only. Search public sources and keep "
+                "Balanced, solo, this session only. Search OpenAlex, Crossref and Ai2 Asta MCP and keep "
                 "up to three private PDF copies. Essential evidence links only. "
                 "No institutional access, Zotero, test code, delegation, deeper mapping, "
                 "extra spending or continued runs."

@@ -12,6 +12,8 @@ In either case, agree on access, a work limit and what would change your mind. Y
 
 ## Start inside the agent
 
+One message from the site should take a person in a fresh Codex or Claude Code project through a verified local installation to a conversation about their interests. Ask about available research tools and institutional access before starting. A person should be able to decline a provider, defer sign-in and return later with their limits intact. Test the literal message with no extra briefing. Check the saved choices from a second session.
+
 The public website is a showcase with use cases, worked examples and installation links. Once installed, Pet Theory owns onboarding in the person's agent. A person can start with an empty folder or open a pack without visiting the site. Research files, progress views and analysis stay in the person's project. Sending material to a provider requires authorization. Publishing an export is a separate choice.
 
 An eventual registry and MCP interface could help people and agents find deliberately published packs. They would be optional discovery services. Local study, verification, fork and resumption must continue to work without them.

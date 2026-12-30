@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "pet-theory",
-  "version": "0.6.0-alpha.2",
+  "version": "0.6.0-alpha.3",
   "description": "Start with a curiosity, test competing ideas and keep a research record another agent can continue.",
   "author": {
     "name": "Liaust"

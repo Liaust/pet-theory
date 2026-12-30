@@ -240,7 +240,7 @@ def _access(p):
 def _sources(p):
     def rows():
         return [
-            f"{_mark(p['search'])} Public search   Send public queries to search providers.",
+            f"{_mark(p['search'])} Public search   OpenAlex, Crossref and Ai2 Asta MCP.",
             f"{_mark(p['downloads'])} Private PDF copies   Limit {p['max_pdfs']}, including attachments.",
             f"{_mark(p['zotero'])} Zotero   Read the material you select.",
             "Institution   " + ACCESS[_access(p)],
@@ -479,7 +479,7 @@ def _review(state, installed):
         habits += " (independent runs need delegation)"
     sources = []
     if p["search"]:
-        sources.append("public search")
+        sources.append("public search (OpenAlex, Crossref, Asta MCP)")
     if p["downloads"]:
         sources.append(f"{p['max_pdfs']} private PDFs")
     if p["zotero"]:

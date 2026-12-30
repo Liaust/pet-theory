@@ -6,11 +6,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from pet_theory import release, evidence, library
+from pet_theory import release, evidence, library, shelf
 
 BASE = Path(__file__).resolve().parents[1]
 PAPERS = [BASE / "site" / name / "paper.pdf" for name in ("study", "challenge")]
@@ -70,6 +71,54 @@ class LiteratureTest(unittest.TestCase):
 
     def configure(self, name="lab", **extra):
         self.send("onboard", name, value={**self.form, **extra})
+
+    def test_restrict_public_search_to_selected_providers(self):
+        self.configure(search=True, search_providers=["crossref"])
+        profile = self.ask("onboard", "lab")["current"]
+        # Asta snippets and OpenAlex citation traversal share their provider's grant.
+        with patch.object(shelf, "providers") as remote:
+            data = library.new()
+            for action, provider in (
+                ("search", "asta"),
+                ("search", "snippets"),
+                ("lookup", "asta"),
+                ("search", "openalex"),
+                ("related", None),
+            ):
+                args = SimpleNamespace(
+                    action=action, provider=provider, query="rain", limit=1
+                )
+                with self.assertRaisesRegex(ValueError, "was not approved"):
+                    shelf.ingest(args, data, profile)
+            self.assertFalse(remote.mock_calls)
+            remote.search.return_value = [self.rows[0]]
+            query = SimpleNamespace(
+                action="search", provider="crossref", query="rain", limit=1
+            )
+            result = shelf.ingest(query, data, profile)
+            remote.search.assert_called_once_with("crossref", "rain", 1)
+            self.assertEqual(result["results"][0]["title"], "Amount")
+        for invalid in (["asta", "asta"], ["snippets"], "openalex", [], [False]):
+            self.send(
+                "onboard",
+                "lab",
+                "--patch",
+                value={"search_providers": invalid},
+                ok=False,
+            )
+        self.send("onboard", "lab", "--patch", value={"institution_hint": True})
+        turn = self.ask("weigh", "lab", "--turn", "--brief")
+        self.assertEqual(turn["permissions"]["search_providers"], ["crossref"])
+        self.assertFalse(turn["permissions"]["institution"])
+        self.assertIn("institutional-access.md", str(turn["instructions"]))
+
+    def test_previous_profiles_keep_their_search_setting(self):
+        original = dict(self.form)
+        original.pop("search_providers")
+        for search in (False, True):
+            self.send("onboard", "lab", value=dict(original, search=search))
+            current = self.ask("onboard", "lab")["current"]
+            self.assertEqual(current, dict(self.form, search=search))
 
     def test_online_reading_is_private_and_distinct_from_a_pinned_pdf(self):
         self.configure()

@@ -6,12 +6,14 @@ Start in a [programme](programme.md). Run `pt onboard lab` to see current choice
 
 | Choice | What it permits |
 |---|---|
-| `search` | Send a query, DOI or work ID to a public discovery service. Keep confidential terms out of queries. |
+| `search` and `search_providers` | Send a public query, DOI or work ID only to an approved provider. Citation traversal uses `openalex`. Both Asta searches including `snippets` require `asta`. The list has no effect with search off. |
 | `zotero` | Read a selected library or local export. Check attachment availability separately. |
 | `downloads` and positive `max_pdfs` | Keep up to that many private PDFs, including local attachments. Public fetching also needs `search`. |
 | `institution` with `browser` set to `handoff` or `selected` | Request the person's help or use their chosen browser for individual papers. Leave `institution` false and `browser` at `none` to skip this route. |
 
 ## Look up a paper and follow its citations
+
+Use only the examples covered by the saved permissions. Select a provider explicitly if OpenAlex is off. Never switch to a declined service after a failure.
 
 In a fresh programme with public search enabled, the first lookup below should return local work ID `W1`. Reuse the ID actually returned. The OpenAlex ID in its metadata belongs to the provider.
 

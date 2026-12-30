@@ -31,7 +31,7 @@ def register(cmd):
             "index scholarly metadata by " + ("query" if name == "search" else "DOI"),
             "query",
         )
-        options = ["openalex", "crossref", "asta"]
+        options = list(onboarding.SEARCH_PROVIDERS)
         if name == "search":
             options.append("snippets")
             parser.add_argument("--limit", type=int, default=5)
@@ -119,6 +119,15 @@ def ingest(a, data, profile):
         rows = providers.zotero(a.file)
     else:
         check(profile["search"], "Approve public searches in onboard first")
+        # Both Asta tools send queries to the same MCP server. Citation traversal
+        # always calls OpenAlex, even though related has no --provider argument.
+        provider = "openalex" if action == "related" else a.provider
+        if provider == "snippets":
+            provider = "asta"
+        check(
+            provider in profile["search_providers"],
+            f"Search with {provider} was not approved for this programme",
+        )
         if action == "search":
             rows = providers.search(a.provider, a.query, a.limit)
         elif action == "lookup":
