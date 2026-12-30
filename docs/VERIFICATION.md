@@ -4,6 +4,10 @@ The current development version is 0.6.0a3. The checks here were performed on Li
 
 ## Can an agent install without choosing research permissions?
 
+We copied the website message into a fresh Codex session with an empty folder. It installed the skill in a new research subfolder because the host protected the parent skill directory. It checked the runtime, asked for an interest and stopped. A fresh session with a broad interest in superdeterminism asked about sources, library access, private copies, mapping and the stopping point.
+
+We then requested a Crossref-only lab with an institutional reminder. The installed Codex and Claude Code runtimes read back identical permissions, no browser access and zero assignments used. Claude Code validated the plugin and detected the skill. Its live conversation stopped at sign-in. These checks cover installation and handoff, without testing access to external accounts.
+
 The [installation tests](../tests/test_install.py) run both host commands in empty projects, check the installed runtime and follow the links from each installed skill. The project still has no lab or saved consent at this point. [Onboarding tests](../tests/test_setup.py) follow an agreed plan across both hosts. [Library tests](../tests/test_library.py) check that a Crossref-only profile blocks Asta, snippets, OpenAlex search and citation traversal before any provider call. Existing profiles keep their original search setting. These controls cover Pet Theory's built-in clients. Host tools have their own permissions.
 
 ## Can review continue after a host failure?
