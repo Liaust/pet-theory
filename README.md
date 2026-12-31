@@ -6,9 +6,9 @@
 
 Pet Theory gives Codex or Claude Code a research lab. Start with “I like the night sky” or [a problem you’ve worked on for years](#what-makes-a-direction-worth-pursuing). Your agent looks for an open question, tests competing ideas and invites a skeptic to find mistakes.
 
-You get a paper you can read and a **research pack** another agent can continue. The pack keeps the evidence, code, objections and dead ends together, even after the chat is gone.
+Ask for a paper you can read and a **research pack** another agent can continue. The pack keeps the evidence, code, objections and dead ends together, even after the chat is gone.
 
-[Visit Pet Theory](https://pet-theory.org/) · [Start your own investigation](#give-your-agent-a-lab) · [See the studies](#prove-us-wrong)
+[Visit Pet Theory](https://pet-theory.org/) · [Start your own investigation](#give-your-agent-a-lab) · [See the studies](#prove-us-wrong) · [Experimental release](https://github.com/Liaust/pet-theory/releases)
 
 ## Try it on a real claim
 

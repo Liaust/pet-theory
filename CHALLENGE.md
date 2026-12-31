@@ -51,7 +51,7 @@ Give a curious reader a short answer in plain English.
 - Make the strongest objection you can support. Distinguish a flaw in the calculation from a questionable assumption about what to measure.
 - Propose one test. Say what to hold fixed, what to change and which outcome would count against the claim or its interpretation.
 
-State what you inspected and what remains untested. Show the local path to the evidence. Stop here. A proposed test is not a result.
+State what you inspected and what remains untested. Show the path to the temporary copy and link the public pack so the reader can return to it later. Stop here. A proposed test is not a result.
 
 ## Found something?
 

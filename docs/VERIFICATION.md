@@ -1,6 +1,12 @@
 # What has been verified
 
-The current development version is 0.6.0a3. The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
+The experimental release is 0.6.0-alpha.3 (Python 0.6.0a3). The checks here were performed on Linux by coding agents. They cover software behaviour and specific research exercises. Scientific priority, expert peer review and performance against other research workflows remain open.
+
+## Can a visitor challenge a real claim with a single message?
+
+A fresh Codex session received only the [one-bit challenge](../CHALLENGE.md) in an empty project with memory off. It installed the skill, verified the public ZIP and traced F:C2. It questioned whether an unobserved distinction belongs in a physical limit. It proposed redistributing weight between two hidden states while holding observable predictions fixed. The agent read the saved evidence without executing pack code or claiming to have repeated the calculation.
+
+We opened that same pack with a fresh Claude Code **project installation** using the local runtime. A fork kept all six paths, required new permissions and showed zero local PDFs. The original verified again. In a separate copy, changing one derivation caused verification to stop before the trace. These are software checks. The proposed test remains open.
 
 ## Can an agent install without choosing research permissions?
 
