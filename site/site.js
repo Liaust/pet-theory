@@ -58,9 +58,10 @@ for (const field of document.querySelectorAll("fieldset")) {
   field.hidden = false;
 }
 
-const copy = document.getElementById("copy-message");
-const message = document.getElementById("install-message");
-if (copy && message && navigator.clipboard?.writeText) {
+function enableCopy(buttonId, messageId) {
+  const copy = document.getElementById(buttonId);
+  const message = document.getElementById(messageId);
+  if (!copy || !message || !navigator.clipboard?.writeText) return;
   copy.hidden = false;
   const label = copy.textContent;
   let reset;
@@ -76,6 +77,8 @@ if (copy && message && navigator.clipboard?.writeText) {
     reset = setTimeout(() => { copy.textContent = label; }, 2300);
   });
 }
+enableCopy("copy-message", "install-message");
+enableCopy("copy-challenge", "challenge-message");
 
 document.fonts.ready.then(() => {
   if (!document.fonts.check("16px Anton")) document.body.classList.add("system-type");

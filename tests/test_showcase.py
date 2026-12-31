@@ -36,7 +36,7 @@ class Showcase(unittest.TestCase):
             target = re.search(r'value="([^"]+)"', control)[1]
             self.assertRegex(self.rain, rf'<figure\b[^>]*\bid="{re.escape(target)}"')
 
-    def test_visible_agent_message_is_the_only_clipboard_payload(self):
+    def test_only_visible_agent_messages_go_to_the_clipboard(self):
         # The public site never assembles a brief or reads a visitor's clipboard.
         script = (SITE / "site.js").read_text(encoding="utf-8")
         message = "Install Pet Theory from https://github.com/Liaust/pet-theory using INSTALLATION.md, then help me set up my research workspace."
@@ -49,14 +49,31 @@ class Showcase(unittest.TestCase):
             self.assertIn("Copy message</button>", page)
             self.assertIn(f"{REPO}/blob/main/SETUP.md", page)
         self.assertIn('copy.addEventListener("click"', script)
-        self.assertIn(
-            'const message = document.getElementById("install-message")', script
-        )
+        self.assertIn('enableCopy("copy-message", "install-message")', script)
+        self.assertIn('enableCopy("copy-challenge", "challenge-message")', script)
         self.assertEqual(
             re.findall(r"navigator\.clipboard\.(\w+)\(([^)]*)\)", script),
             [("writeText", "message.textContent")],
         )
         self.assertNotRegex(script, r"clipboard.*read(?:Text)?\(")
+
+    def test_challenge_is_a_read_only_review_of_the_public_pack(self):
+        message = "Install Pet Theory from https://github.com/Liaust/pet-theory and follow CHALLENGE.md. Find the weakest assumption in the one-bit claim and propose a test. Do not run pack code."
+        self.assertIn("#challenge", self.links)
+        self.assertIn(f"{REPO}/blob/main/CHALLENGE.md", self.links)
+        self.assertEqual(
+            re.findall(r'<p id="challenge-message">([^<]+)</p>', self.html),
+            [message],
+        )
+        self.assertIn("Copy challenge</button>", self.html)
+        self.assertNotIn('id="copy-challenge"', self.rain)
+        self.assertIn(message, (SITE.parent / "README.md").read_text())
+        guide = (SITE.parent / "CHALLENGE.md").read_text()
+        self.assertIn(message, guide)
+        self.assertIn(f"{RESEARCH}/releases/download/v1.0.0/field.zip", guide)
+        self.assertIn("efe82eee5882747b98168be4e993d0f66b18c8ccb7a028fd6cef378190f0feb1", guide)
+        self.assertIn('verify "$review/field" --trace F:C2', guide)
+        self.assertNotIn(" replay ", guide)
 
     def test_public_examples(self):
         self.assertIn("./rain.html", self.links)

@@ -78,7 +78,7 @@
         </figure>
         <div class="actions">
           <a class="action" href="#start">Get Pet Theory <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a class="text-link" href="#uses">See examples</a>
+          <a class="text-link" href="#challenge">Try a challenge</a>
         </div>
       </div>
     </div>
@@ -286,11 +286,24 @@
       </div>
     </section>
 
-    <section class="future" aria-labelledby="future-title">
+    <section id="challenge" class="future" aria-labelledby="future-title">
       <div class="wrap">
-        <p>“We leave this for future work.”</p>
+        <p class="quote">“We leave this for future work.”</p>
         <h2 id="future-title">That’s you.</h2>
-        <a class="action" href="https://github.com/Liaust/planar-bell-tradeoff#continue-the-research">Continue the research</a>
+        <div class="invitation">
+          <div>
+            <h3>Think we’re wrong? Good.</h3>
+            <p>Our photon simulator forgets one bit. Its predictions stay the same, yet it crosses a proposed limit. Is that a fair test?</p>
+            <p>Paste this into Codex or Claude Code in an empty folder. Your agent will check the research pack and suggest a test.</p>
+          </div>
+          <div class="installer">
+            <p id="challenge-message">Install Pet Theory from https://github.com/Liaust/pet-theory and follow CHALLENGE.md. Find the weakest assumption in the one-bit claim and propose a test. Do not run pack code.</p>
+            <div class="actions">
+              <button type="button" class="action" id="copy-challenge" hidden aria-live="polite">Copy challenge</button>
+              <a class="text-link" href="https://github.com/Liaust/pet-theory/blob/main/CHALLENGE.md">Read the challenge</a>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
