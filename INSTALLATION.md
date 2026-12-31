@@ -44,6 +44,8 @@ python3 -IB "$skill/scripts/pet.py" setup . --show
 
 Verify the runtime and project state before claiming success. Missing optional PDF or TeX tools affect those outputs only. If blocked, explain the specific missing capability and preserve the project.
 
+If the person asked for the [one-bit challenge](CHALLENGE.md), return to that guide now. This review needs only the public pack. Leave workspace configuration for later.
+
 Read `references/onboarding.md` beside the installed skill. For a new workspace without a topic, confirm the location and start with one question.
 
 > What are you curious about? A field, a hunch or a precise question all work. You can also give me a Research Pack to continue.

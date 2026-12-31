@@ -4,11 +4,23 @@
 
 **Science belongs to everyone. Including you.**
 
-Pet Theory is an open-source research lab for your AI agent. “I like the night sky” is a complete brief. You can also bring a problem you’ve worked on for years and [set the constraints](#what-makes-a-direction-worth-pursuing) before you know which approach to try.
+Pet Theory gives Codex or Claude Code a research lab. Start with “I like the night sky” or [a problem you’ve worked on for years](#what-makes-a-direction-worth-pursuing). Your agent looks for an open question, tests competing ideas and invites a skeptic to find mistakes.
 
-Your agent can search the literature for an open question, test competing ideas and ask another investigator to challenge the result. Follow the work on a local map. A research pack keeps the evidence and code alongside the objections, dead ends and next question.
+You get a paper you can read and a **research pack** another agent can continue. The pack keeps the evidence, code, objections and dead ends together, even after the chat is gone.
 
-[Agent installation guide](INSTALLATION.md) · [Explore a field](docs/PROGRAMMES.md) · [Read a paper](site/study/paper.pdf) · [Take the study](https://raw.githubusercontent.com/Liaust/pet-theory/main/site/study.zip)
+[Visit Pet Theory](https://pet-theory.org/) · [Start your own investigation](#give-your-agent-a-lab) · [See the studies](#prove-us-wrong)
+
+## Try it on a real claim
+
+A photon simulator forgets one bit. Its predictions stay the same, yet it crosses a proposed limit. Does the limit tell us anything useful?
+
+Open Codex or Claude Code in an empty folder and send this message.
+
+```text
+Install Pet Theory from https://github.com/Liaust/pet-theory and follow CHALLENGE.md. Find the weakest assumption in the one-bit claim and propose a test. Do not run pack code.
+```
+
+Your agent installs Pet Theory locally, verifies a public research pack and traces a provisional claim to its evidence. You get an objection and a test you could run. No research accounts or private papers required. [Read the challenge](CHALLENGE.md).
 
 ## Give your agent a lab
 
@@ -89,6 +101,10 @@ python3 -m pet_theory resume ../daylight
 ```
 
 The website shows public examples and installation links. New investigations begin with no papers or data. Your tracker, claim map, code, PDF and research pack live in your own folder. Keep the working folder private. Only share a reviewed export.
+
+## Get help or share a result
+
+[Report a problem](https://github.com/Liaust/pet-theory/issues/new?template=bug.md) or [share a study or objection](https://github.com/Liaust/pet-theory/issues/new?template=research.md). Issues are public. Keep credentials, private papers and chat logs out of them.
 
 ## Build and inspect
 
